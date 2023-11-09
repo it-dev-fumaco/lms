@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\LoginController;
 
 /*
 |--------------------------------------------------------------------------
@@ -16,7 +17,17 @@ use Illuminate\Support\Facades\Route;
 use Lazada\LazopClient;
 use Lazada\LazopRequest;
 
+Route::get('/login', function () {
+    return view('login');
+});
+
+Route::post('/login', [LoginController::class, 'login']);
+
 Route::get('/', function () {
+    return view('index');
+});
+
+Route::get('/sign-testing', function () {
     $lazadaUrl = "https://api.lazada.com.ph/rest";
     $apiKey = "126861";
     $apiSecret = "3J56yjLUsKbFlQTh6QTbgUNk2Y9DVWFb";
