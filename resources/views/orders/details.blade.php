@@ -229,7 +229,7 @@
                         <small class="text-muted">Created at</small> <br>
                         <span>{{ Carbon\Carbon::parse($delivery_note['creation'])->format('M. d, Y - h:i A') }}</span>
                     @else
-                        <small class="text-muted text-center">No Sales Order found.</small>
+                        <small class="text-muted text-center">No Delivery Note found.</small>
                     @endif
                 </div>
             </div>
