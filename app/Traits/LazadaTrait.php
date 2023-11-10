@@ -30,7 +30,7 @@ trait LazadaTrait
 
             return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
         } catch (\Throwable $th) {
-            throw $th;
+            throw new \Exception('An error occured while retrieving Lazada Orders.', 500);
         }
     }
 
@@ -44,7 +44,7 @@ trait LazadaTrait
             // Process API 
             return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
         } catch (\Throwable $th) {
-            throw $th;
+            throw new \Exception('An error occured while retrieving Lazada Order.', 500);
         }
     }
 
@@ -58,7 +58,7 @@ trait LazadaTrait
             // Process API 
             return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
         } catch (\Throwable $th) {
-            throw $th;
+            throw new \Exception('An error occured while retrieving Lazada Order Items.', 500);
         }
     }
 
@@ -72,7 +72,7 @@ trait LazadaTrait
             // Process API 
             return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
         } catch (\Throwable $th) {
-            throw $th;
+            throw new \Exception('An error occured while generating Lazada Access Token.', 500);
         }
     }
     
@@ -86,7 +86,7 @@ trait LazadaTrait
             // Process API 
             return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
         } catch (\Throwable $th) {
-            throw $th;
+            throw new \Exception('An error occured while refreshing Lazada Access Token.', 500);
         }
     }
 
@@ -100,7 +100,7 @@ trait LazadaTrait
             // Process API 
             return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
         } catch (\Throwable $th) {
-            throw $th;
+            throw new \Exception('An error occured while packing Lazada Order.', 500);
         }
     }
 
@@ -114,7 +114,7 @@ trait LazadaTrait
             // Process API 
             return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
         } catch (\Throwable $th) {
-            throw $th;
+            throw new \Exception('An error occured while printing Lazada AWB.', 500);
         }
     }
 
@@ -128,7 +128,7 @@ trait LazadaTrait
             // Process API 
             return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
         } catch (\Throwable $th) {
-            throw $th;
+            throw new \Exception('An error occured while updating Lazada Order as "Ready to Ship".', 500);
         }
     }
 }
