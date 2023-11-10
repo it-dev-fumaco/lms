@@ -46,7 +46,7 @@
             </div>
         </div>
     </div>
-    <div id="orders" class="container-fluid border border-danger"></div>
+    <div id="orders" class="container-fluid"></div>
 @endsection
 
 @section('script')
