@@ -13,7 +13,6 @@ class MainController extends Controller
 {
     use ERPTrait;
     use LazadaTrait;
-    use ERPTrait;
 
     public function test() {
         return $this->erpCreateSalesOrder('736499938609901');
@@ -43,21 +42,22 @@ class MainController extends Controller
             }
     
             $order_data = $this->lazGetOrders($parameters);
-            $order_data = json_decode($order_data, true)['data'];
+            $order_data = $order_data->data ? $order_data->data : [];
 
-            $orders = $order_data['orders'];
-
-            unset($order_data['orders']);
+            $orders = $order_data->orders;
 
             $orders = collect($orders)->map(function ($order) {
-                $order['total_amount'] = ($order['price'] - $order['voucher']) + $order['shipping_fee'];
-                $max_status = count($order['statuses']) > 0 ? count($order['statuses']) - 1 : 0;
-                $order['status'] = Str::replace('_', ' ', $order['statuses'][$max_status]);
+                $order->total_amount = ($order->price - $order->voucher) + $order->shipping_fee;
+                $max_status = count($order->statuses) > 0 ? count($order->statuses) - 1 : 0;
+                $order->status = Str::replace('_', ' ', $order->statuses[$max_status]);
                 return $order;
             });
 
-            $order_data['current_page'] = $page;
-            $order_data['last_page'] = ceil($order_data['countTotal'] / $pageSize);
+            $order_data = collect($order_data)
+                ->put('current_page', $page)
+                ->put('last_page', ceil($order_data->countTotal / $pageSize))
+                ->forget('orders')
+                ->all();
 
             return view('orders/list', compact('order_data', 'orders'));
         } catch (\Throwable $th) {
@@ -172,6 +172,4 @@ class MainController extends Controller
             throw $th;
         }
     }
-
-    public function envCrud($key, $value){
 }

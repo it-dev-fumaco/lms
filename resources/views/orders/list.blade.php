@@ -15,15 +15,15 @@
     <tbody>
         @forelse ($orders as $order)
             @php
-                switch ($order['status']) {
+                switch ($order->status) {
                     case 'confirmed':
                         $badge = 'primary';
                         break;
-                    case 'ready_to_ship':
+                    case 'ready to ship':
                     case 'packed':
                         $badge = 'warning';
                         break;
-                    case 'shipped_back_success':
+                    case 'shipped back success':
                     case 'delivered':
                         $badge = 'success';
                         break;
@@ -37,18 +37,18 @@
             @endphp
             <tr>
                 <td><b>Lazada</b></td>
-                <td>{{ $order['order_number'] }}</td>
-                <td>{{ Carbon\Carbon::parse($order['created_at'])->format('M. d, Y - h:i A') }}</td>
+                <td>{{ $order->order_number }}</td>
+                <td>{{ Carbon\Carbon::parse($order->created_at)->format('M. d, Y - h:i A') }}</td>
                 <td>
-                    <span class="badge badge-{{ $badge }}" style="text-transform: capitalize;">{{ $order['status'] }}</span>
+                    <span class="badge badge-{{ $badge }}" style="text-transform: capitalize;">{{ $order->status }}</span>
                 </td>
-                <td>₱ {{ $order['price'] }}</td>
-                <td>{{ $order['shipping_fee'] ? '₱ '.$order['shipping_fee'] : 'Free' }}</td>
-                <td>₱ {{ $order['total_amount'] }}</td>
-                <td>{{ $order['payment_method'] }}</td>
+                <td>₱ {{ $order->price }}</td>
+                <td>{{ $order->shipping_fee ? '₱ '.$order->shipping_fee : 'Free' }}</td>
+                <td>₱ {{ $order->total_amount }}</td>
+                <td>{{ $order->payment_method }}</td>
                 <td class="text-center p-1">
                     <div class="btn-group" role="group">
-                        <a href="/orders/lazada/{{ $order['order_number'] }}" class="btn btn-sm btn-info" data-id="{{ $order['order_number'] }}">View Order&nbsp;<i class="fa fa-external-link"></i></a>
+                        <a href="/orders/lazada/{{ $order->order_number }}" class="btn btn-sm btn-info" data-id="{{ $order->order_number }}">View Order&nbsp;<i class="fa fa-external-link"></i></a>
                     </div>
                 </td>
             </tr>
