@@ -2,11 +2,16 @@
 
 namespace App\Traits;
 
+use Carbon\Carbon;
 use Lazada\LazopClient;
 use Lazada\LazopRequest;
 
+use App\Traits\GeneralTrait;
+
 trait LazadaTrait
 {
+    use GeneralTrait;
+
     private function createLazopClient() {
         $lazadaUrl = config('lazada.base_url');
         $apiKey = config('lazada.app_key');
@@ -70,7 +75,14 @@ trait LazadaTrait
             $lazRequest->addApiParam('code', $code);
         
             // Process API 
-            return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+            $response = json_decode($lazOp->execute($lazRequest));
+
+            $this->saveConfig('LAZADA_ACCESS_TOKEN', $response->access_token);
+            $this->saveConfig('LAZADA_REFRESH_TOKEN', $response->refresh_token);
+            $this->saveConfig('LAZADA_TOKEN_EXPIRY', $response->refresh_expires_in);
+            $this->saveConfig('LAZADA_TOKEN_LAST_UPDATE', Carbon::now());
+            
+            return $response;
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while generating Lazada Access Token.', 500);
         }
@@ -79,12 +91,18 @@ trait LazadaTrait
     public function lazRefreshAccessToken($refreshToken) {
         try {
             $lazOp = $this->createLazopClient();
-            $lazRequest = new LazopRequest('/auth/token/create', 'GET');
+            $lazRequest = new LazopRequest('/auth/token/refresh', 'GET');
         
             $lazRequest->addApiParam('refresh_token', $refreshToken);
-        
-            // Process API 
-            return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+
+            $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+
+            $this->saveConfig('LAZADA_ACCESS_TOKEN', $response->access_token);
+            $this->saveConfig('LAZADA_REFRESH_TOKEN', $response->refresh_token);
+            $this->saveConfig('LAZADA_TOKEN_EXPIRY', $response->refresh_expires_in);
+            $this->saveConfig('LAZADA_TOKEN_LAST_UPDATE', Carbon::now());
+            
+            return $response;
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while refreshing Lazada Access Token.', 500);
         }
