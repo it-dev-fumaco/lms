@@ -7,7 +7,7 @@ use Lazada\LazopRequest;
 
 trait LazadaTrait
 {
-    public function getOrders() {
+    public function lazGetOrders() {
         $lazadaUrl = env('LAZADA_BASE_URL');
         $apiKey = env('LAZADA_API_KEY');
         $apiSecret = env('LAZADA_SECRET_KEY');
@@ -25,7 +25,7 @@ trait LazadaTrait
         }
     }
 
-    public function getOrder($orderId) {
+    public function lazGetOrder($orderId) {
         $lazadaUrl = env('LAZADA_BASE_URL');
         $apiKey = env('LAZADA_API_KEY');
         $apiSecret = env('LAZADA_SECRET_KEY');
@@ -43,7 +43,7 @@ trait LazadaTrait
         }
     }
 
-    public function getOrderItems($orderId) {
+    public function lazGetOrderItems($orderId) {
         $lazadaUrl = env('LAZADA_BASE_URL');
         $apiKey = env('LAZADA_API_KEY');
         $apiSecret = env('LAZADA_SECRET_KEY');
@@ -61,7 +61,7 @@ trait LazadaTrait
         }
     }
 
-    public function generateAccessToken($code) {
+    public function lazGenerateAccessToken($code) {
         $lazadaUrl = env('LAZADA_BASE_URL');
         $apiKey = env('LAZADA_API_KEY');
         $apiSecret = env('LAZADA_SECRET_KEY');
@@ -79,7 +79,7 @@ trait LazadaTrait
         }
     }
     
-    public function refreshAccessToken($refreshToken) {
+    public function lazRefreshAccessToken($refreshToken) {
         $lazadaUrl = env('LAZADA_BASE_URL');
         $apiKey = env('LAZADA_API_KEY');
         $apiSecret = env('LAZADA_SECRET_KEY');
@@ -89,6 +89,60 @@ trait LazadaTrait
             $lazRequest = new LazopRequest('/auth/token/create', 'GET');
         
             $lazRequest->addApiParam('refresh_token', $refreshToken);
+        
+            // Process API 
+            return $lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN'));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function lazPack($packReq) {
+        $lazadaUrl = env('LAZADA_BASE_URL');
+        $apiKey = env('LAZADA_API_KEY');
+        $apiSecret = env('LAZADA_SECRET_KEY');
+
+        try {
+            $lazOp = new LazopClient($lazadaUrl, $apiKey, $apiSecret);
+            $lazRequest = new LazopRequest('/order/fulfill/pack', 'POST');
+        
+            $lazRequest->addApiParam('packReq', $packReq);
+        
+            // Process API 
+            return $lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN'));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function lazPrintAWB($getDocumentReq) {
+        $lazadaUrl = env('LAZADA_BASE_URL');
+        $apiKey = env('LAZADA_API_KEY');
+        $apiSecret = env('LAZADA_SECRET_KEY');
+
+        try {
+            $lazOp = new LazopClient($lazadaUrl, $apiKey, $apiSecret);
+            $lazRequest = new LazopRequest('/order/package/document/get', 'POST');
+        
+            $lazRequest->addApiParam('getDocumentReq', $getDocumentReq);
+        
+            // Process API 
+            return $lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN'));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function lazReadyToShip($readyToShipReq) {
+        $lazadaUrl = env('LAZADA_BASE_URL');
+        $apiKey = env('LAZADA_API_KEY');
+        $apiSecret = env('LAZADA_SECRET_KEY');
+
+        try {
+            $lazOp = new LazopClient($lazadaUrl, $apiKey, $apiSecret);
+            $lazRequest = new LazopRequest('/order/package/rts', 'POST');
+        
+            $lazRequest->addApiParam('readyToShipReq', $readyToShipReq);
         
             // Process API 
             return $lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN'));
