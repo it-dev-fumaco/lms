@@ -14,10 +14,6 @@ class MainController extends Controller
     use ERPTrait;
     use LazadaTrait;
 
-    public function test() {
-        return $this->erpCreateSalesOrder('736499938609901');
-        return $this->erpCreateDeliveryNote('SO-15887');
-    }
     public function index(){
         $user = Session::get("logged_user");
         $user = $user['username'];

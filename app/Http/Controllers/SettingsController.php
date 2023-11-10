@@ -5,27 +5,26 @@ namespace App\Http\Controllers;
 use Session;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use App\Traits\GeneralTrait;
+
 class SettingsController extends Controller
 {    
+    use GeneralTrait;
     public function viewForm($platform){
         return view('settings.api', compact('platform'));
     }
 
-    public function saveConfig($key, $value){
-        $envFile = base_path('.env');
+    public function saveForm($platform, Request $request){
+        try {
+            $values = $request->except('_token');
 
-        $currentContent = file_get_contents($envFile);
+            foreach($values as $key => $value){
+                $this->saveConfig(strtoupper($platform."_".$key), $value);
+            }
 
-        $value = str_replace(' ', null, $value);
-        $key = str_replace(' ', null, $key);
-
-        $keyPattern = "/^{$key}=.*/m";
-        if (preg_match($keyPattern, $currentContent)) {
-            $currentContent = preg_replace($keyPattern, "{$key}={$value}", $currentContent);
-        } else {
-            $currentContent .= "\n{$key}={$value}";
+            return redirect()->back()->with("success", "API Configuration Updated!");
+        } catch (\Throwable $th) {
+            return redirect()->back()->with("error", "API Configuration Updated!");
         }
-
-        file_put_contents($envFile, $currentContent);
     }
 }

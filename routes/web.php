@@ -22,14 +22,17 @@ Route::get('/login', function () {
 
 Route::post('/login', 'LoginController@login');
 
-Route::get('/settings/api/{platform}', 'SettingsController@viewForm');
-
 Route::get('/', 'MainController@index');
 
 Route::prefix('orders')->group(function () {
     Route::get('/lazada', 'MainController@getLazadaOrders');
     Route::get('/lazada/{id}', 'MainController@getLazadaOrder');
     Route::get('/lazada/{id}/items', 'MainController@getLazadaOrderItems');
+});
+
+Route::prefix('settings')->group(function () {
+    Route::get('/api/{platform}', 'SettingsController@viewForm');
+    Route::post('/api/{platform}', 'SettingsController@saveForm');
 });
 
 Route::get('/sign-testing', function () {

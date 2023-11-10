@@ -95,8 +95,8 @@
                             <a href="#" class="d-block" style="text-transform: capitalize">{{ $user }}</a>
                         </div>
                     </div>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link">
+                    <li class="nav-item {{ in_array($activePage, ['dashboard']) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
                             <p>
                                 Dashboard
@@ -105,7 +105,7 @@
                         </a>
                         <ul class="nav nav-treeview">
                             <li class="nav-item">
-                                <a href="/" class="nav-link">
+                                <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
                                     <i class="far fa-circle nav-icon"></i>
                                     <p>Order List</p>
                                 </a>
@@ -113,8 +113,8 @@
                         </ul>
                     </li>
                     <li class="nav-header">SETTINGS</li>
-                    <li class="nav-item {{ in_array($activePage, ['lazada_api', 'shopee_api', 'tiktok_api']) ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ in_array($activePage, ['lazada_api', 'shopee_api', 'tiktok_api']) ? 'active' : '' }}">
+                    <li class="nav-item {{ in_array($activePage, ['lazada_api', 'erp_api', 'shopee_api', 'tiktok_api']) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['lazada_api', 'erp_api', 'shopee_api', 'tiktok_api']) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
                             <p>
                                 API Configuration
@@ -122,6 +122,12 @@
                             </p>
                         </a>
                         <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="/settings/api/erp" class="nav-link {{ $activePage == 'erp_api' ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>ERP</p>
+                                </a>
+                            </li>
                             <li class="nav-item">
                                 <a href="/settings/api/lazada" class="nav-link {{ $activePage == 'lazada_api' ? 'active' : '' }}">
                                     <i class="far fa-circle nav-icon"></i>

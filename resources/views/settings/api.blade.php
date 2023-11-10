@@ -25,8 +25,27 @@
 @section('content')
 <!-- Main content -->
 <section class="content">
+    @if(session()->has('success'))
+        <div class="row">
+            <div class="col">
+                <div class="alert alert-success alert-dismissible fade show text-center" role="alert">
+                    {!! session()->get('success') !!}
+                </div>
+            </div>
+        </div>
+    @endif
+    @if(session()->has('error'))
+        <div class="row">
+            <div class="col">
+                <div class="alert alert-danger alert-dismissible fade show text-center" role="alert">
+                    {!! session()->get('error') !!}
+                </div>
+            </div>
+        </div>
+    @endif
     <div class="col-md-6">
-        <form action="/settings/api/{{ $platform }}">
+        <form action="/settings/api/{{ $platform }}" method="post">
+            @csrf
             <div class="card card-info">
                 <div class="card-header">
                     <h3 class="card-title"><span class="text-capitalize">{{ $platform }}</span> API</h3>
@@ -34,15 +53,15 @@
                 <div class="card-body">
                     <div class="form-group">
                         <label for="inputClientCompany">Base URL</label>
-                        <input type="text" name="BASE_URL" class="form-control" value="{{ config('lazada.base_url') }}">
+                        <input type="text" name="BASE_URL" class="form-control" value="{{ config($platform.'.base_url') }}">
                     </div>
                     <div class="form-group">
                         <label for="inputProjectLeader">API Key</label>
-                        <input type="text" name="API_KEY" class="form-control" value="{{ config('lazada.app_key') }}">
+                        <input type="text" name="API_KEY" class="form-control" value="{{ config($platform.'.app_key') }}">
                     </div>
                     <div class="form-group">
                         <label for="inputProjectLeader">Secret Key</label>
-                        <input type="text" name="CLIENT_ID" class="form-control" value="{{ config('lazada.secret_key') }}">
+                        <input type="text" name="CLIENT_ID" class="form-control" value="{{ config($platform.'.secret_key') }}">
                     </div>
                 </div>
                 <div class="card-footer">
