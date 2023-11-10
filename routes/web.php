@@ -23,7 +23,12 @@ Route::get('/login', function () {
 Route::post('/login', 'LoginController@login');
 
 Route::get('/', 'MainController@index');
-Route::get('/orders/lazada', 'MainController@getLazadaOrders');
+
+Route::prefix('orders')->group(function () {
+    Route::get('/lazada', 'MainController@getLazadaOrders');
+    Route::get('/lazada/{id}', 'MainController@getLazadaOrder');
+    Route::get('/lazada/{id}/items', 'MainController@getLazadaOrderItems');
+});
 
 Route::get('/sign-testing', function () {
     $lazadaUrl = "https://api.lazada.com.ph/rest";
