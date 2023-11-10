@@ -92,7 +92,7 @@
                             <img src="/dist/img/avatar5.png" class="img-circle elevation-2" alt="User Image">
                         </div>
                         <div class="info">
-                            <a href="#" class="d-block" style="text-transform: capitalize"></a>
+                            <a href="#" class="d-block" style="text-transform: capitalize">{{ $user }}</a>
                         </div>
                     </div>
                     <li class="nav-item">
@@ -149,6 +149,8 @@
         </aside>
         <!-- Content Wrapper. Contains page content -->
         <div class="content-wrapper">
+            @yield('page-header')
+
             @yield('content')
             <!-- /.content -->
         </div>
@@ -194,7 +196,25 @@
     <script src="{{asset('/plugins/bootstrap-notify.js')}}"></script>
     <script src="{{asset('/dist/js/adminlte.js')}}"></script>
     <script src="{{asset('/plugins/moment.min.js')}}"></script>
-    <script src="/index.js"></script>
+    <script>
+        $(document).ready(function (){
+            const showNotification = (color, message, icon) => {
+                $.notify({
+                    icon: icon,
+                    message: message
+                },{
+                    type: color,
+                    timer: 500,
+                    z_index: 1060,
+                    placement: {
+                        from: 'top',
+                        align: 'center'
+                    }
+                })
+            }
+        })
+    </script>
+    @yield('script')
 </body>
 
 </html>

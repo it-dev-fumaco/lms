@@ -1,8 +1,117 @@
 @extends('layout', [
     'namePage' => 'Dashboard',
     'activePage' => 'dashboard',
+    'user' => isset($user) ? $user : ''
 ])
 
+@section('page-header')
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2">
+            <div class="col-sm-6">
+                <h1 class="m-0">Dashboard</h1>
+            </div><!-- /.col -->
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-right">
+                    <li class="breadcrumb-item"><a href="#">Home</a></li>
+                    <li class="breadcrumb-item active">Order List</li>
+                </ol>
+            </div><!-- /.col -->
+        </div><!-- /.row -->
+    </div><!-- /.container-fluid -->
+</div>
+@endsection
+
 @section('content')
-test
+    <div class="container-fluid">
+        <div class="row mb-2">
+            <div class="col-3">
+                <select id="laz-statuses" class="form-control">
+                    <option value="">- Select a Status -</option>
+                    <option value="">Select All</option>
+                    <option value="pending">Pending</option>
+                    <option value="ready_to_ship">Ready to Ship</option>
+                    <option value="shipped">Shipped</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="canceled">Canceled</option>
+                </select>
+            </div>
+            <div class="col-3">
+                <div class="input-group">
+                    <input type="text" name="search_order" class="form-control" placeholder="Search Order Number...">
+                    <div class="input-group-append">
+                        <button id="search-order" class="btn btn-primary" type="button">Search</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="orders" class="container-fluid border border-danger"></div>
+@endsection
+
+@section('script')
+<script>
+    $(document).ready(function (){
+        const showNotification = (color, message, icon) => {
+            $.notify({
+                icon: icon,
+                message: message
+            },{
+                type: color,
+                timer: 500,
+                z_index: 1060,
+                placement: {
+                    from: 'top',
+                    align: 'center'
+                }
+            })
+        }
+
+        const loadLazOrders = (page) => {
+            const status = $('#laz-statuses option:selected').val()
+            $.ajax({
+                type: 'GET',
+                url: '/orders/lazada',
+                data: {
+                    page, status
+                },
+                success: function(response){
+                    $('#orders').html(response)
+                },
+                error: (error, xhr, e) => {
+                    console.log(error)
+                    showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                }
+            });
+        }
+
+        loadLazOrders()
+
+        $(document).on('click', '#orders-pagination a', function (e){
+            e.preventDefault()
+            if($(this).data('disabled')){
+                return
+            }
+
+            const action = $(this).data('action')
+            const current_page = $('#orders-pagination').data('current-page')
+            const last_page = $('#orders-pagination').data('last-page')
+
+            const actions = {
+                first: 1,
+                prev: current_page - 1,
+                next: current_page + 1,
+                last: last_page
+            }
+
+            loadLazOrders(actions[action])
+        })
+
+        $(document).on('change', '#laz-statuses', function (e){
+            e.preventDefault()
+
+            loadLazOrders(1)
+        })
+    })
+</script>
 @endsection

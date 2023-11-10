@@ -7,7 +7,7 @@ use Lazada\LazopRequest;
 
 trait LazadaTrait
 {
-    public function lazGetOrders() {
+    public function lazGetOrders($parameters = []) {
         $lazadaUrl = env('LAZADA_BASE_URL');
         $apiKey = env('LAZADA_API_KEY');
         $apiSecret = env('LAZADA_SECRET_KEY');
@@ -17,6 +17,11 @@ trait LazadaTrait
             $lazRequest = new LazopRequest('/orders/get', 'GET');
         
             $lazRequest->addApiParam('created_after', "2017-02-10T09:00:00+08:00");
+            if($parameters){
+                foreach($parameters as $key => $val){
+                    $lazRequest->addApiParam($key, $val);
+                }
+            }
         
             // Process API 
             return $lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN'));
