@@ -25,7 +25,7 @@
                 <form action="/login" method="post">
                     @csrf
                     <div class="input-group mb-3">
-                        <input type="text" name="username" class="form-control" placeholder="Email" required>
+                        <input type="text" name="email" class="form-control" placeholder="Email" required>
                         <div class="input-group-append">
                             <div class="input-group-text">
                                 <span class="fas fa-envelope"></span>
@@ -40,6 +40,13 @@
                             </div>
                         </div>
                     </div>
+                    @if ($errors->any())
+                        <div class="input-group mb-2">
+                            @foreach ($errors->all() as $error)
+                                <small class="text-danger">* {{ $error }}</small> <br>
+                            @endforeach
+                        </div>
+                    @endif
                     <div class="row">
                         <div class="col-8">
                             <div class="icheck-primary">
@@ -69,7 +76,6 @@
     <script src="{{asset('plugins/bootstrap-notify.js')}}"></script>
     <!-- AdminLTE App -->
     <script src="{{asset('dist/js/adminlte.min.js')}}"></script>
-    <script src="js/login.js"></script>
 </body>
 
 </html>

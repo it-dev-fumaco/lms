@@ -17,6 +17,7 @@ class MainController extends Controller
     public function index(){
         $user = Session::get("logged_user");
         $user = $user['username'];
+        $user = str_replace('.', ' ', $user);
 
         return view('index', compact('user'));
     }

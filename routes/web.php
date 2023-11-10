@@ -16,25 +16,27 @@ use Illuminate\Support\Facades\Route;
 use Lazada\LazopClient;
 use Lazada\LazopRequest;
 
-Route::get('/login', function () {
-    return view('login');
-});
-
+Route::get('/login', 'LoginController@loginForm');
 Route::post('/login', 'LoginController@login');
+Route::get('/logout', 'LoginController@logout');
 
-Route::get('/', 'MainController@index');
+Route::group(['middleware' => ['session_auth']], function(){
+    Route::get('/', 'MainController@index');
 
-Route::prefix('orders')->group(function () {
-    Route::get('/lazada', 'MainController@getLazadaOrders');
-    Route::get('/lazada/{id}', 'MainController@getLazadaOrder');
-    Route::get('/lazada/{id}/items', 'MainController@getLazadaOrderItems');
+    Route::prefix('orders')->group(function () {
+        Route::get('/lazada', 'MainController@getLazadaOrders');
+        Route::get('/lazada/{id}', 'MainController@getLazadaOrder');
+        Route::get('/lazada/{id}/items', 'MainController@getLazadaOrderItems');
+    });
+    
+    Route::prefix('settings')->group(function () {
+        Route::get('/api/{platform}', 'SettingsController@viewForm');
+        Route::post('/api/{platform}', 'SettingsController@saveForm');
+    });
 });
 
-Route::prefix('settings')->group(function () {
-    Route::get('/api/{platform}', 'SettingsController@viewForm');
-    Route::post('/api/{platform}', 'SettingsController@saveForm');
-});
 
+// For Testing
 Route::get('/sign-testing', function () {
     $lazadaUrl = "https://api.lazada.com.ph/rest";
     $apiKey = "126861";
