@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Carbon\Carbon;
+use Illuminate\Console\Command;
+
+use App\Traits\LazadaTrait;
+
+class LazadaCommand extends Command
+{
+    use LazadaTrait;
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'laz:refresh_token';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'A command tp refresh Lazada Access Token.';
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     *
+     * @return int
+     */
+    public function handle()
+    {
+        if (config('lazada.access_token')) {
+            $now = Carbon::now();
+            $tokenLastUpdate = Carbon::parse(config('lazada.last_updated'));
+            $expiryDate = Carbon::parse($tokenLastUpdate)->addSeconds(config('lazada.refresh_expires_in'));
+
+            $diffInSeconds = $expiryDate->diffInSeconds($now);
+
+            if ($diffInSeconds <= 1800) {
+                $this->lazRefreshAccessToken(config('lazada.refresh_token'));
+            }
+        } else {
+            $this->lazGenerateAccessToken(env('LAZADA_AUTH_CODE'));
+        }
+        
+        return 0;
+    }
+}

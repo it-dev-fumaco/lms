@@ -7,10 +7,11 @@ use Lazada\LazopRequest;
 
 trait LazadaTrait
 {
+    protected $lazAccessToken = config('lazada.access_token');
     private function createLazopClient() {
-        $lazadaUrl = env('LAZADA_BASE_URL', '');
-        $apiKey = env('LAZADA_API_KEY', '');
-        $apiSecret = env('LAZADA_SECRET_KEY', '');
+        $lazadaUrl = config('lazada.base_url');
+        $apiKey = config('lazada.app_key');
+        $apiSecret = config('lazada.secret_key');
 
         return new LazopClient($lazadaUrl, $apiKey, $apiSecret);
     }
@@ -28,7 +29,7 @@ trait LazadaTrait
                 }
             }
 
-            return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
+            return json_decode($lazOp->execute($lazRequest, $this->lazAccessToken));
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while retrieving Lazada Orders.', 500);
         }
@@ -42,7 +43,7 @@ trait LazadaTrait
             $lazRequest->addApiParam('order_id', $orderId);
         
             // Process API 
-            return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
+            return json_decode($lazOp->execute($lazRequest, $this->lazAccessToken));
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while retrieving Lazada Order.', 500);
         }
@@ -56,7 +57,7 @@ trait LazadaTrait
             $lazRequest->addApiParam('order_id', $orderId);
         
             // Process API 
-            return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
+            return json_decode($lazOp->execute($lazRequest, $this->lazAccessToken));
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while retrieving Lazada Order Items.', 500);
         }
@@ -70,7 +71,7 @@ trait LazadaTrait
             $lazRequest->addApiParam('code', $code);
         
             // Process API 
-            return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
+            return json_decode($lazOp->execute($lazRequest, $this->lazAccessToken));
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while generating Lazada Access Token.', 500);
         }
@@ -84,7 +85,7 @@ trait LazadaTrait
             $lazRequest->addApiParam('refresh_token', $refreshToken);
         
             // Process API 
-            return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
+            return json_decode($lazOp->execute($lazRequest, $this->lazAccessToken));
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while refreshing Lazada Access Token.', 500);
         }
@@ -98,7 +99,7 @@ trait LazadaTrait
             $lazRequest->addApiParam('packReq', $packReq);
         
             // Process API 
-            return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
+            return json_decode($lazOp->execute($lazRequest, $this->lazAccessToken));
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while packing Lazada Order.', 500);
         }
@@ -112,7 +113,7 @@ trait LazadaTrait
             $lazRequest->addApiParam('getDocumentReq', $getDocumentReq);
         
             // Process API 
-            return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
+            return json_decode($lazOp->execute($lazRequest, $this->lazAccessToken));
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while printing Lazada AWB.', 500);
         }
@@ -126,7 +127,7 @@ trait LazadaTrait
             $lazRequest->addApiParam('readyToShipReq', $readyToShipReq);
         
             // Process API 
-            return json_decode($lazOp->execute($lazRequest, env('LAZADA_ACCESS_TOKEN')));
+            return json_decode($lazOp->execute($lazRequest, $this->lazAccessToken));
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while updating Lazada Order as "Ready to Ship".', 500);
         }
