@@ -113,8 +113,8 @@
                         </ul>
                     </li>
                     <li class="nav-header">SETTINGS</li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link">
+                    <li class="nav-item {{ in_array($activePage, ['lazada_api', 'shopee_api', 'tiktok_api']) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['lazada_api', 'shopee_api', 'tiktok_api']) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
                             <p>
                                 API Configuration
@@ -123,23 +123,23 @@
                         </a>
                         <ul class="nav nav-treeview">
                             <li class="nav-item">
-                                <a href="/settings/api/lazada" class="nav-link">
+                                <a href="/settings/api/lazada" class="nav-link {{ $activePage == 'lazada_api' ? 'active' : '' }}">
                                     <i class="far fa-circle nav-icon"></i>
                                     <p>Lazada</p>
                                 </a>
                             </li>
-                            <li class="nav-item">
-                                <a href="/settings/api/shopee" class="nav-link">
+                            {{-- <li class="nav-item">
+                                <a href="/settings/api/shopee" class="nav-link {{ $activePage == 'shopee_api' ? 'active' : '' }}">
                                     <i class="far fa-circle nav-icon"></i>
                                     <p>Shopee</p>
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a href="/settings/api/tiktok" class="nav-link">
+                                <a href="/settings/api/tiktok" class="nav-link {{ $activePage == 'tiktok_api' ? 'active' : '' }}"">
                                     <i class="far fa-circle nav-icon"></i>
                                     <p>Tiktok</p>
                                 </a>
-                            </li>
+                            </li> --}}
                         </ul>
                     </li>
                 </ul>

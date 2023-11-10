@@ -22,6 +22,8 @@ Route::get('/login', function () {
 
 Route::post('/login', 'LoginController@login');
 
+Route::get('/settings/api/{platform}', 'SettingsController@viewForm');
+
 Route::get('/', 'MainController@index');
 
 Route::prefix('orders')->group(function () {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Traits\ERPTrait;
 use App\Traits\LazadaTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -11,6 +12,12 @@ use Carbon\Carbon;
 class MainController extends Controller
 {
     use LazadaTrait;
+    use ERPTrait;
+
+    public function test() {
+        return $this->erpCreateSalesOrder('736499938609901');
+        return $this->erpCreateDeliveryNote('SO-15887');
+    }
     public function index(){
         $user = Session::get("logged_user");
         $user = $user['username'];
@@ -125,20 +132,4 @@ class MainController extends Controller
     }
 
     public function envCrud($key, $value){
-        $envFile = base_path('.env');
-
-        $currentContent = file_get_contents($envFile);
-
-        $value = str_replace(' ', null, $value);
-        $key = str_replace(' ', null, $key);
-
-        $keyPattern = "/^{$key}=.*/m";
-        if (preg_match($keyPattern, $currentContent)) {
-            $currentContent = preg_replace($keyPattern, "{$key}={$value}", $currentContent);
-        } else {
-            $currentContent .= "\n{$key}={$value}";
-        }
-
-        file_put_contents($envFile, $currentContent);
-    }
 }

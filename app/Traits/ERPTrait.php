@@ -38,6 +38,11 @@ trait ERPTrait
         $currentDate = Carbon::now();
         try {
             $orderDetails = $this->lazGetOrder($orderId);
+            
+            if ($orderDetails->code > 0) {
+                return response()->json([ 'message' => 'Order ID not found.'], 400);
+            }
+
             $orderItems = $this->lazGetOrderItems($orderId);
 
             $items = [];
