@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Traits\ERPTrait;
 use App\Traits\LazadaTrait;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Session;
-use Carbon\Carbon;
 
 class MainController extends Controller
 {
+    use ERPTrait;
     use LazadaTrait;
     use ERPTrait;
 
@@ -67,46 +68,87 @@ class MainController extends Controller
     public function getLazadaOrder($order_id, Request $request){
         try {
             $data = $this->lazGetOrder($order_id);
-            $data = json_decode($data, true)['data'];
+            $data = $data->data ? $data->data : [];
 
-            // return $data;
-            return view('orders/details', compact('data'));
+            $sales_order = $delivery_note = [];
+            $packing_slip_number = null;
+            $so_filters = [
+                ['po_no', '=', $order_id],
+            ];
+            
+            $so_filters_json = json_encode($so_filters);
+            $so_parameter = "?filters={$so_filters_json}";
+
+            $sales_order_data = $this->erpOperation('get', 'Sales Order', [], $so_parameter);
+            if($sales_order_data['data']){
+                $sales_order_number = $sales_order_data['data'][0]['name'];
+
+                $sales_order = $this->erpOperation('get', 'Sales Order', [], $sales_order_number);
+                $sales_order = isset($sales_order['data']) ? $sales_order['data'] : [];
+
+                $dr_filters = [
+                    ['sales_order', '=', $sales_order_number],
+                ];
+                
+                $dr_filters_json = json_encode($dr_filters);
+                $dr_parameter = "?filters={$dr_filters_json}";
+
+                $delivery_note_data = $this->erpOperation('get', 'Delivery Note', [], $dr_parameter);
+                $delivery_note_number = isset($delivery_note_data['data']) ? $delivery_note_data['data'][0]['name'] : null;
+
+                $delivery_note = $this->erpOperation('get', 'Delivery Note', [], $delivery_note_number);
+                $delivery_note = isset($delivery_note['data']) ? $delivery_note['data'] : [];
+
+                $packing_slip_data = $this->erpOperation('get', 'Packing Slip', [], $dr_parameter);
+                $packing_slip_number = isset($packing_slip_data['data']) ? $packing_slip_data['data'][0]['name'] : null;
+            }
+
+            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'packing_slip_number'));
         } catch (\Throwable $th) {
-            throw $th;
+            // throw $th;
+            return redirect()->back()->with('error', 'An error occured. Please try again');
         }
     }
 
-    public function getLazadaOrderItems($order_id){
+    public function getLazadaOrderItems($order_id, Request $request){
         try {
+            $packing_slip_number = $request->packing_slip_number;
             $data = $this->lazGetOrderItems($order_id);
-            $data = json_decode($data, true)['data'];
+            $data = $data ? $data->data : [];
 
+            $packing_slip_items = [];
+            if($packing_slip_number){
+                $packing_slip = $this->erpOperation('get', 'Packing Slip', [], $packing_slip_number);
+                $packing_slip = isset($packing_slip['data']) ? $packing_slip['data'] : [];
+                $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
+            }
+            
             $tempItems = [];
             foreach ($data as $item) {
-                $sku = explode('-', $item['sku'])[0];
+                $sku = explode('-', $item->sku)[0];
             
                 if (array_key_exists($sku, $tempItems)) {
                     $tempItems[$sku]['qty']++;
                 } else {
                     $tempItems[$sku] = [
                         'qty' => 1,
-                        'rate' => $item['item_price'],
-                        'sla_time_stamp' => $item['sla_time_stamp'],
+                        'rate' => $item->item_price,
+                        'sla_time_stamp' => $item->sla_time_stamp,
                         'sku' => $sku,
-                        'name' => $item['name'],
-                        'status' => $item['status'],
-                        'image' => $item['product_main_image'],
-                        'item_price' => $item['item_price'],
-                        'product_detail_url' => $item['product_detail_url'],
-                        'variation' => $item['variation'],
-                        'fulfillment_sla' => $item['fulfillment_sla'],
-                        'paid_price' => $item['paid_price'],
-                        'warehouse_code' => $item['warehouse_code'],
+                        'name' => $item->name,
+                        'status' => $item->status,
+                        'image' => $item->product_main_image,
+                        'item_price' => $item->item_price,
+                        'product_detail_url' => $item->product_detail_url,
+                        'variation' => $item->variation,
+                        'fulfillment_sla' => $item->fulfillment_sla,
+                        'paid_price' => $item->paid_price,
+                        'warehouse_code' => $item->warehouse_code,
                     ];
                 }
             }
             
-            $items = array_map(function ($sku, $values) {
+            $items = array_map(function ($sku, $values) use ($packing_slip_items){
                 return [
                     'item_code' => $sku,
                     'qty' => $values['qty'],
@@ -121,7 +163,7 @@ class MainController extends Controller
                     'fulfillment_sla' => $values['fulfillment_sla'],
                     'paid_price' => $values['paid_price'],
                     'warehouse_code' => $values['warehouse_code'],
-                    'erp_status' => ''
+                    'erp_status' => isset($packing_slip_items[$sku]) ? $packing_slip_items[$sku][0]['status'] : '-'
                 ];
             }, array_keys($tempItems), $tempItems);
 

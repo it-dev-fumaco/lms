@@ -12,20 +12,26 @@ trait ERPTrait
 
     protected $lazCustomer = "LAZADA E-SERVICES PHILIPPINES, INC.";
     protected $branch =  "Plant 2";
-
-    public function erpOperation($method, $doctype, $body, $params = '')
+    public function erpOperation($method, $doctype, $body = [], $params = null)
     {
-        if (empty(env('ERP_API_URL'))) {
-            throw new \Exception('ERP API not configured.', 500);
+        if (!env('ERP_API_URL')) {
+            throw new \Exception('ERP API not configured.');
         }
 
-        $response = Http::withHeaders([
+        $headers = [
             'Authorization' => 'token ' . env('ERP_API_KEY') . ':' . env('ERP_API_SECRET'),
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
             'Accept-Language' => 'en',
-        ])
-        ->$method(env('ERP_API_URL') . "/api/resource/$doctype/$params", $body);
+        ];
+        
+        $url = env('ERP_API_URL') . "/api/resource/$doctype/$params";
+        
+        if (isset($body) && $body) {
+            $response = Http::withHeaders($headers)->$method($url, $body);
+        } else {
+            $response = Http::withHeaders($headers)->$method($url);
+        }
 
         if ($response->successful()) {
             return $response->json();
