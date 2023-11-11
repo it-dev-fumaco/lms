@@ -26,7 +26,6 @@ Route::group(['middleware' => ['session_auth']], function(){
     Route::prefix('orders')->group(function () {
         Route::get('/lazada', 'MainController@getLazadaOrders');
         Route::get('/lazada/{id}', 'MainController@getLazadaOrder');
-        Route::get('/lazada/{id}/items', 'MainController@getLazadaOrderItems');
     });
     
     Route::prefix('settings')->group(function () {

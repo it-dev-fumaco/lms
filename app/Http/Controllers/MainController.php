@@ -100,18 +100,8 @@ class MainController extends Controller
                 $packing_slip_number = isset($packing_slip_data['data']) ? $packing_slip_data['data'][0]['name'] : null;
             }
 
-            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'packing_slip_number'));
-        } catch (\Throwable $th) {
-            // throw $th;
-            return redirect()->back()->with('error', 'An error occured. Please try again');
-        }
-    }
-
-    public function getLazadaOrderItems($order_id, Request $request){
-        try {
-            $packing_slip_number = $request->packing_slip_number;
-            $data = $this->lazGetOrderItems($order_id);
-            $data = $data ? $data->data : [];
+            $item_data = $this->lazGetOrderItems($order_id);
+            $item_data = $item_data ? $item_data->data : [];
 
             $packing_slip_items = [];
             if($packing_slip_number){
@@ -121,7 +111,7 @@ class MainController extends Controller
             }
             
             $tempItems = [];
-            foreach ($data as $item) {
+            foreach ($item_data as $item) {
                 $sku = explode('-', $item->sku)[0];
             
                 if (array_key_exists($sku, $tempItems)) {
@@ -164,9 +154,10 @@ class MainController extends Controller
                 ];
             }, array_keys($tempItems), $tempItems);
 
-            return response()->json($items);
+            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items'));
         } catch (\Throwable $th) {
-            throw $th;
+            // throw $th;
+            return redirect()->back()->with('error', 'An error occured. Please try again');
         }
     }
 }
