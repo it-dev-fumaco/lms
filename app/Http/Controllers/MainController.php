@@ -77,7 +77,7 @@ class MainController extends Controller
             $so_parameter = "?filters={$so_filters_json}";
 
             $sales_order_data = $this->erpOperation('get', 'Sales Order', [], $so_parameter);
-            if($sales_order_data['data']){
+            if(isset($sales_order_data['data']) && count($sales_order_data['data']) > 0){
                 $sales_order_number = $sales_order_data['data'][0]['name'];
 
                 $sales_order = $this->erpOperation('get', 'Sales Order', [], $sales_order_number);
@@ -91,13 +91,15 @@ class MainController extends Controller
                 $dr_parameter = "?filters={$dr_filters_json}";
 
                 $delivery_note_data = $this->erpOperation('get', 'Delivery Note', [], $dr_parameter);
-                $delivery_note_number = isset($delivery_note_data['data']) ? $delivery_note_data['data'][0]['name'] : null;
+                $delivery_note_number = isset($delivery_note_data['data']) && count($delivery_note_data['data']) > 0 ? $delivery_note_data['data'][0]['name'] : null;
 
-                $delivery_note = $this->erpOperation('get', 'Delivery Note', [], $delivery_note_number);
-                $delivery_note = isset($delivery_note['data']) ? $delivery_note['data'] : [];
+                if($delivery_note_number){
+                    $delivery_note = $this->erpOperation('get', 'Delivery Note', [], $delivery_note_number);
+                    $delivery_note = isset($delivery_note['data']) && count($delivery_note['data']) > 0 ? $delivery_note['data'] : [];
+                }
 
                 $packing_slip_data = $this->erpOperation('get', 'Packing Slip', [], $dr_parameter);
-                $packing_slip_number = isset($packing_slip_data['data']) ? $packing_slip_data['data'][0]['name'] : null;
+                $packing_slip_number = isset($packing_slip_data['data']) && count($packing_slip_data['data']) > 0 ? $packing_slip_data['data'][0]['name'] : null;
             }
 
             $item_data = $this->lazGetOrderItems($order_id);
