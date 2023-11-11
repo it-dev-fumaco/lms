@@ -67,7 +67,7 @@ trait ERPTrait
             }
 
             $body = [
-                'docstatus' => 0,
+                'docstatus' => 1,
                 'customer' => $this->lazCustomer,
                 'order_type' => "Shopping Cart",
                 'sales_type' => "Sales DR",

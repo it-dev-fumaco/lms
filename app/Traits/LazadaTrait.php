@@ -108,8 +108,18 @@ trait LazadaTrait
         }
     }
 
-    public function lazPack($packReq) {
+    public function lazPack($orderId) {
         try {
+            $orderItems = $this->lazGetOrderItems($orderId);
+            $order_item_list = collect($orderItems->data)->pluck('order_item_id');
+            $packReq = [
+                "pack_order_list" => [
+                    ['order_item_list' => $order_item_list, 'order_id' => $orderId]
+                 ],
+                "delivery_type" => "dropship",
+                "shipping_allocate_type" => "TFS"
+            ];
+
             $lazOp = $this->createLazopClient();
             $lazRequest = new LazopRequest('/order/fulfill/pack', 'POST');
         
@@ -122,8 +132,23 @@ trait LazadaTrait
         }
     }
 
-    public function lazPrintAWB($getDocumentReq) {
+    public function lazPrintAWB($orderId) {
         try {
+            $orderItems = $this->lazGetOrderItems($orderId);
+            $order_item_list = collect($orderItems->data)->pluck('package_id');
+
+            $packages = [];
+            foreach($order_item_list as $package_id) {
+                $packages[] = [
+                    'package_id' => $package_id
+                ];
+            }
+
+            $getDocumentReq = [
+                'doc_type' => 'PDF',
+                'packages' => $packages
+            ];
+
             $lazOp = $this->createLazopClient();
             $lazRequest = new LazopRequest('/order/package/document/get', 'POST');
         
@@ -136,14 +161,27 @@ trait LazadaTrait
         }
     }
 
-    public function lazReadyToShip($readyToShipReq) {
+    public function lazReadyToShip($orderId) {
         try {
+            $orderItems = $this->lazGetOrderItems($orderId);
+            $order_item_list = collect($orderItems->data)->pluck('package_id');
+
+            $packages = [];
+            foreach($order_item_list as $package_id) {
+                $packages[] = [
+                    'package_id' => $package_id
+                ];
+            }
+
+            $readyToShipReq = [
+                'packages' => $packages
+            ];
+
             $lazOp = $this->createLazopClient();
             $lazRequest = new LazopRequest('/order/package/rts', 'POST');
         
             $lazRequest->addApiParam('readyToShipReq', $readyToShipReq);
         
-            // Process API 
             return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while updating Lazada Order as "Ready to Ship".', 500);
