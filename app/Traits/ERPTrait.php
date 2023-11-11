@@ -35,6 +35,8 @@ trait ERPTrait
 
         if ($response->successful()) {
             return $response->json();
+        }else if($response->status() === 404){
+            return [];
         } else {
             throw new \Exception('Request failed with status code: ' . $response->status(), 500);
         }

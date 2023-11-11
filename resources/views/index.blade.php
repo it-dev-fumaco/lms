@@ -85,6 +85,10 @@
             });
         }
 
+        @if (session()->has('error'))
+            showNotification("danger", "{{ session()->get('error') }}", "fa fa-info")
+        @endif
+
         loadLazOrders()
 
         $(document).on('click', '#orders-pagination a', function (e){
