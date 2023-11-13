@@ -95,7 +95,7 @@
                                 <button class="btn btn-sm btn-warning" data-toggle="modal" data-target="#print-modal"><i class="fas fa-print"></i> Print AWB</button>
 
                                 @if (!in_array($status, ['pending', 'confirmed', 'packed']))
-                                    <button class="btn btn-sm btn-secondary" data-toggle="modal" data-target="#track-order"><i class="fas fa-search"></i> Track Order</button>
+                                    <button class="btn btn-sm btn-secondary" data-toggle="modal" data-target="#track-order"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
                             
                                 <div class="modal fade" id="confirm-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -182,7 +182,7 @@
                                                         <li class="feed-item">
                                                             <time class="date">{{ $log->event_time }}</time>
                                                             <span class="font-weight-bold">{{ $log->title }}</span> <br>
-                                                            <small>{{ $log->description }}</small>
+                                                            <small>{!! $log->description !!}</small>
                                                         </li>
                                                     @endforeach
                                                 </ol>
