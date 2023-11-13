@@ -43,35 +43,101 @@
             </div>
         </div>
     @endif
-    <div class="col-md-6">
-        <form action="/settings/api/{{ $platform }}" method="post">
-            @csrf
-            <div class="card card-info">
-                <div class="card-header">
-                    <h3 class="card-title"><span class="text-capitalize">{{ $platform }}</span> API</h3>
-                </div>
-                <div class="card-body">
-                    <div class="form-group">
-                        <label for="inputClientCompany">Base URL</label>
-                        <input type="text" name="BASE_URL" class="form-control" value="{{ config($platform.'.base_url') }}">
+    <div class="row">
+        <div class="col-md-6">
+            <form action="/settings/api/{{ $platform }}" method="post">
+                @csrf
+                <div class="card card-info">
+                    <div class="card-header">
+                        <h3 class="card-title"><span class="text-capitalize">{{ $platform }}</span> API</h3>
                     </div>
-                    <div class="form-group">
-                        <label for="inputProjectLeader">API Key</label>
-                        <input type="text" name="API_KEY" class="form-control" value="{{ config($platform.'.app_key') }}">
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="inputClientCompany">Base URL</label>
+                            <input type="text" name="BASE_URL" class="form-control" value="{{ config($platform.'.base_url') }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="inputProjectLeader">Callback URL</label>
+                            <input type="text" name="CALLBACK_URL" class="form-control" value="{{ config($platform.'.callback_url') }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="inputProjectLeader">API Key</label>
+                            <input type="text" name="API_KEY" class="form-control" value="{{ config($platform.'.app_key') }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="inputProjectLeader">Secret Key</label>
+                            <input type="text" name="CLIENT_ID" class="form-control" value="{{ config($platform.'.secret_key') }}">
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <label for="inputProjectLeader">Secret Key</label>
-                        <input type="text" name="CLIENT_ID" class="form-control" value="{{ config($platform.'.secret_key') }}">
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> SAVE</button>
                     </div>
                 </div>
-                <div class="card-footer">
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> SAVE</button>
-                </div>
+            </form>
+        </div>
+    
+        @if ($platform === 'lazada')
+            <div class="col-6">
+                <form action="/settings/generate_access_token/lazada" id="generate-token-form" method="post">
+                    @csrf
+                    <div class="card card-info">
+                        <div class="card-header">
+                            <h3 class="card-title">Generate Lazada Access Token</h3>
+                        </div>
+                        <div class="card-body">
+                            <label>Authentication Code</label>
+                            <input type="text" name="auth_code" class="form-control" value="" required>
+                            <small>
+                                To generate an authentication code, click this <a href="https://auth.lazada.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri={{ config($platform.'.callback_url') }}/&client_id={{ config($platform.'.app_key') }}" target="_blank">link</a>.
+                            </small>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary">Generate Access Token</button>
+                        </div>
+                    </div>
+                </form>
             </div>
-        </form>
+        @endif
     </div>
 </section>
 @endsection
-@section('script')
 
+@section('script')
+<script>
+    $(document).ready(function (){
+        const showNotification = (color, message, icon) => {
+            $.notify({
+                icon: icon,
+                message: message
+            },{
+                type: color,
+                timer: 500,
+                z_index: 1060,
+                placement: {
+                    from: 'top',
+                    align: 'center'
+                }
+            })
+        }
+
+        $(document).on('submit', '#generate-token-form', function (e){
+            e.preventDefault()
+
+            const form = $(this)
+
+            $.ajax({
+                type: 'post',
+                url: form.attr('action'),
+                data: form.serialize(),
+                success: function(response){
+                    showNotification("success", response.message, "fa fa-info")
+                },
+                error: (error, xhr, e) => {
+                    showNotification("danger", error.responseJSON.message, "fa fa-info")
+                }
+            });
+        })
+    })
+</script>
+    
 @endsection

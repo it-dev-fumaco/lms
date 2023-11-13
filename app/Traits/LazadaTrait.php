@@ -85,6 +85,7 @@ trait LazadaTrait
             
             return $response;
         } catch (\Throwable $th) {
+            // throw $th;
             throw new \Exception('An error occured while generating Lazada Access Token.', 500);
         }
     }

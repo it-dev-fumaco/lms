@@ -31,6 +31,8 @@ Route::group(['middleware' => ['session_auth']], function(){
     Route::prefix('settings')->group(function () {
         Route::get('/api/{platform}', 'SettingsController@viewForm');
         Route::post('/api/{platform}', 'SettingsController@saveForm');
+
+        Route::post('/generate_access_token/{platform}', 'SettingsController@generateAccessToken');
     });
 });
 
