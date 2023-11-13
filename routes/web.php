@@ -34,6 +34,8 @@ Route::group(['middleware' => ['session_auth']], function(){
 
         Route::post('/generate_access_token/{platform}', 'SettingsController@generateAccessToken');
     });
+
+    Route::get('/confirm_order', 'OrderController@confirmOrder');
 });
 
 
