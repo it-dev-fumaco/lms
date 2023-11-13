@@ -26,7 +26,7 @@ class MainController extends Controller
         try {
             $page = $request->page ? $request->page : 1;
             $status = $request->status ? $request->status : null;
-            $pageSize = 10;
+            $pageSize = 20;
             $parameters = [
                 'sort_by' => 'created_at',
                 'sort_direction' => 'DESC',
