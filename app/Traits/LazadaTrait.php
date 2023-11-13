@@ -12,8 +12,9 @@ trait LazadaTrait
 {
     use GeneralTrait;
 
-    private function createLazopClient() {
-        $lazadaUrl = config('lazada.base_url');
+    private function createLazopClient($loc = 'ph') {
+        $base_url = $loc == 'ph' ? 'lazada.base_url' : 'lazada.base_url_all';
+        $lazadaUrl = config($base_url);
         $apiKey = config('lazada.app_key');
         $apiSecret = config('lazada.secret_key');
 
@@ -69,8 +70,8 @@ trait LazadaTrait
 
     public function lazGenerateAccessToken($code) {
         try {
-            $lazOp = $this->createLazopClient();
-            $lazRequest = new LazopRequest('/auth/token/create', 'GET');
+            $lazOp = $this->createLazopClient('all');
+            $lazRequest = new LazopRequest('/auth/token/create', 'POST');
         
             $lazRequest->addApiParam('code', $code);
         
@@ -90,8 +91,8 @@ trait LazadaTrait
     
     public function lazRefreshAccessToken($refreshToken) {
         try {
-            $lazOp = $this->createLazopClient();
-            $lazRequest = new LazopRequest('/auth/token/refresh', 'GET');
+            $lazOp = $this->createLazopClient('all');
+            $lazRequest = new LazopRequest('/auth/token/refresh', 'POST');
         
             $lazRequest->addApiParam('refresh_token', $refreshToken);
 

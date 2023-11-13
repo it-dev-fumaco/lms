@@ -2,6 +2,8 @@
 
 namespace App\Traits;
 
+use Mail;
+
 trait GeneralTrait
 {
     public function saveConfig($key, $value){
@@ -20,6 +22,20 @@ trait GeneralTrait
         }
 
         file_put_contents($envFile, $currentContent);
+    }
+
+    public function sendMail($recipient, $subject, $template, $data = []){
+        try {
+            Mail::mailer('smtp')->send($template, $data, function($message) use ($recipient, $subject){
+                $message->to($recipient);
+                $message->subject($subject);
+            });
+
+            return 1;
+        } catch (\Throwable $th) {
+            // throw $th;
+            return 0;
+        }
     }
 }
 

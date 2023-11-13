@@ -6,10 +6,12 @@ use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 use App\Traits\LazadaTrait;
+use App\Traits\GeneralTrait;
 
 class LazadaCommand extends Command
 {
     use LazadaTrait;
+    use GeneralTrait;
     /**
      * The name and signature of the console command.
      *
@@ -52,7 +54,8 @@ class LazadaCommand extends Command
                 $this->lazRefreshAccessToken(config('lazada.refresh_token'));
             }
         } else {
-            $this->lazGenerateAccessToken(env('LAZADA_AUTH_CODE'));
+            // $this->lazGenerateAccessToken(env('LAZADA_AUTH_CODE'));
+            $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
         }
         
         return 0;
