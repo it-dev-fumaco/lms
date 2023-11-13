@@ -274,7 +274,7 @@
                                             <td class="text-center align-middle">
                                                 <span class="badge badge-{{ $status }}" style="text-transform: capitalize">{{ $item['status'] }}</span>
                                             </td>
-                                            <td class="text-center">
+                                            <td class="text-center align-middle">
                                                 <span class="badge badge-{{ $erp_status }}" style="text-transform: capitalize">{{ $item['erp_status'] }}</span>
                                             </td>
                                         </tr>
