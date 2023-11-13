@@ -260,9 +260,9 @@
                                                         <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
                                                     </div>
                                                     <div class="col-10">
-                                                        <span class="d-block font-weight-bold">{{ $item['item_code'] }}</span>
+                                                        <span class="d-block font-weight-bold text-left">{{ $item['item_code'] }}</span>
                                                         <small class="text-justify d-block">{{ $item['name'] }}</small>
-                                                        <small class="text-muted d-block border-bottom">{{ $item['variation'] }}</small>
+                                                        <small class="text-muted text-left d-block">{{ $item['variation'] }}</small>
                                                     </div>
                                                 </div>
                                             </td>
