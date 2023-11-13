@@ -92,8 +92,9 @@
                                 @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && !$delivery_note)
                                 <button class="btn btn-sm btn-info" data-toggle="modal" data-target="#arrange-modal"><i class="fas fa-dolly-flatbed"></i> Ready to Ship</button>
                                 @endif
+                                @if ($status == 'packed')
                                 <button class="btn btn-sm btn-warning" data-toggle="modal" data-target="#print-modal"><i class="fas fa-print"></i> Print AWB</button>
-
+                                @endif
                                 @if (!in_array($status, ['pending', 'confirmed', 'packed']))
                                     <button class="btn btn-sm btn-secondary" data-toggle="modal" data-target="#track-order"><i class="fas fa-search"></i> Track Order</button>
                                 @endif
