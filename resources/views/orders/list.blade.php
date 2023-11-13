@@ -1,15 +1,15 @@
 <table id="orders" class="table table-bordered table-striped w-100">
     <thead>
         <tr class="text-center">
-            <th>Platform</th>
-            <th>Order Number</th>
-            <th>Order Date</th>
-            <th>Status</th>
-            <th>Price</th>
-            <th>Shipping Fee</th>
-            <th>Total Amount</th>
-            <th>Payment Method</th>
-            <th>Action</th>
+            <th class="align-middle">Platform</th>
+            <th class="align-middle">Order Number</th>
+            <th class="align-middle">Order Date</th>
+            <th class="align-middle">Status</th>
+            <th class="align-middle">Amount</th>
+            <th class="align-middle">Shipping Fee</th>
+            <th class="align-middle">Grand Total</th>
+            <th class="align-middle">Payment Method</th>
+            <th class="align-middle">Action</th>
         </tr>
     </thead>
     <tbody>
@@ -30,22 +30,25 @@
                     case 'shipped':
                         $badge = 'info';
                         break;
+                    case 'canceled':
+                        $badge = 'danger';
+                        break;
                     default:
                         $badge = 'secondary';
                         break;
                 }
             @endphp
             <tr>
-                <td><b>Lazada</b></td>
-                <td>{{ $order->order_number }}</td>
-                <td>{{ Carbon\Carbon::parse($order->created_at)->format('M. d, Y - h:i A') }}</td>
-                <td>
+                <td class="align-middle text-center"><b>Lazada</b></td>
+                <td class="align-middle text-center">{{ $order->order_number }}</td>
+                <td class="align-middle text-center">{{ Carbon\Carbon::parse($order->created_at)->format('M. d, Y - h:i A') }}</td>
+                <td class="align-middle text-center">
                     <span class="badge badge-{{ $badge }}" style="text-transform: capitalize;">{{ $order->status }}</span>
                 </td>
-                <td>₱ {{ $order->price }}</td>
-                <td>{{ $order->shipping_fee ? "₱ {$order->shipping_fee}" : 'Free' }}</td>
-                <td class="font-weight-bold">{{ "₱ {$order->total_amount}" }}</td>
-                <td>{{ $order->payment_method }}</td>
+                <td class="align-middle text-center">₱ {{ number_format($order->price, 2) }}</td>
+                <td class="align-middle text-center">{{ $order->shipping_fee ? '₱ '. number_format($order->shipping_fee, 2) : 'Free' }}</td>
+                <td class="font-weight-bold align-middle text-center">₱ {{ number_format($order->total_amount, 2) }}</td>
+                <td class="align-middle text-center">{{ $order->payment_method }}</td>
                 <td class="text-center p-1">
                     <div class="btn-group" role="group">
                         <a href="/orders/lazada/{{ $order->order_number }}" class="btn btn-sm btn-info" data-id="{{ $order->order_number }}">View Order&nbsp;<i class="fa fa-external-link"></i></a>
@@ -54,7 +57,7 @@
             </tr>
         @empty
         <tr>
-            <td colspan="9" class="text-center">No Orders found</td>
+            <td colspan="9" class="text-center text-muted text-uppercase">No Orders found</td>
         </tr>
         @endforelse
     </tbody>

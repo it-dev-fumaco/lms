@@ -5,11 +5,11 @@
 ])
 
 @section('page-header')
-<div class="content-header">
-    <div class="container-fluid">
-        <div class="row mb-2">
+<div class="content-header pb-2">
+    <div class="container-fluid pl-2 pr-2">
+        <div class="row">
             <div class="col-sm-6">
-                <h1 class="m-0">Dashboard</h1>
+                <h3 class="m-0 text-uppercase">Order List</h3>
             </div><!-- /.col -->
             <div class="col-sm-6">
                 <ol class="breadcrumb float-sm-right">
@@ -24,29 +24,31 @@
 
 @section('content')
     <div class="container-fluid">
-        <div class="row mb-2">
-            <div class="col-3">
-                <select id="laz-statuses" class="form-control">
-                    <option value="">- Select a Status -</option>
-                    <option value="">Select All</option>
-                    <option value="pending">Pending</option>
-                    <option value="ready_to_ship">Ready to Ship</option>
-                    <option value="shipped">Shipped</option>
-                    <option value="delivered">Delivered</option>
-                    <option value="canceled">Canceled</option>
-                </select>
-            </div>
-            <div class="col-3">
-                <div class="input-group">
-                    <input type="text" name="search_order" class="form-control" placeholder="Search Order Number...">
-                    <div class="input-group-append">
-                        <button id="search-order" class="btn btn-primary" type="button">Search</button>
+        <div class="card p-2">
+            <div class="row mb-2">
+                <div class="col-3">
+                    <select id="laz-statuses" class="form-control">
+                        <option value="">- Select a Status -</option>
+                        <option value="">Select All</option>
+                        <option value="pending">Pending</option>
+                        <option value="ready_to_ship">Ready to Ship</option>
+                        <option value="shipped">Shipped</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="canceled">Canceled</option>
+                    </select>
+                </div>
+                <div class="col-3">
+                    <div class="input-group">
+                        <input type="text" name="search_order" class="form-control" placeholder="Search Order Number...">
+                        <div class="input-group-append">
+                            <button id="search-order" class="btn btn-primary" type="button">Search</button>
+                        </div>
                     </div>
                 </div>
             </div>
+            <div id="orders"></div>
         </div>
     </div>
-    <div id="orders" class="container-fluid"></div>
 @endsection
 
 @section('script')
