@@ -196,96 +196,85 @@
                                 <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
                                 <table id="items" class="table table-bordered w-100">
                                     <colgroup>
-                                        <col style="width: 40%"><!-- Item -->
+                                        <col style="width: 35%"><!-- Item -->
                                         <col style="width: 6%"><!-- Qty -->
                                         <col style="width: 10%"><!-- Rate -->
                                         <col style="width: 10%"><!-- Paid Price -->
-                                        <col style="width: 12%"><!-- SLA Expiry -->
-                                        <col style="width: 10%"><!-- Warehouse Type -->
+                                        <col style="width: 15%"><!-- SLA Expiry -->
+                                        <col style="width: 12%"><!-- Warehouse Type -->
                                         <col style="width: 10%"><!-- Status -->
                                         <col style="width: 12%"><!-- Picking Status -->
                                     </colgroup>
-                                    <thead>
-                                        <th class="text-center">Item</th>
-                                        <th class="text-center">Qty</th>
-                                        <th class="text-center">Rate</th>
-                                        <th class="text-center">Paid Price</th>
-                                        <th class="text-center">SLA Expiry</th>
-                                        <th class="text-center">Warehouse Type</th>
-                                        <th class="text-center">Status</th>
-                                        <th class="text-center">Picking Status</th>
+                                    <thead class="text-dark">
+                                        <th class="text-center align-middle">Item Description</th>
+                                        <th class="text-center align-middle">Qty</th>
+                                        <th class="text-center align-middle">Rate</th>
+                                        <th class="text-center align-middle">Paid Price</th>
+                                        <th class="text-center align-middle">SLA Expiry</th>
+                                        <th class="text-center align-middle">Warehouse Type</th>
+                                        <th class="text-center align-middle">Status</th>
+                                        <th class="text-center align-middle">Picking Status</th>
                                     </thead>
                                     <tbody>
                                         @foreach ($items as $item)
+                                        @php
+                                        switch ($item['status']) {
+                                            case 'confirmed':
+                                                $status = 'primary';
+                                                break;
+                                            case 'ready_to_ship':
+                                            case 'packed':
+                                                $status = 'warning';
+                                                break;
+                                            case 'delivered':
+                                            case 'shipped_back_success':
+                                                $status = 'success';
+                                                break;
+                                            case 'shipped':
+                                                $status = 'success';
+                                                break;
+                                            default:
+                                                $status = 'secondary';
+                                                break;
+                                        }
+
+                                        switch ($item['erp_status']) {
+                                            case 'For Checking':
+                                                $erp_status = 'warning';
+                                                break;
+                                            case 'Issued':
+                                                $erp_status = 'primary';
+                                                break;
+                                            case 'Pending':
+                                                $erp_status = 'secondary';
+                                                break;
+                                            default:
+                                                $erp_status = 'secondary';
+                                                break;
+                                        }
+                                    @endphp
                                         <tr>
-                                            <td>
+                                            <td class="align-middle">
                                                 <div class="row">
                                                     <div class="col-2">
                                                         <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
                                                     </div>
-                                                    <div class="col-10 text-justify">
-                                                        <b>{{ $item['item_code'] }}</b> <br>
-                                                        <span>{{ $item['name'] }}</span> <br>
-                                                        <small class="text-muted">{{ $item['variation'] }}</small>
+                                                    <div class="col-10">
+                                                        <span class="d-block font-weight-bold">{{ $item['item_code'] }}</span>
+                                                        <small class="text-justify d-block">{{ $item['name'] }}</small>
+                                                        <small class="text-muted d-block border-bottom">{{ $item['variation'] }}</small>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td class="text-center">
-                                                {{ $item['qty'] }}
+                                            <td class="text-center align-middle">{{ $item['qty'] }}</td>
+                                            <td class="text-center align-middle">₱ {{ number_format($item['rate'], 2) }}</td>
+                                            <td class="text-center align-middle">₱ {{ number_format($item['paid_price'], 2) }}</td>
+                                            <td class="text-center align-middle">{{ Carbon\Carbon::parse($item['sla_time_stamp'])->format('M. d, Y - h:i A') }}</td>
+                                            <td class="text-center align-middle">{{ $item['warehouse_code'] }}</td>
+                                            <td class="text-center align-middle">
+                                                <span class="badge badge-{{ $status }}" style="text-transform: capitalize">{{ $item['status'] }}</span>
                                             </td>
                                             <td class="text-center">
-                                                ₱ {{ $item['rate'] }}
-                                            </td>
-                                            <td class="text-center">
-                                                ₱ {{ $item['paid_price'] }}
-                                            </td>
-                                            <td class="text-center">
-                                                {{ Carbon\Carbon::parse($item['sla_time_stamp'])->format('M. d, Y - h:i A') }}
-                                            </td>
-                                            <td class="text-center">
-                                                {{ $item['warehouse_code'] }}
-                                            </td>
-                                            <td class="text-center">
-                                                @php
-                                                    switch ($item['status']) {
-                                                        case 'confirmed':
-                                                            $status = 'primary';
-                                                            break;
-                                                        case 'ready_to_ship':
-                                                        case 'packed':
-                                                            $status = 'warning';
-                                                            break;
-                                                        case 'delivered':
-                                                        case 'shipped_back_success':
-                                                            $status = 'success';
-                                                            break;
-                                                        case 'shipped':
-                                                            $status = 'success';
-                                                            break;
-                                                        default:
-                                                            $status = 'secondary';
-                                                            break;
-                                                    }
-                                                @endphp
-                                                <span class="badge badge-{{ $status }}" style="text-transform: capitalize">{{ str_replace('_', ' ', $item['status']) }}</span>
-                                            </td>
-                                            <td class="text-center">
-                                                @php
-                                                    switch ($item['erp_status']) {
-                                                        case 'For Checking':
-                                                            $erp_status = 'warning';
-                                                            break;
-                                                        case 'Issued':
-                                                            $erp_status = 'primary';
-                                                            break;
-                                                        case 'Pending':
-                                                            $erp_status = 'secondary';
-                                                            break;
-                                                        default:
-                                                            $erp_status = 'secondary';
-                                                            break;
-                                                    }
-                                                @endphp
                                                 <span class="badge badge-{{ $erp_status }}" style="text-transform: capitalize">{{ $item['erp_status'] }}</span>
                                             </td>
                                         </tr>
