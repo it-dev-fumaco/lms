@@ -6,12 +6,12 @@
             <p style="display:block;line-height: 15px; font-size: 14pt;">
                 We regret to inform you that your Lazada access token has expired.
             </p>
-            {{-- <p style="display:block;line-height: 15px; font-size: 14pt;">
+            <p style="display:block;line-height: 15px; font-size: 14pt;">
                 To continue access to Lazada services, please use the link below to generate a new access token: 
             </p>
             <p style="display:block;line-height: 15px; font-size: 14pt;">
-                link placeholder
-            </p> --}}
+                <a href="{{ url('/').'/settings/api/lazada' }}">{{ url('/').'/settings/api/lazada' }}</a>
+            </p>
             <br>
             <hr>
             <b>Fumaco, Inc. / LMS </b><br></br><small>Auto Generated E-mail from LMS - DO NOT REPLY
