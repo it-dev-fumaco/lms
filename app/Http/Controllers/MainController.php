@@ -156,7 +156,9 @@ class MainController extends Controller
                 ];
             }, array_keys($tempItems), $tempItems);
 
-            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items'));
+            $logistics_logs = $this->lazGetOrderTrace($order_id);
+
+            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items', 'logistics_logs'));
         } catch (\Throwable $th) {
             // throw $th;
             return redirect()->back()->with('error', 'An error occured. Please try again');

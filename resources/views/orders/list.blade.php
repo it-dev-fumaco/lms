@@ -43,8 +43,8 @@
                     <span class="badge badge-{{ $badge }}" style="text-transform: capitalize;">{{ $order->status }}</span>
                 </td>
                 <td>₱ {{ $order->price }}</td>
-                <td>{{ $order->shipping_fee ? '₱ '.$order->shipping_fee : 'Free' }}</td>
-                <td class="font-weight-bold">₱ {{ $order->total_amount }}</td>
+                <td>{{ $order->shipping_fee ? "₱ {$order->shipping_fee}" : 'Free' }}</td>
+                <td class="font-weight-bold">{{ "₱ {$order->total_amount}" }}</td>
                 <td>{{ $order->payment_method }}</td>
                 <td class="text-center p-1">
                     <div class="btn-group" role="group">

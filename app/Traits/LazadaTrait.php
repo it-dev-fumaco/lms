@@ -190,4 +190,36 @@ trait LazadaTrait
             throw new \Exception('An error occured while updating Lazada Order as "Ready to Ship".', 500);
         }
     }
+
+    public function lazGetOrderTrace($orderId){
+        try {
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/logistic/order/trace', 'POST');
+            $lazRequest->addApiParam('order_id', $orderId);
+
+            $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+
+            $logs = [];
+            if(isset($response->result->module[0]->package_detail_info_list[0]->logistic_detail_info_list)){
+                $logs = $response->result->module[0]->package_detail_info_list[0]->logistic_detail_info_list;
+
+                $logs = collect($logs)->map(function ($log){
+                    $timestamp = $log->event_time;
+                    $timestampInSeconds = $timestamp / 1000;
+
+                    $date = Carbon::createFromTimestamp($timestampInSeconds);
+                    $formatted_date = $date->format('M d, Y - h:i A');
+
+                    $log->event_time = $formatted_date;
+
+                    return $log;
+                })->sortByDesc('event_time');
+            }
+
+            return $logs;
+        } catch (\Throwable $th) {
+            // throw new \Exception('An error occured while printing Lazada AWB.', 500);
+            return [];
+        }
+    }
 }
