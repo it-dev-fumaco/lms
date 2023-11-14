@@ -81,9 +81,14 @@
                                         $badge = 'secondary';
                                         break;
                                 }
+
+                                $order_number = $data->order_number;
+                                $laz_url = "https://sellercenter.lazada.com.ph/apps/order/detail?tradeOrderId=${order_number}"
                             @endphp
                             <div class="col-6">
-                                <h5><b>Order #: {{ $data->order_number }}</b> <span class="badge badge-{{ $badge }}" style="text-transform: capitalize;">{{ $status }}</span></h5>
+                                <h5>
+                                    <b>Order #: <a href="{{ $laz_url }}" target="_blank">{{ $data->order_number }}&nbsp;<i class="fa fa-external-link" style="font-size: 11pt;"></i></a></b> <span class="badge badge-{{ $badge }}" style="text-transform: capitalize;">{{ $status }}</span>
+                                </h5>
                             </div>
                             <div class="col-6 text-right">
                                 @if ($status == 'pending')
@@ -314,10 +319,12 @@
     
                                 $owner = explode('@', $sales_order['owner']);
                                 $owner = str_replace('.', ' ', $owner[0]);
+
+                                $so_url = config('erp.base_url').'/app/sales-order/'.$sales_order['name'];
                             @endphp
                             <small class="text-muted d-block">Sales Order</small>
                             <span class="font-weight-bold d-block mb-1">
-                                <span id="sales-order">{{ $sales_order['name'] }}</span>
+                                <span id="sales-order"><a href="{{ $so_url }}" target="_blank">{{ $sales_order['name'] }}&nbsp;<i class="fa fa-external-link" style="font-size: 9pt;"></i></a></span>
                                 <span class="badge badge-{{ $so_badge }}">{{ str_replace('_', ' ', $sales_order['status']) }}</span>
                             </span>
                             <small class="text-muted d-block">Created By</small>
@@ -344,10 +351,12 @@
     
                                 $owner = explode('@', $delivery_note['owner']);
                                 $owner = str_replace('.', ' ', $owner[0]);
+
+                                $dr_url = config('erp.base_url').'/app/delivery-note/'.$delivery_note['name'];
                             @endphp
                             <small class="text-muted d-block">Delivery Receipt</small>
                             <span class="font-weight-bold d-block mb-1">
-                                <span id="delivery-note">{{ $delivery_note['name'] }}</span>
+                                <span id="delivery-note"><a href="{{ $dr_url }}" target="_blank">{{ $delivery_note['name'] }}&nbsp;<i class="fa fa-external-link" style="font-size: 9pt;"></i></a></span>
                                 <span class="badge badge-{{ $dr_badge }}">{{ $delivery_note['status'] }}</span>
                             </span>
                             <small class="text-muted d-block">Created By</small>
