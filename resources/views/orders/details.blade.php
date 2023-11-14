@@ -100,7 +100,7 @@
                                 @if ($status == 'packed')
                                 <button class="btn btn-sm btn-warning" data-toggle="modal" data-target="#print-modal"><i class="fas fa-print"></i> Print AWB</button>
                                 @endif
-                                @if (!in_array($status, ['pending', 'confirmed', 'packed']))
+                                @if (!in_array($status, ['pending', 'confirmed', 'packed', 'canceled']))
                                     <button class="btn btn-sm btn-secondary" data-toggle="modal" data-target="#track-order"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
                             
