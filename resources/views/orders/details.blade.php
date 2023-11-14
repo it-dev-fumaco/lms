@@ -155,20 +155,23 @@
                                 <div class="modal fade" id="print-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <div class="modal-content">
-                                            <div class="modal-header bg-warning">
-                                                <h5 class="modal-title font-weight-bold">Print AWB</h5>
-                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                    <span aria-hidden="true">&times;</span>
-                                                </button>
-                                            </div>
-                                            <div class="modal-body">
-                                                <p class="text-center">Print AWB for Order <b>{{ $data->order_id }}</b> ?</p>
-                                                <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Print</button>
-                                            </div>
+                                            <form action="/orders/lazada/utils/print" id="print-form" method="post">
+                                                @csrf
+                                                <div class="modal-header bg-warning">
+                                                    <h5 class="modal-title font-weight-bold">Print AWB</h5>
+                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                        <span aria-hidden="true">&times;</span>
+                                                    </button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p class="text-center">Print AWB for Order <b>{{ $data->order_id }}</b> ?</p>
+                                                    <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Print</button>
+                                                </div>
+                                            </form>
                                         </div>
                                     </div>
                                 </div>
@@ -390,6 +393,43 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('script')
+    <script>
+        $(document).ready(function (){
+            const showNotification = (color, message, icon) => {
+                $.notify({
+                    icon: icon,
+                    message: message
+                },{
+                    type: color,
+                    timer: 500,
+                    z_index: 1060,
+                    placement: {
+                        from: 'top',
+                        align: 'center'
+                    }
+                })
+            }
+            $(document).on('submit', '#print-form', function (e){
+                e.preventDefault()
+                const form = $(this)
+                $.ajax({
+                    type: 'POST',
+                    url: form.attr('action'),
+                    data: form.serialize(),
+                    success: (response) => {
+                        window.open(response.url, "_blank")
+                        $('#print-modal').modal('hide')
+                    },
+                    error: (error, xhr, e) => {
+                        showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                    }
+                })
+            })
+        })
+    </script>
 @endsection
 
 @section('style')

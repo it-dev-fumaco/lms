@@ -155,11 +155,12 @@ trait LazadaTrait
             $lazOp = $this->createLazopClient();
             $lazRequest = new LazopRequest('/order/package/document/get', 'POST');
         
-            $lazRequest->addApiParam('getDocumentReq', $getDocumentReq);
+            $lazRequest->addApiParam('getDocumentReq', json_encode($getDocumentReq));
         
             // Process API 
             return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
         } catch (\Throwable $th) {
+            throw $th;
             throw new \Exception('An error occured while printing Lazada AWB.', 500);
         }
     }

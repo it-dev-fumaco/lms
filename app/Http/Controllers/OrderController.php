@@ -66,8 +66,8 @@ class OrderController extends Controller
             } else {
                 throw new \Exception($lazResponse->message);
             }
-            
-            return response()->json([ 'message' => 'Print AWB.' ], 200);
+
+            return response()->json([ 'message' => 'Print AWB.', 'url' => $lazResponse->result->data->pdf_url], 200);
         } catch (\Throwable $th) {
             return response()->json([ 'message' => 'An error occured while updating order.' ], 500);
         }
