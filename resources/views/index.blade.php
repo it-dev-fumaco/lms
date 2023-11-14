@@ -39,7 +39,7 @@
                 </div>
                 <div class="col-3">
                     <div class="input-group">
-                        <input type="text" name="search_order" class="form-control" placeholder="Search Order Number...">
+                        <input type="text" name="search_string" class="form-control" placeholder="Search Order Number...">
                         <div class="input-group-append">
                             <button id="search-order" class="btn btn-primary" type="button">Search</button>
                         </div>
@@ -69,13 +69,14 @@
             })
         }
 
-        const loadLazOrders = (page) => {
+        const loadLazOrders = (page = 1) => {
             const status = $('#laz-statuses option:selected').val()
+            const order_number = $('input[name="search_string"]').val()
             $.ajax({
                 type: 'GET',
                 url: '/orders/lazada',
                 data: {
-                    page, status
+                    page, status, order_number
                 },
                 success: function(response){
                     $('#orders').html(response)
@@ -116,7 +117,13 @@
         $(document).on('change', '#laz-statuses', function (e){
             e.preventDefault()
 
-            loadLazOrders(1)
+            loadLazOrders()
+        })
+
+        $(document).on('click', '#search-order', function (e){
+            e.preventDefault()
+
+            loadLazOrders()
         })
     })
 </script>

@@ -26,6 +26,7 @@ class MainController extends Controller
         try {
             $page = $request->page ? $request->page : 1;
             $status = $request->status ? $request->status : null;
+            $order_id = $request->order_number ? $request->order_number : null;
             $pageSize = 20;
             $parameters = [
                 'sort_by' => 'created_at',
@@ -37,22 +38,36 @@ class MainController extends Controller
             if($status){
                 $parameters['status'] = $status;
             }
-    
-            $order_data = $this->lazGetOrders($parameters);
-            $order_data = $order_data->data ? $order_data->data : [];
 
-            $orders = $order_data->orders;
+            $orders = [];
+            if($order_id){
+                $order_data = $this->lazGetOrder($order_id);
+                $data = isset($order_data->data) ? $order_data->data : [];
+                $order_data = collect($order_data)->put('countTotal', $data ? 1 : 0);
 
-            $orders = collect($orders)->map(function ($order) {
-                $order->total_amount = ($order->price - $order->voucher) + $order->shipping_fee;
-                $max_status = count($order->statuses) > 0 ? count($order->statuses) - 1 : 0;
-                $order->status = Str::replace('_', ' ', $order->statuses[$max_status]);
-                return $order;
-            });
+                if(isset($order_data['data'])){
+                    $orders = collect($orders)->push($order_data['data']);
+                }
+                $total = $order_data['countTotal'];
+            }else{
+                $order_data = $this->lazGetOrders($parameters);
+                $order_data = $order_data->data ? $order_data->data : [];
+                $orders = $order_data->orders;
+                $total = $order_data->countTotal;
+            }
+
+            if($orders){
+                $orders = collect($orders)->map(function ($order) {
+                    $order->total_amount = ($order->price - $order->voucher) + $order->shipping_fee;
+                    $max_status = count($order->statuses) > 0 ? count($order->statuses) - 1 : 0;
+                    $order->status = Str::replace('_', ' ', $order->statuses[$max_status]);
+                    return $order;
+                });
+            }
 
             $order_data = collect($order_data)
                 ->put('current_page', $page)
-                ->put('last_page', ceil($order_data->countTotal / $pageSize))
+                ->put('last_page', ceil($total / $pageSize))
                 ->forget('orders')
                 ->all();
 
