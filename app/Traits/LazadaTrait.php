@@ -126,7 +126,7 @@ trait LazadaTrait
             $lazOp = $this->createLazopClient();
             $lazRequest = new LazopRequest('/order/fulfill/pack', 'POST');
         
-            $lazRequest->addApiParam('packReq', $packReq);
+            $lazRequest->addApiParam('packReq', json_encode($packReq));
         
             // Process API 
             return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
@@ -160,8 +160,25 @@ trait LazadaTrait
             // Process API 
             return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
         } catch (\Throwable $th) {
-            throw $th;
             throw new \Exception('An error occured while printing Lazada AWB.', 500);
+        }
+    }
+
+    public function lazaPrintAll($orderId) {
+        try {
+            $orderItems = $this->lazGetOrderItems($orderId);
+            $order_item_ids = collect($orderItems->data)->pluck('order_item_id');
+
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/order/document/get', 'GET');
+        
+            $lazRequest->addApiParam('order_item_ids', json_encode($order_item_ids));
+            $lazRequest->addApiParam('doc_type', 'shippingLabel');
+        
+            // Process API 
+            return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+        } catch (\Throwable $th) {
+            throw new \Exception('An error occured while printing Lazada Documents.', 500);
         }
     }
 

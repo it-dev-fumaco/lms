@@ -23,10 +23,13 @@ class OrderController extends Controller
                     throw new \Exception($lazResponse->result->error_msg);
                 }
                 
+                info('erpCreateSalesOrder ' . $orderId);
                 $this->erpCreateSalesOrder($orderId);
             } else {
                 throw new \Exception($lazResponse->message);
             }
+
+            info(json_encode($lazResponse));
 
             return response()->json([ 'message' => 'Order Confirmed.' ], 200);
         } catch (\Throwable $th) {
@@ -44,11 +47,13 @@ class OrderController extends Controller
                 if ($lazResponse->result->success == false) {
                     throw new \Exception($lazResponse->result->error_msg);
                 }
-                
+                info('erpCreateDeliveryNote ' . $salesOrderId);
                 $this->erpCreateDeliveryNote($salesOrderId);
             } else {
                 throw new \Exception($lazResponse->message);
             }
+
+            info(json_encode($lazResponse));
 
             return response()->json([ 'message' => 'Ready to Ship.' ], 200);
         } catch (\Throwable $th) {
@@ -65,13 +70,17 @@ class OrderController extends Controller
                 if ($lazResponse->result->success == false) {
                     throw new \Exception($lazResponse->result->error_msg);
                 }
+
+                info('Print AWB');
             } else {
                 throw new \Exception($lazResponse->message);
             }
 
+            info(json_encode($lazResponse));
+
             return response()->json([ 'message' => 'Print AWB.', 'url' => $lazResponse->result->data->pdf_url], 200);
         } catch (\Throwable $th) {
-            return response()->json([ 'message' => 'An error occured while updating order.' ], 500);
+            return response()->json([ 'message' => 'An error occured while print AWB.' ], 500);
         }
     }
 
