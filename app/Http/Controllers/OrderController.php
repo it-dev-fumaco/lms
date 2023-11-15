@@ -215,6 +215,9 @@ class OrderController extends Controller
             }
             
             $items = array_map(function ($sku, $values) use ($packing_slip_items){
+                $response = $this->erpOperation('get', 'Item', [], $sku);
+                $exists_in_erp = isset($response['data']) ? 1 : 0;
+
                 return [
                     'item_code' => $sku,
                     'qty' => $values['qty'],
@@ -229,7 +232,8 @@ class OrderController extends Controller
                     'fulfillment_sla' => $values['fulfillment_sla'],
                     'paid_price' => $values['paid_price'],
                     'warehouse_code' => $values['warehouse_code'],
-                    'erp_status' => isset($packing_slip_items[$sku]) ? $packing_slip_items[$sku][0]['status'] : '-'
+                    'erp_status' => isset($packing_slip_items[$sku]) ? $packing_slip_items[$sku][0]['status'] : '-',
+                    'exists_in_erp' => $exists_in_erp
                 ];
             }, array_keys($tempItems), $tempItems);
 

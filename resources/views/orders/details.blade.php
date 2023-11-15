@@ -62,6 +62,8 @@
                                 $status = $data->statuses[$max_status];
                                 $status = str_replace('_', ' ', $status);
 
+                                $all_items_exists_in_erp = collect($items)->min('exists_in_erp');
+
                                 switch ($data->statuses[$max_status]) {
                                     case 'confirmed':
                                         $badge = 'primary';
@@ -92,7 +94,9 @@
                             </div>
                             <div class="col-6 text-right">
                                 @if ($status == 'pending')
-                                <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#confirm-modal"><i class="fas fa-check-circle"></i> Confirm Order</button>
+                                <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#confirm-modal" {{ !$all_items_exists_in_erp ? 'disabled' : null }}>
+                                    <i class="fas fa-check-circle"></i> Confirm Order
+                                </button>
                                 @endif
                                 @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && !$delivery_note)
                                 <button class="btn btn-sm btn-info" data-toggle="modal" data-target="#arrange-modal"><i class="fas fa-dolly-flatbed"></i> Ready to Ship</button>
@@ -268,7 +272,12 @@
                                                         <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
                                                     </div>
                                                     <div class="col-10">
-                                                        <span class="d-block font-weight-bold text-left">{{ $item['item_code'] }}</span>
+                                                        <span class="d-block font-weight-bold text-left">
+                                                            {{ $item['item_code'] }}
+                                                            @if (!$item['exists_in_erp'])
+                                                                &nbsp;<small class="font-italic text-danger">Barcode not registered in ERP</small>
+                                                            @endif
+                                                        </span>
                                                         <small class="text-justify d-block">{{ $item['name'] }}</small>
                                                         <small class="text-muted text-left d-block">{{ $item['variation'] }}</small>
                                                     </div>
