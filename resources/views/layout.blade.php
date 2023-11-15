@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="{{asset('/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css')}}">
     <link rel="stylesheet" href="{{asset('/plugins/datatables-responsive/css/responsive.bootstrap4.min.css')}}">
     <link rel="stylesheet" href="{{asset('/plugins/datatables-buttons/css/buttons.bootstrap4.min.css')}}">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     @yield('style')
 </head>
 
@@ -158,6 +159,17 @@
         <div class="content-wrapper">
             @yield('page-header')
 
+            @if(session()->has('success'))
+                <div class="callout callout-success font-responsive text-center pr-1 pl-1 pb-3 pt-3 m-2" style="font-size: 10pt;">
+                    {{ session()->get('success') }}
+                </div>
+            @endif
+            @if(session()->has('error'))
+                <div class="callout callout-danger font-responsive text-center pr-1 pl-1 pb-3 pt-3 m-2" style="font-size: 10pt;">
+                    {{ session()->get('error') }}
+                </div>
+            @endif
+
             @yield('content')
             <!-- /.content -->
         </div>
@@ -203,6 +215,7 @@
     <script src="{{asset('/plugins/bootstrap-notify.js')}}"></script>
     <script src="{{asset('/dist/js/adminlte.js')}}"></script>
     <script src="{{asset('/plugins/moment.min.js')}}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script>
         $(document).ready(function (){
             const showNotification = (color, message, icon) => {

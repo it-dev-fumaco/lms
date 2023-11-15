@@ -101,7 +101,7 @@
                                 @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && !$delivery_note)
                                 <button class="btn btn-sm btn-info" data-toggle="modal" data-target="#arrange-modal"><i class="fas fa-dolly-flatbed"></i> Ready to Ship</button>
                                 @endif
-                                @if ($status == 'packed')
+                                @if (in_array($status, ['packed', 'ready to ship']))
                                 <button class="btn btn-sm btn-warning" data-toggle="modal" data-target="#print-modal"><i class="fas fa-print"></i> Print AWB</button>
                                 @endif
                                 @if (!in_array($status, ['pending', 'confirmed', 'packed', 'canceled']))
@@ -156,6 +156,63 @@
                                     </div>
                                 </div>
 
+                                <div class="modal fade text-left" id="register-barcodes-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog modal-xl" role="document">
+                                        <div class="modal-content">
+                                            <form action="/save_barcodes" method="post">
+                                                @csrf
+                                                <div class="modal-header bg-warning">
+                                                    <h5 class="modal-title font-weight-bold">Register Barcodes in ERP</h5>
+                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                        <span aria-hidden="true">&times;</span>
+                                                    </button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <table class="table table-bordered" id="barcodes-table">
+                                                        <colgroup>
+                                                            <col style="max-width: 33% !important; width: 33% !important;">
+                                                            <col style="max-width: 33% !important; width: 33% !important;">
+                                                            <col style="max-width: 33% !important; width: 33% !important;">
+                                                        </colgroup>
+                                                        <tr>
+                                                            <th>Item</th>
+                                                            <th>Barcode</th>
+                                                            <th>ERP Item Code</th>
+                                                        </tr>
+                                                        @foreach ($items as $item)
+                                                            <tr>
+                                                                <td>
+                                                                    <div class="row">
+                                                                        <div class="col-2">
+                                                                            <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
+                                                                        </div>
+                                                                        <div class="col-10">
+                                                                            <span class="d-block font-weight-bold text-left">
+                                                                                {{ $item['item_code'] }}
+                                                                            </span>
+                                                                            <small class="text-justify d-block">{{ $item['name'] }}</small>
+                                                                        </div>
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <input type="text" class="form-control" name="barcodes[{{ $item['item_code'] }}]" value="{{ $item['item_code'] }}" required>
+                                                                </td>
+                                                                <td>
+                                                                    <select name="item[{{ $item['item_code'] }}]" class="form-control items-selection" style="width: 100%;" required></select>
+                                                                </td>
+                                                            </tr>
+                                                        @endforeach
+                                                    </table>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Save</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div class="modal fade" id="print-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <div class="modal-content">
@@ -206,6 +263,13 @@
                             </div>
                             <div class="col-12">
                                 <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
+                                @if (!$all_items_exists_in_erp)
+                                    <div class="alert alert-warning p-2 text-center">
+                                        <span class="font-weight-bold" style="font-size: 11pt;">
+                                            There are Item SKU's not assigned on any Item in ERP. <a href="#" data-toggle="modal" data-target="#register-barcodes-modal">Click here</a> to assign Item SKU's
+                                        </span>
+                                    </div>
+                                @endif
                                 <table id="items" class="table table-bordered w-100">
                                     <colgroup>
                                         <col style="width: 35%"><!-- Item -->
@@ -273,10 +337,10 @@
                                                     </div>
                                                     <div class="col-10">
                                                         <span class="d-block font-weight-bold text-left">
-                                                            {{ $item['item_code'] }}
                                                             @if (!$item['exists_in_erp'])
-                                                                &nbsp;<small class="font-italic text-danger">Barcode not registered in ERP</small>
+                                                                <small class="font-italic text-danger">Item SKU not assigned in ERP</small> <br>
                                                             @endif
+                                                            {{ $item['item_code'] }}
                                                         </span>
                                                         <small class="text-justify d-block">{{ $item['name'] }}</small>
                                                         <small class="text-muted text-left d-block">{{ $item['variation'] }}</small>
@@ -437,6 +501,27 @@
                     }
                 })
             })
+
+            $('.items-selection').select2({
+				placeholder: 'Select an Item Code',
+                dropdownParent: $('#register-barcodes-modal'),
+				ajax: {
+					url: '/get_items',
+					method: 'GET',
+					dataType: 'json',
+					data: (data) => {
+						return {
+							q: data.term // search term
+						};
+					},
+					processResults: (response) => {
+						return {
+							results: response.items
+						};
+					},
+					cache: true
+				}
+			});
         })
     </script>
 @endsection
@@ -495,5 +580,8 @@
             top: -3px;
         }
 
+        .select2-container .select2-selection--single .select2-selection__rendered{
+            max-width: 350px !important
+        }
     </style>
 @endsection
