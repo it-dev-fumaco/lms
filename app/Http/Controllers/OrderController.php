@@ -218,8 +218,25 @@ class OrderController extends Controller
                 $response = $this->erpOperation('get', 'Item', [], $sku);
                 $exists_in_erp = isset($response['data']) ? 1 : 0;
 
+                $item_code = $sku;
+                if(!$exists_in_erp){ // check if lazada sku is assigned to an item
+                    $parameters = [
+                        ['customer', '=', 'LAZADA E-SERVICES PHILIPPINES, INC.'],
+                        ['barcode', '=', $item_code]
+                    ];
+            
+                    $parameters = json_encode($parameters);
+                    $check_sku = $this->erpOperation('get', 'Item Barcode', [], '?parent=Item&fields=["parent", "customer"]&filters='.$parameters);
+
+                    if($check_sku['data']){
+                        $item_code = $check_sku['data'][0]['parent'];
+                        $exists_in_erp = 1;
+                    }
+                }
+
                 return [
-                    'item_code' => $sku,
+                    'item_code' => $item_code,
+                    'sku' => $sku,
                     'qty' => $values['qty'],
                     'delivery_date' => Carbon::now(),
                     'rate' => $values['rate'],

@@ -63,7 +63,7 @@ class MainController extends Controller
                         'customer' => 'LAZADA E-SERVICES PHILIPPINES, INC.'
                     ]);
 
-                    return $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
+                    $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
 
                     if (!isset($response['data'])) {
                         $error = 'An error occurred. Please try again';

@@ -266,7 +266,7 @@
                                 @if (!$all_items_exists_in_erp)
                                     <div class="alert alert-warning p-2 text-center">
                                         <span class="font-weight-bold" style="font-size: 11pt;">
-                                            There are Item SKU's not assigned on any Item in ERP. <a href="#" data-toggle="modal" data-target="#register-barcodes-modal">Click here</a> to assign Item SKU's
+                                            There are Item SKU's not assigned to any Item in ERP. <a href="#" data-toggle="modal" data-target="#register-barcodes-modal">Click here</a> to assign Item SKU's
                                         </span>
                                     </div>
                                 @endif
@@ -340,7 +340,10 @@
                                                             @if (!$item['exists_in_erp'])
                                                                 <small class="font-italic text-danger">Item SKU not assigned in ERP</small> <br>
                                                             @endif
-                                                            {{ $item['item_code'] }}
+                                                            {{ $item['sku'] }}
+                                                            @if ($item['item_code'] != $item['sku'])
+                                                                &nbsp;<span class="badge badge-primary">{{ $item['item_code'] }}</span>
+                                                            @endif
                                                         </span>
                                                         <small class="text-justify d-block">{{ $item['name'] }}</small>
                                                         <small class="text-muted text-left d-block">{{ $item['variation'] }}</small>
