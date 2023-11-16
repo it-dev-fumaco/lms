@@ -191,7 +191,7 @@ class OrderController extends Controller
             
             $tempItems = [];
             foreach ($item_data as $item) {
-                $sku = explode('-', $item->sku)[0];
+                $sku = $item->sku;
             
                 if (array_key_exists($sku, $tempItems)) {
                     $tempItems[$sku]['qty']++;

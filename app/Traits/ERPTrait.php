@@ -38,8 +38,32 @@ trait ERPTrait
         }else if($response->status() === 404){
             return [];
         } else {
-            throw new \Exception('Request failed with status code: ' . $response->status(), 500);
+            throw new \Exception($response, 500);
         }
+    }
+
+    public function getItemCode($item_code){
+        $checker = $this->erpOperation('get', 'Item', [], $item_code);
+        $exists_in_erp = isset($checker['data']) ? 1 : 0;
+
+        if($exists_in_erp){
+            return $item_code;
+        }
+
+        $parameters = [
+            ['customer', '=', 'LAZADA E-SERVICES PHILIPPINES, INC.'],
+            ['barcode', '=', $item_code]
+        ];
+
+        $parameters = json_encode($parameters);
+        $check_sku = $this->erpOperation('get', 'Item Barcode', [], '?parent=Item&fields=["parent", "customer"]&filters='.$parameters);
+
+        if($check_sku['data']){
+            $item_code = $check_sku['data'][0]['parent'];
+            $exists_in_erp = 1;
+        }
+
+        return $item_code;
     }
 
     public function erpCreateSalesOrder($orderId) {
@@ -55,14 +79,16 @@ trait ERPTrait
 
             $items = [];
             foreach ($orderItems->data as $item) {
-                $sku = preg_replace('/[^A-Za-z0-9 ]/', '', $item->sku);
+                $sku = $item->sku;
+                $item_code = $this->getItemCode($sku);
+
                 if (array_key_exists($sku, $items)) {
                     $items[$sku]['qty']++;
                 } else {
                     $items[$sku] = [
                         'qty' => 1,
                         'rate' => $item->item_price,
-                        'item_code' => $sku,
+                        'item_code' => $item_code,
                         'delivery_date' => $currentDate
                     ];
                 }
@@ -86,7 +112,7 @@ trait ERPTrait
 
             return $this->erpOperation('POST', 'Sales Order', $body);
         } catch (\Throwable $th) {
-            throw new \Exception('An error occured while creating Sales Order. Please contact your system administrator.', 500);
+            throw new \Exception($th->getMessage(), 500);
         }
     }
 

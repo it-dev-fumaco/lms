@@ -24,6 +24,7 @@ Route::group(['middleware' => ['session_auth']], function(){
     Route::get('/', 'MainController@index');
     Route::get('/get_items', 'MainController@getItems');
     Route::post('/save_barcodes', 'MainController@saveBarcodes');
+    Route::post('/create/sales_order', 'MainController@createSalesOrder');
 
     Route::prefix('orders')->group(function () {
         Route::get('/lazada', 'OrderController@getLazadaOrders');

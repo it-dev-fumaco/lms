@@ -301,21 +301,21 @@
                                         @php
                                         switch ($item['status']) {
                                             case 'confirmed':
-                                                $status = 'primary';
+                                                $item_status = 'primary';
                                                 break;
                                             case 'ready_to_ship':
                                             case 'packed':
-                                                $status = 'warning';
+                                                $item_status = 'warning';
                                                 break;
                                             case 'delivered':
                                             case 'shipped_back_success':
-                                                $status = 'success';
+                                                $item_status = 'success';
                                                 break;
                                             case 'shipped':
-                                                $status = 'success';
+                                                $item_status = 'success';
                                                 break;
                                             default:
-                                                $status = 'secondary';
+                                                $item_status = 'secondary';
                                                 break;
                                         }
 
@@ -394,7 +394,7 @@
                                                                 {{ $item['variation'] }}
                                                             </span>
                                                             <div class="text-left" style="font-size: 12pt;">
-                                                                <span class="badge badge-{{ $status }}" style="text-transform: capitalize">{{ $item['status'] }}</span>
+                                                                <span class="badge badge-{{ $item_status }}" style="text-transform: capitalize">{{ $item['status'] }}</span>
                                                                 <span class="badge badge-{{ $erp_status }}" style="text-transform: capitalize">{{ $item['erp_status'] }}</span>
                                                             </div>
                                                         </div>
@@ -407,7 +407,7 @@
                                             <td class="text-center align-middle d-none d-sm-table-cell">{{ Carbon\Carbon::parse($item['sla_time_stamp'])->format('M. d, Y - h:i A') }}</td>
                                             <td class="text-center align-middle d-none d-sm-table-cell">{{ $item['warehouse_code'] }}</td>
                                             <td class="text-center align-middle d-none d-sm-table-cell">
-                                                <span class="badge badge-{{ $status }}" style="text-transform: capitalize">{{ $item['status'] }}</span>
+                                                <span class="badge badge-{{ $item_status }}" style="text-transform: capitalize">{{ $item['status'] }}</span>
                                             </td>
                                             <td class="text-center align-middle d-none d-sm-table-cell">
                                                 <span class="badge badge-{{ $erp_status }}" style="text-transform: capitalize">{{ $item['erp_status'] }}</span>
@@ -427,7 +427,7 @@
             <div class="card font-responsive">
                 <div class="row p-3">
                     <div class="col-12">
-                        <h5 class="font-weight-bold border-bottom pb-1">ERP Information</h4>
+                        <h5 class="font-weight-bold border-bottom mb-0">ERP Information</h4>
                         @if ($sales_order)
                             @php
                                 switch ($sales_order['status']) {
@@ -462,7 +462,39 @@
                             <small class="text-muted d-block">Created At</small>
                             <span>{{ Carbon\Carbon::parse($sales_order['creation'])->format('M. d, Y - h:i A') }}</span>
                         @else
-                            <small class="text-muted text-center text-uppercase d-block">No Sales Order found</small>
+                            @if ($status == 'packed' && $all_items_exists_in_erp)
+                            <center>
+                                <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
+                                    <small><i class="fa fa-plus" style="font-size: 8pt;"></i>&nbsp;&nbsp;Create Sales Order</small>
+                                </a>
+                            </center>
+
+                                <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content text-left">
+                                            <form action="/create/sales_order" method="post">
+                                                @csrf
+                                                <div class="modal-header bg-success">
+                                                    <h5 class="modal-title font-weight-bold">Create a Sales Order</h5>
+                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                    </button>
+                                                </div>
+                                                <div class="modal-body text-center">
+                                                    <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
+                                                    <input type="hidden" name="order_number" value="{{ $data->order_number }}">
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                    <button type="submit" class="btn btn-primary"><i class="fa fa-plus"></i> Create</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            @else
+                                <small class="text-muted text-center text-uppercase d-block">No Sales Order found</small>
+                            @endif
                         @endif
                         @if ($delivery_note)
                         <hr>

@@ -83,4 +83,18 @@ class MainController extends Controller
             return redirect()->back()->with('error', $th->getMessage());
         }
     }
+
+    public function createSalesOrder(Request $request){
+        try {
+            $response = $this->erpCreateSalesOrder($request->order_number);
+
+            if (!isset($response['data']) || !$response['data']) {
+                throw new \ErrorException('An error occured. Please try again.');
+            }
+
+            return redirect()->back()->with('success', 'Sales Order Created!');
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', $th->getMessage());
+        }
+    }
 }
