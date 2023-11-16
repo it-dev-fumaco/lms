@@ -21,6 +21,22 @@
     <link rel="stylesheet" href="{{asset('/plugins/datatables-responsive/css/responsive.bootstrap4.min.css')}}">
     <link rel="stylesheet" href="{{asset('/plugins/datatables-buttons/css/buttons.bootstrap4.min.css')}}">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <style>
+        html, body{
+            scroll-behavior: smooth;
+        }
+        @media only screen and (max-width: 768px) {
+            .font-responsive {
+                font-size: 10pt;
+            }
+        }
+
+        @media only screen and (max-width: 575.98px) {
+            .font-responsive {
+                font-size: 10pt;
+            }
+        }
+    </style>
     @yield('style')
 </head>
 

@@ -11,7 +11,7 @@
             <div class="col-sm-6">
                 <h3 class="m-0 text-uppercase">Order Details</h3>
             </div><!-- /.col -->
-            <div class="col-sm-6">
+            <div class="col-sm-6 font-responsive">
                 <ol class="breadcrumb float-sm-right">
                     <li class="breadcrumb-item"><a href="#">Home</a></li>
                     <li class="breadcrumb-item"><a href="/">Order List</a></li>
@@ -26,13 +26,13 @@
 @section('content')
 <div class="container-fluid pl-3 pr-3">
     <div class="row">
-        <div class="col-9">
+        <div class="col-12 col-md-9">
             <div class="card">
-                <div class="row p-3">
+                <div class="row p-3 font-responsive">
                     @php
                         $shipping_address = $data->address_shipping;
                     @endphp
-                    <div class="col-4">
+                    <div class="col-12 col-md-4">
                         <h5 class="font-weight-bold border-bottom pb-1">Buyer Information</h5>
                         <small class="text-muted d-block mt-1">Customer Name</small>
                         <span class="d-block">{{ $data->customer_first_name }} {{ $data->customer_last_name }}</span>
@@ -41,7 +41,7 @@
                         <small class="text-muted d-block mt-1">Customer Phone</small>
                         <span class="d-block">+{{ $shipping_address->phone }}</span>
                     </div>
-                    <div class="col-8">
+                    <div class="col-12 col-md-8 pt-4 pt-md-0">
                         <h5 class="font-weight-bold border-bottom pb-1">Shipping Information</b></h5>
                         <small class="text-muted d-block mt-1">Detailed Address</small>
                         <span class="d-block">{{ $shipping_address->address1 }}, {{ $shipping_address->address2 }}, {{ $shipping_address->address3 }}, {{ $shipping_address->address4 }}, {{ $shipping_address->address5 }}, {{ $shipping_address->city }}, {{ $shipping_address->country }}</span>
@@ -87,25 +87,29 @@
                                 $order_number = $data->order_number;
                                 $laz_url = "https://sellercenter.lazada.com.ph/apps/order/detail?tradeOrderId=${order_number}"
                             @endphp
-                            <div class="col-6">
+                            <div class="col-12 col-md-6">
                                 <h5>
-                                    <b>Order #: <a href="{{ $laz_url }}" target="_blank">{{ $data->order_number }}&nbsp;<i class="fa fa-external-link" style="font-size: 11pt;"></i></a></b> <span class="badge badge-{{ $badge }}" style="text-transform: capitalize;">{{ $status }}</span>
+                                    <b>Order #: <a href="{{ $laz_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link" style="font-size: 11pt;"></i></a></b> <span class="badge badge-{{ $badge }}" style="text-transform: capitalize;">{{ $status }}</span>
                                 </h5>
+                                <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
                             </div>
-                            <div class="col-6 text-right">
+                            <div class="col-12 col-md-6 text-md-right">
                                 @if ($status == 'pending')
-                                <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#confirm-modal" {{ !$all_items_exists_in_erp ? 'disabled' : null }}>
+                                <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#confirm-modal" {{ !$all_items_exists_in_erp ? 'disabled' : null }}>
                                     <i class="fas fa-check-circle"></i> Confirm Order
                                 </button>
                                 @endif
+                                
                                 @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && !$delivery_note)
-                                <button class="btn btn-sm btn-info" data-toggle="modal" data-target="#arrange-modal"><i class="fas fa-dolly-flatbed"></i> Ready to Ship</button>
+                                <button class="btn btn-sm btn-info font-responsive" data-toggle="modal" data-target="#arrange-modal"><i class="fas fa-dolly-flatbed"></i> Ready to Ship</button>
                                 @endif
+
                                 @if (in_array($status, ['packed', 'ready to ship']))
-                                <button class="btn btn-sm btn-warning" data-toggle="modal" data-target="#print-modal"><i class="fas fa-print"></i> Print AWB</button>
+                                <button class="btn btn-sm btn-warning font-responsive" data-toggle="modal" data-target="#print-modal"><i class="fas fa-print"></i> Print AWB</button>
                                 @endif
+
                                 @if (!in_array($status, ['pending', 'confirmed', 'packed', 'canceled']))
-                                    <button class="btn btn-sm btn-secondary" data-toggle="modal" data-target="#track-order"><i class="fa fa-map-marker"></i> Track Order</button>
+                                    <button class="btn btn-sm btn-secondary font-responsive" data-toggle="modal" data-target="#track-order"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
                             
                                 <div class="modal fade" id="confirm-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -162,47 +166,59 @@
                                             <form action="/save_barcodes" method="post">
                                                 @csrf
                                                 <div class="modal-header bg-warning">
-                                                    <h5 class="modal-title font-weight-bold">Register Barcodes in ERP</h5>
+                                                    <h5 class="modal-title font-weight-bold">Register SKU's in ERP</h5>
                                                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                                                         <span aria-hidden="true">&times;</span>
                                                     </button>
                                                 </div>
                                                 <div class="modal-body">
-                                                    <table class="table table-bordered" id="barcodes-table">
-                                                        <colgroup>
-                                                            <col style="max-width: 33% !important; width: 33% !important;">
-                                                            <col style="max-width: 33% !important; width: 33% !important;">
-                                                            <col style="max-width: 33% !important; width: 33% !important;">
-                                                        </colgroup>
-                                                        <tr>
-                                                            <th>Item</th>
-                                                            <th>Barcode</th>
-                                                            <th>ERP Item Code</th>
-                                                        </tr>
-                                                        @foreach ($items as $item)
-                                                            <tr>
-                                                                <td>
-                                                                    <div class="row">
-                                                                        <div class="col-2">
-                                                                            <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
-                                                                        </div>
-                                                                        <div class="col-10">
-                                                                            <span class="d-block font-weight-bold text-left">
-                                                                                {{ $item['item_code'] }}
-                                                                            </span>
-                                                                            <small class="text-justify d-block">{{ $item['name'] }}</small>
-                                                                        </div>
+                                                    <div class="row pl-2 pr-2">
+                                                        <div class="col-md-4 p-2 border d-none d-md-block">
+                                                            <b>Item</b>
+                                                        </div>
+                                                        <div class="col-6 col-md-4 p-2 border">
+                                                            <b>Barcode</b>
+                                                        </div>
+                                                        <div class="col-6 col-md-4 p-2 border">
+                                                            <b>ERP Item Code</b>
+                                                        </div>
+                                                    </div>
+                                                    @foreach ($items as $item)
+                                                        <div class="row pl-2 pr-2">
+                                                            <div class=" col-md-4 p-2 border d-none d-md-block">
+                                                                <div class="row">
+                                                                    <div class="col-md-2">
+                                                                        <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
                                                                     </div>
-                                                                </td>
-                                                                <td>
-                                                                    <input type="text" class="form-control" name="barcodes[{{ $item['item_code'] }}]" value="{{ $item['item_code'] }}" required>
-                                                                </td>
-                                                                <td>
-                                                                    <select name="item[{{ $item['item_code'] }}]" class="form-control items-selection" style="width: 100%;" required></select>
-                                                                </td>
-                                                            </tr>
-                                                        @endforeach
-                                                    </table>
+                                                                    <div class="col-md-10">
+                                                                        <span class="font-weight-bold text-left">
+                                                                            {{ $item['item_code'] }}
+                                                                        </span> <br>
+                                                                        {{ $item['name'] }}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-6 col-md-4 p-2 border font-responsive">
+                                                                <input type="text" class="form-control font-responsive" name="barcodes[{{ $item['item_code'] }}]" value="{{ $item['item_code'] }}" required>
+                                                            </div>
+                                                            <div class="col-6 col-md-4 p-2 border">
+                                                                <select name="item[{{ $item['item_code'] }}]" class="items-selection" style="width: 100%;" required></select>
+                                                            </div>
+                                                            <div class="col-12 p-2 border d-md-none font-responsive">
+                                                                <div class="row">
+                                                                    <div class="col-2">
+                                                                        <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
+                                                                    </div>
+                                                                    <div class="col-10">
+                                                                        <span class="font-weight-bold text-left d-block">
+                                                                            {{ $item['item_code'] }}
+                                                                        </span>
+                                                                        {{ $item['name'] }}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    @endforeach
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
@@ -261,35 +277,24 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-12">
-                                <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
+                            <div class="col-12 p-1">
                                 @if (!$all_items_exists_in_erp)
                                     <div class="alert alert-warning p-2 text-center">
-                                        <span class="font-weight-bold" style="font-size: 11pt;">
+                                        <span class="font-weight-bold font-responsive">
                                             There are Item SKU's not assigned to any Item in ERP. <a href="#" data-toggle="modal" data-target="#register-barcodes-modal">Click here</a> to assign Item SKU's
                                         </span>
                                     </div>
                                 @endif
                                 <table id="items" class="table table-bordered w-100">
-                                    <colgroup>
-                                        <col style="width: 35%"><!-- Item -->
-                                        <col style="width: 6%"><!-- Qty -->
-                                        <col style="width: 10%"><!-- Rate -->
-                                        <col style="width: 10%"><!-- Paid Price -->
-                                        <col style="width: 15%"><!-- SLA Expiry -->
-                                        <col style="width: 12%"><!-- Warehouse Type -->
-                                        <col style="width: 10%"><!-- Status -->
-                                        <col style="width: 12%"><!-- Picking Status -->
-                                    </colgroup>
                                     <thead class="text-dark">
-                                        <th class="text-center align-middle">Item Description</th>
-                                        <th class="text-center align-middle">Qty</th>
-                                        <th class="text-center align-middle">Rate</th>
-                                        <th class="text-center align-middle">Paid Price</th>
-                                        <th class="text-center align-middle">SLA Expiry</th>
-                                        <th class="text-center align-middle">Warehouse Type</th>
-                                        <th class="text-center align-middle">Status</th>
-                                        <th class="text-center align-middle">Picking Status</th>
+                                        <th class="text-center align-middle" style="width: 35%">Item Description</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 6%">Qty</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Rate</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Paid Price</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 15%">SLA Expiry</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 12%">Warehouse Type</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Status</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 12%">Picking Status</th>
                                     </thead>
                                     <tbody>
                                         @foreach ($items as $item)
@@ -331,34 +336,80 @@
                                     @endphp
                                         <tr>
                                             <td class="align-middle">
-                                                <div class="row">
-                                                    <div class="col-2">
-                                                        <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
+                                                <div class="d-none d-md-block">
+                                                    <div class="row">
+                                                        <div class="col-2">
+                                                            <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
+                                                        </div>
+                                                        <div class="col-10">
+                                                            <span class="d-block font-weight-bold text-left">
+                                                                @if (!$item['exists_in_erp'])
+                                                                    <small class="font-italic text-danger">Item SKU not assigned in ERP</small> <br>
+                                                                @endif
+                                                                {{ $item['sku'] }}
+                                                                @if ($item['item_code'] != $item['sku'])
+                                                                    &nbsp;<span class="badge badge-primary">{{ $item['item_code'] }}</span>
+                                                                @endif
+                                                            </span>
+                                                            <small class="text-justify d-block">{{ $item['name'] }}</small>
+                                                            <small class="text-muted text-left d-block">{{ $item['variation'] }}</small>
+                                                        </div>
                                                     </div>
-                                                    <div class="col-10">
-                                                        <span class="d-block font-weight-bold text-left">
-                                                            @if (!$item['exists_in_erp'])
-                                                                <small class="font-italic text-danger">Item SKU not assigned in ERP</small> <br>
-                                                            @endif
-                                                            {{ $item['sku'] }}
-                                                            @if ($item['item_code'] != $item['sku'])
-                                                                &nbsp;<span class="badge badge-primary">{{ $item['item_code'] }}</span>
-                                                            @endif
-                                                        </span>
-                                                        <small class="text-justify d-block">{{ $item['name'] }}</small>
-                                                        <small class="text-muted text-left d-block">{{ $item['variation'] }}</small>
+                                                </div>
+
+                                                <div class="d-block d-md-none">
+                                                    <div class="row">
+                                                        <div class="row">
+                                                            <div class="col-3">
+                                                                <img src="{{ $item['image'] }}" class="w-100 rounded">
+                                                            </div>
+                                                            <div class="col-9 text-left">
+                                                                <span class="text-left font-responsive"><b>SLA Expiry: </b> {{ Carbon\Carbon::parse($item['sla_time_stamp'])->format('M. d, Y - h:i A') }}</span>
+                                                                <table class="table table-bordered text-center" style="font-size: 10pt;">
+                                                                    <tr>
+                                                                        <th class="p-1">Qty</th>
+                                                                        <th class="p-1">Rate</th>
+                                                                        <th class="p-1">Paid Price</th>
+                                                                    </tr>
+                                                                    <tr>
+                                                                        <td class="p-1">{{ $item['qty'] }}</td>
+                                                                        <td class="p-1">₱ {{ number_format($item['rate'], 2) }}</td>
+                                                                        <td class="p-1">₱ {{ number_format($item['paid_price'], 2) }}</td>
+                                                                    </tr>
+                                                                </table>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-12" style="font-size: 10pt;">
+                                                            <span class="d-block font-weight-bold text-left">
+                                                                @if (!$item['exists_in_erp'])
+                                                                    <small class="font-italic text-danger">Item SKU not assigned in ERP</small> <br>
+                                                                @endif
+                                                                {{ $item['sku'] }}
+                                                                @if ($item['item_code'] != $item['sku'])
+                                                                    &nbsp;<span class="badge badge-primary">{{ $item['item_code'] }}</span>
+                                                                @endif
+                                                            </span>
+                                                            <span class="text-justify d-block item-description">{{ $item['name'] }}</span>
+                                                            <span class="text-muted text-left d-block">
+                                                                {{ $item['variation'] }}
+                                                            </span>
+                                                            <div class="text-left" style="font-size: 12pt;">
+                                                                <span class="badge badge-{{ $status }}" style="text-transform: capitalize">{{ $item['status'] }}</span>
+                                                                <span class="badge badge-{{ $erp_status }}" style="text-transform: capitalize">{{ $item['erp_status'] }}</span>
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td class="text-center align-middle">{{ $item['qty'] }}</td>
-                                            <td class="text-center align-middle">₱ {{ number_format($item['rate'], 2) }}</td>
-                                            <td class="text-center align-middle">₱ {{ number_format($item['paid_price'], 2) }}</td>
-                                            <td class="text-center align-middle">{{ Carbon\Carbon::parse($item['sla_time_stamp'])->format('M. d, Y - h:i A') }}</td>
-                                            <td class="text-center align-middle">{{ $item['warehouse_code'] }}</td>
-                                            <td class="text-center align-middle">
+                                            <td class="text-center align-middle d-none d-sm-table-cell">{{ $item['qty'] }}</td>
+                                            <td class="text-center align-middle d-none d-sm-table-cell">₱ {{ number_format($item['rate'], 2) }}</td>
+                                            <td class="text-center align-middle d-none d-sm-table-cell">₱ {{ number_format($item['paid_price'], 2) }}</td>
+                                            <td class="text-center align-middle d-none d-sm-table-cell">{{ Carbon\Carbon::parse($item['sla_time_stamp'])->format('M. d, Y - h:i A') }}</td>
+                                            <td class="text-center align-middle d-none d-sm-table-cell">{{ $item['warehouse_code'] }}</td>
+                                            <td class="text-center align-middle d-none d-sm-table-cell">
                                                 <span class="badge badge-{{ $status }}" style="text-transform: capitalize">{{ $item['status'] }}</span>
                                             </td>
-                                            <td class="text-center align-middle">
+                                            <td class="text-center align-middle d-none d-sm-table-cell">
                                                 <span class="badge badge-{{ $erp_status }}" style="text-transform: capitalize">{{ $item['erp_status'] }}</span>
                                             </td>
                                         </tr>
@@ -372,8 +423,8 @@
             </div>
         </div>
 
-        <div class="col-3">
-            <div class="card">
+        <div class="col-12 col-md-3">
+            <div class="card font-responsive">
                 <div class="row p-3">
                     <div class="col-12">
                         <h5 class="font-weight-bold border-bottom pb-1">ERP Information</h4>
@@ -450,7 +501,7 @@
                 <div class="row p-3">
                     <div class="col-12">
                         <h5 class="font-weight-bold border-bottom pb-1">Payment Information</h5>
-                        <div class="row pt-3">
+                        <div class="row pt-3 font-responsive">
                             <div class="col-6 text-muted">Payment Method </div>
                             <div class="col-6 text-right mb-2">{{ $data->payment_method }}</div>
                             <div class="col-6 text-muted">Subtotal </div>
@@ -508,6 +559,7 @@
             $('.items-selection').select2({
 				placeholder: 'Select an Item Code',
                 dropdownParent: $('#register-barcodes-modal'),
+                dropdownCssClass: "font-responsive",
 				ajax: {
 					url: '/get_items',
 					method: 'GET',
@@ -525,6 +577,32 @@
 					cache: true
 				}
 			});
+
+            var showTotalChar = 40, showChar = "Show more", hideChar = "Show less";
+            $('.item-description').each(function() {
+                var content = $(this).text();
+                if (content.length > showTotalChar) {
+                    var con = content.substr(0, showTotalChar);
+                    var hcon = content.substr(showTotalChar, content.length - showTotalChar);
+                    var txt = con + '<span class="dots">...</span><span class="morectnt"><span>' + hcon + '</span>&nbsp;&nbsp;<a href="#" class="showmoretxt">' + showChar + '</a></span>';
+                    $(this).html(txt);
+                }
+            })
+
+            $(".showmoretxt").click(function(e) {
+                e.preventDefault();
+                if ($(this).hasClass("sample")) {
+                    $(this).removeClass("sample");
+                    $(this).text(showChar);
+                } else {
+                    $(this).addClass("sample");
+                    $(this).text(hideChar);
+                }
+
+                $(this).parent().prev().toggle();
+                $(this).prev().toggle();
+                return false;
+            })
         })
     </script>
 @endsection
@@ -583,8 +661,19 @@
             top: -3px;
         }
 
-        .select2-container .select2-selection--single .select2-selection__rendered{
-            max-width: 350px !important
+        .select2-selection__rendered {
+            line-height: 32px !important;
         }
+        .select2-container .select2-selection--single {
+            height: 36px !important;
+        }
+        .select2-selection__arrow {
+            height: 35px !important;
+        }
+
+        .morectnt span {
+            display: none;
+        }
+
     </style>
 @endsection
