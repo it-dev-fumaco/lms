@@ -103,6 +103,11 @@
 
             <!-- Sidebar -->
             <div class="sidebar">
+                @php
+                    $user = Session::get("logged_user");
+                    $user = $user['username'];
+                    $user = str_replace('.', ' ', $user);
+                @endphp
                 <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu"
                     data-accordion="false">
                     <div class="user-panel mt-3 pb-3 mb-3 d-flex">
