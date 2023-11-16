@@ -240,4 +240,18 @@ trait LazadaTrait
             return [];
         }
     }
+
+    public function lazGetMultipleOrderItems($orderIds) {
+        try {
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/orders/items/get', 'GET');
+        
+            $lazRequest->addApiParam('order_ids', json_encode($orderIds));
+        
+            // Process API 
+            return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+        } catch (\Throwable $th) {
+            throw new \Exception('An error occured while retrieving multiple orders items.', 500);
+        }
+    }
 }

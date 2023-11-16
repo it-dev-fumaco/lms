@@ -118,6 +118,9 @@ class OrderController extends Controller
                 $total = $order_data->countTotal;
             }
 
+            $orderIds = collect($orders)->pluck('order_id')->toArray();
+            $ordersItems = $this->lazGetMultipleOrderItems($orderIds);
+
             if($orders){
                 $orders = collect($orders)->map(function ($order) {
                     $order->total_amount = ($order->price - $order->voucher) + $order->shipping_fee;
@@ -130,10 +133,55 @@ class OrderController extends Controller
             $order_data = collect($order_data)
                 ->put('current_page', $page)
                 ->put('last_page', ceil($total / $pageSize))
-                ->forget('orders')
-                ->all();
+                ->forget('orders')->all();
 
-            return view('orders/list', compact('order_data', 'orders'));
+            $orderItems = collect($ordersItems->data)->groupBy('order_id');
+
+            $itemsPerOrder = [];
+            foreach ($orderItems as $order_id => $items) {
+                $tempItems = [];
+                foreach ($items[0]->order_items as $item) {
+                    $sku = $item->sku;
+                    $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set' ;
+                
+                    if (array_key_exists($sku, $tempItems)) {
+                        $tempItems[$tracking_code][$sku]['qty']++;
+                        $tempItems[$tracking_code][$sku]['paid_price'] += $item->paid_price;
+                    } else {
+                        $tempItems[$tracking_code][$sku] = [
+                            'qty' => 1,
+                            'rate' => $item->item_price,
+                            'sla_time_stamp' => Carbon::parse($item->sla_time_stamp)->format('M. d, Y - h:i A'),
+                            'sku' => $sku,
+                            'name' => $item->name,
+                            'status' => $item->status,
+                            'image' => $item->product_main_image,
+                            'item_price' => $item->item_price,
+                            'product_detail_url' => $item->product_detail_url,
+                            'variation' => $item->variation,
+                            'fulfillment_sla' => $item->fulfillment_sla,
+                            'paid_price' => $item->paid_price,
+                            'warehouse_code' => $item->warehouse_code,
+                            'shipment_provider' => $item->shipment_provider,
+                            'tracking_code' => $item->tracking_code,
+                            'shipping_provider_type' => $item->shipping_provider_type
+                        ];
+                    }
+                }
+                
+                $itemsPerOrder[$order_id] = $tempItems;
+            }
+
+            $orderList = [];
+            foreach ($orders as $order) {
+                $order_items = array_key_exists($order->order_id, $itemsPerOrder) ? $itemsPerOrder[$order->order_id] : [];
+                $orderList[] = [
+                    'order_id' => $order->order_id,
+                    'order_items' => collect($order_items),
+                ];
+            }
+
+            return view('orders/list', compact('order_data', 'orderList'));
         } catch (\Throwable $th) {
             throw $th;
         }

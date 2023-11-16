@@ -1,83 +1,130 @@
-<table id="orders" class="table table-bordered table-striped w-100">
-    <thead>
-        <tr class="text-center">
-            <th class="align-middle">Platform</th>
-            <th class="align-middle">Order Number</th>
-            <th class="align-middle">Order Date</th>
-            <th class="align-middle">Status</th>
-            <th class="align-middle">Amount</th>
-            <th class="align-middle">Shipping Fee</th>
-            <th class="align-middle">Grand Total</th>
-            <th class="align-middle">Payment Method</th>
-            <th class="align-middle">Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        @forelse ($orders as $order)
-            @php
-                switch ($order->status) {
-                    case 'confirmed':
-                        $badge = 'primary';
-                        break;
-                    case 'ready to ship':
-                    case 'packed':
-                        $badge = 'warning';
-                        break;
-                    case 'shipped back success':
-                    case 'delivered':
-                        $badge = 'success';
-                        break;
-                    case 'shipped':
-                        $badge = 'info';
-                        break;
-                    case 'canceled':
-                        $badge = 'danger';
-                        break;
-                    default:
-                        $badge = 'secondary';
-                        break;
-                }
-            @endphp
-            <tr>
-                <td class="align-middle text-center"><b>Lazada</b></td>
-                <td class="align-middle text-center">{{ $order->order_number }}</td>
-                <td class="align-middle text-center">{{ Carbon\Carbon::parse($order->created_at)->format('M. d, Y - h:i A') }}</td>
-                <td class="align-middle text-center">
-                    <span class="badge badge-{{ $badge }}" style="text-transform: capitalize;">{{ $order->status }}</span>
-                </td>
-                <td class="align-middle text-center">₱ {{ number_format($order->price, 2) }}</td>
-                <td class="align-middle text-center">{{ $order->shipping_fee ? '₱ '. number_format($order->shipping_fee, 2) : 'Free' }}</td>
-                <td class="font-weight-bold align-middle text-center">₱ {{ number_format($order->total_amount, 2) }}</td>
-                <td class="align-middle text-center">{{ $order->payment_method }}</td>
-                <td class="text-center p-1">
-                    <div class="btn-group" role="group">
-                        <a href="/orders/lazada/{{ $order->order_number }}" class="btn btn-sm btn-info" data-id="{{ $order->order_number }}">View Order&nbsp;<i class="fa fa-external-link"></i></a>
-                    </div>
-                </td>
-            </tr>
-        @empty
-        <tr>
-            <td colspan="9" class="text-center text-muted text-uppercase">No Orders found</td>
-        </tr>
-        @endforelse
-    </tbody>
-</table>
-<div class="row">
-    <div class="col-6">
-        <p>Showing Page {{ $order_data['current_page'] }} of {{ $order_data['last_page'] }}</p>
+
+<div class="card pt-2 pb-2  mt-1 mb-2">
+    <div class="d-flex flex-row text-uppercase font-weight-bold">
+        <div class="col-4 text-center">Product Description</div>
+        <div class="col-2 text-center">Qty & Rate</div>
+        <div class="col-1 text-center">Total Amount</div>
+        <div class="col-2 text-center">Delivery</div>
+        <div class="col-2 text-center">Status</div>
+        <div class="col-1 text-center">Actions</div>
     </div>
-    <div class="col-6">
-        @php
-            $on_first_page = $order_data['current_page'] == 1 ? true : false;
-            $on_last_page = $order_data['current_page'] == $order_data['last_page'] ? true : false;
-        @endphp
-        <nav aria-label="Page navigation">
-            <ul id="orders-pagination" class="pagination justify-content-end" data-last-page="{{ $order_data['last_page'] }}" data-current-page="{{ $order_data['current_page'] }}">
-                <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="first" data-disabled="{{ $on_first_page ? 'disabled' : null }}">First</a></li>
-                <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="prev" data-disabled="{{ $on_first_page ? 'disabled' : null }}">Previous</a></li>
-                <li class="page-item {{ $on_last_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="next" data-disabled="{{ $on_last_page ? 'disabled' : null }}">Next</a></li>
-                <li class="page-item {{ $on_last_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="last" data-disabled="{{ $on_last_page ? 'disabled' : null }}">Last</a></li>
-            </ul>
-        </nav>
+</div>
+
+@forelse ($orderList as $order)
+<div class="card mt-1 mb-2">
+    <div class="row border rounded mr-0 ml-0">
+        <div class="col-12 border-bottom pt-1 pb-1 pl-0 pr-0 font-weight-bold">
+            <div class="d-flex flex-row justify-content-between align-items-center">
+                <div class="col-11">
+                    <h6 class="m-0"><span class="text-muted">Order Number: </span><b>{{ $order['order_id'] }}</b></h6>
+                </div>
+                <div class="col-1 text-center">
+                    <a href="/orders/lazada/{{ $order['order_id'] }}" class="btn btn-xs btn-info m-0" data-id="{{ $order['order_id'] }}">
+                        <i class="fa fa-external-link"></i> View Order
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 p-0">
+            @foreach ($order['order_items'] as $tracking_code => $items)
+            @foreach ($items as $item_code => $item)
+            @php
+            switch ($item['status']) {
+                case 'confirmed':
+                    $status = 'primary';
+                    break;
+                case 'ready_to_ship':
+                case 'packed':
+                    $status = 'warning';
+                    break;
+                case 'delivered':
+                case 'shipped_back_success':
+                    $status = 'success';
+                    break;
+                case 'shipped':
+                    $status = 'success';
+                    break;
+                default:
+                    $status = 'secondary';
+                    break;
+            }
+            @endphp
+            <div class="d-flex flex-row mt-2 mb-3">
+                <div class="col-4">
+                    <div class="flex-row d-flex">
+                        <div class="col-2">
+                            <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
+                        </div>
+                        <div class="col-10">
+                            <span class="d-block font-weight-bold">{{ $item['sku'] }}</span>
+                            <small class="d-block">{{ $item['name'] }}</small>
+                            <small class="text-muted">{{ $item['variation'] }}</small>
+                        </div>
+                    </div> 
+                </div>
+                <div class="col-2 text-center">
+                    <span class="d-block text-muted">₱ {{ number_format($item['item_price'], 2) }}</span>
+                    <h5 class="d-block font-weight-bold">x {{ number_format($item['qty']) }}</h5>
+                </div>
+                @php
+                    $total_amount = collect($items)->sum('paid_price');
+                @endphp
+                <div class="col-1 text-center">
+                    @if ($loop->first)
+                    ₱ {{ number_format($total_amount, 2) }}
+                    @endif
+                </div>
+                <div class="col-2 text-center">
+                    @if ($loop->first)
+                    <span class="d-block text-capitalize mb-1">{{ $items[$item_code]['shipping_provider_type'] }}</span>
+                    <small class="text-muted d-block">{{ $items[$item_code]['shipment_provider'] }}</small>
+                    @if ($item['tracking_code'])
+                    <small class="d-block text-muted mt-1">TN: {{ $item['tracking_code'] }}</small>
+                    @endif
+                    @endif
+                </div>
+                <div class="col-2 text-center">
+                    @if ($loop->first)
+                    <span class="badge badge-{{ $status }} text-uppercase">{{ $item['status'] }}</span>
+                    <span class="d-block mt-2">{{ $item['sla_time_stamp'] }}</span>
+                    <small class="text-muted m-0">SLA Expiry Date</small>
+                    @endif
+                </div>
+                <div class="col-1 text-center">
+                    @if ($loop->first)
+                    <button class="btn btn-xs btn-warning font-responsive" data-toggle="modal" data-target="#print-modal"><i class="fas fa-print"></i> AWB</button>
+                    @endif
+                </div>
+            </div>
+            @endforeach
+        @endforeach
+        </div>
+    </div>
+</div>
+@empty
+<div class="card p-3">
+    <h5 class="m-2 text-muted text-center text-uppercase">No order(s) found</h5>
+</div>
+@endforelse
+
+<div class="card p-2">
+    <div class="row">
+        <div class="col-6 m-0">
+            <p class="m-2">Showing Page <b>{{ $order_data['current_page'] }}</b> of <b>{{ $order_data['last_page'] }}</b></p>
+        </div>
+        <div class="col-6 m-0">
+            @php
+                $on_first_page = $order_data['current_page'] == 1 ? true : false;
+                $on_last_page = $order_data['current_page'] == $order_data['last_page'] ? true : false;
+            @endphp
+            <nav aria-label="Page navigation" class="p-0">
+                <ul id="orders-pagination" class="pagination justify-content-end p-0 m-0" data-last-page="{{ $order_data['last_page'] }}" data-current-page="{{ $order_data['current_page'] }}">
+                    <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="first" data-disabled="{{ $on_first_page ? 'disabled' : null }}">First</a></li>
+                    <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="prev" data-disabled="{{ $on_first_page ? 'disabled' : null }}">Previous</a></li>
+                    <li class="page-item {{ $on_last_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="next" data-disabled="{{ $on_last_page ? 'disabled' : null }}">Next</a></li>
+                    <li class="page-item {{ $on_last_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="last" data-disabled="{{ $on_last_page ? 'disabled' : null }}">Last</a></li>
+                </ul>
+            </nav>
+        </div>
     </div>
 </div>

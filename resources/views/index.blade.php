@@ -24,7 +24,7 @@
 
 @section('content')
     <div class="container-fluid">
-        <div class="card p-2">
+        <div class="p-2">
             <div class="row mb-2">
                 <div class="col-3">
                     <select id="laz-statuses" class="form-control">
@@ -41,7 +41,7 @@
                     <div class="input-group">
                         <input type="text" name="search_string" class="form-control" placeholder="Search Order Number...">
                         <div class="input-group-append">
-                            <button id="search-order" class="btn btn-primary" type="button">Search</button>
+                            <button id="search-order" class="btn btn-secondary" type="button"><i class="fas fa-search"></i></button>
                         </div>
                     </div>
                 </div>
