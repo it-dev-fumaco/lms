@@ -42,25 +42,25 @@ trait ERPTrait
         }
     }
 
-    public function getItemCode($item_code){
-        $checker = $this->erpOperation('get', 'Item', [], $item_code);
+    public function getItemCode($sku){
+        $checker = $this->erpOperation('get', 'Item', [], $sku);
         $exists_in_erp = isset($checker['data']) ? 1 : 0;
 
         if($exists_in_erp){
-            return $item_code;
+            return $sku;
         }
 
         $parameters = [
             ['customer', '=', 'LAZADA E-SERVICES PHILIPPINES, INC.'],
-            ['barcode', '=', $item_code]
+            ['barcode', '=', $sku]
         ];
 
         $parameters = json_encode($parameters);
         $check_sku = $this->erpOperation('get', 'Item Barcode', [], '?parent=Item&fields=["parent", "customer"]&filters='.$parameters);
 
+        $item_code = null;
         if($check_sku['data']){
             $item_code = $check_sku['data'][0]['parent'];
-            $exists_in_erp = 1;
         }
 
         return $item_code;
@@ -81,6 +81,10 @@ trait ERPTrait
             foreach ($orderItems->data as $item) {
                 $sku = $item->sku;
                 $item_code = $this->getItemCode($sku);
+
+                if(!$item_code){
+                    throw new \ErrorException("Item SKU $sku is not to any Item in ERP");
+                }
 
                 if (array_key_exists($sku, $items)) {
                     $items[$sku]['qty']++;

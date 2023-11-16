@@ -215,23 +215,11 @@ class OrderController extends Controller
             }
             
             $items = array_map(function ($sku, $values) use ($packing_slip_items){
-                $response = $this->erpOperation('get', 'Item', [], $sku);
-                $exists_in_erp = isset($response['data']) ? 1 : 0;
-
-                $item_code = $sku;
-                if(!$exists_in_erp){ // check if lazada sku is assigned to an item
-                    $parameters = [
-                        ['customer', '=', 'LAZADA E-SERVICES PHILIPPINES, INC.'],
-                        ['barcode', '=', $item_code]
-                    ];
-            
-                    $parameters = json_encode($parameters);
-                    $check_sku = $this->erpOperation('get', 'Item Barcode', [], '?parent=Item&fields=["parent", "customer"]&filters='.$parameters);
-
-                    if($check_sku['data']){
-                        $item_code = $check_sku['data'][0]['parent'];
-                        $exists_in_erp = 1;
-                    }
+                $item_code = $this->getItemCode($sku);
+                $exists_in_erp = 1;
+                if(!$item_code){
+                    $item_code = $sku;
+                    $exists_in_erp = 0;
                 }
 
                 return [
