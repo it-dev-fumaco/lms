@@ -253,15 +253,35 @@ class OrderController extends Controller
             $tempItems = [];
             foreach ($item_data as $item) {
                 $sku = $item->sku;
+                $item_code = $this->getItemCode($sku);
+                $item_code = !$item_code ? $sku : $item_code;
             
-                if (array_key_exists($sku, $tempItems)) {
-                    $tempItems[$sku]['qty']++;
-                } else {
+                if (!array_key_exists($sku, $tempItems)) {
                     $tempItems[$sku] = [
+                        'name' => $item->name,
+                        'status' => $item->status,
+                        'image' => $item->product_main_image,
+                        'item_code' => $item_code,
+                    ];
+                }
+            }
+
+            $items = [];
+            foreach ($item_data as $item) {
+                $sku = $item->sku;
+                $item_code = $this->getItemCode($sku);
+
+                $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set' ;
+            
+                if (isset($items[$tracking_code][$sku])) {
+                    $items[$tracking_code][$sku]['qty']++;
+                    $items[$tracking_code][$sku]['amount'] += $item->item_price;
+                } else {
+                    $items[$tracking_code][$sku] = [
                         'qty' => 1,
-                        'rate' => $item->item_price,
-                        'sla_time_stamp' => $item->sla_time_stamp,
+                        'sla_time_stamp' => Carbon::parse($item->sla_time_stamp)->format('M. d, Y - h:i A'),
                         'sku' => $sku,
+                        'item_code' => $item_code,
                         'name' => $item->name,
                         'status' => $item->status,
                         'image' => $item->product_main_image,
@@ -269,36 +289,20 @@ class OrderController extends Controller
                         'product_detail_url' => $item->product_detail_url,
                         'variation' => $item->variation,
                         'fulfillment_sla' => $item->fulfillment_sla,
-                        'paid_price' => $item->paid_price,
                         'warehouse_code' => $item->warehouse_code,
+                        'shipment_provider' => $item->shipment_provider,
+                        'tracking_code' => $item->tracking_code,
+                        'shipping_provider_type' => $item->shipping_provider_type,
+                        'amount' => $item->item_price,
+                        'erp_status' => isset($packing_slip_items[$sku]) ? $packing_slip_items[$sku][0]['status'] : '-',
+                        'exists_in_erp' => $item_code ? 1 : 0
                     ];
                 }
             }
-            
-            $items = array_map(function ($sku, $values) use ($packing_slip_items){
-                $item_code = $this->getItemCode($sku);
 
-                return [
-                    'item_code' => $item_code,
-                    'sku' => $sku,
-                    'qty' => $values['qty'],
-                    'delivery_date' => Carbon::now(),
-                    'rate' => $values['rate'],
-                    'sla_time_stamp' => $values['sla_time_stamp'],
-                    'name' => $values['name'],
-                    'status' => $values['status'],
-                    'image' => $values['image'],
-                    'product_detail_url' => $values['product_detail_url'],
-                    'variation' => $values['variation'],
-                    'fulfillment_sla' => $values['fulfillment_sla'],
-                    'paid_price' => $values['paid_price'],
-                    'warehouse_code' => $values['warehouse_code'],
-                    'erp_status' => isset($packing_slip_items[$sku]) ? $packing_slip_items[$sku][0]['status'] : '-',
-                    'exists_in_erp' => $item_code ? 1 : 0
-                ];
-            }, array_keys($tempItems), $tempItems);
+            $logistics_logs = $this->lazGetOrderTrace($order_id);
 
-            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items'));
+            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items', 'logistics_logs', 'tempItems'));
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }

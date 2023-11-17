@@ -183,7 +183,8 @@
                                                             <b>ERP Item Code</b>
                                                         </div>
                                                     </div>
-                                                    @foreach ($items as $item)
+                                                    @foreach ($tempItems as $item)
+                                                    
                                                         <div class="row pl-2 pr-2">
                                                             <div class=" col-md-4 p-2 border d-none d-md-block">
                                                                 <div class="row">
@@ -263,18 +264,18 @@
                                 @endif
                                 <table id="items" class="table table-bordered w-100">
                                     <thead class="text-dark">
-                                        <th class="text-center align-middle" style="width: 35%">Item Description</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 6%">Qty</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Rate</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Paid Price</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 15%">SLA Expiry</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 12%">Warehouse Type</th>
+                                        <th class="text-center align-middle" style="width: 40%">Item Description</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Qty</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Amount</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 15%">Delivery</th>
                                         <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Status</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 12%">Picking Status</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Picking Status</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 5%">Action</th>
                                     </thead>
                                     <tbody>
-                                        @foreach ($items as $item)
-                                        @php
+                                        @foreach ($items as $tracking_code => $order_items)
+                                        @foreach ($order_items as $item_code => $item)
+                                         @php
                                         switch ($item['status']) {
                                             case 'confirmed':
                                                 $item_status = 'primary';
@@ -309,7 +310,7 @@
                                                 $erp_status = 'secondary';
                                                 break;
                                         }
-                                    @endphp
+                                        @endphp
                                         <tr>
                                             <td class="align-middle">
                                                 <div class="d-none d-md-block">
@@ -340,17 +341,17 @@
                                                                 <img src="{{ $item['image'] }}" class="w-100 rounded">
                                                             </div>
                                                             <div class="col-9 text-left">
-                                                                <span class="text-left font-responsive"><b>SLA Expiry: </b> {{ Carbon\Carbon::parse($item['sla_time_stamp'])->format('M. d, Y - h:i A') }}</span>
+                                                                <span class="text-left font-responsive"><b>SLA Expiry: </b> {{ $item['sla_time_stamp'] }}</span>
                                                                 <table class="table table-bordered text-center" style="font-size: 10pt;">
                                                                     <tr>
                                                                         <th class="p-1">Qty</th>
                                                                         <th class="p-1">Rate</th>
-                                                                        <th class="p-1">Paid Price</th>
+                                                                        <th class="p-1">Amount</th>
                                                                     </tr>
                                                                     <tr>
                                                                         <td class="p-1">{{ $item['qty'] }}</td>
-                                                                        <td class="p-1">₱ {{ number_format($item['rate'], 2) }}</td>
-                                                                        <td class="p-1">₱ {{ number_format($item['paid_price'], 2) }}</td>
+                                                                        <td class="p-1">₱ {{ number_format($item['item_price'], 2) }}</td>
+                                                                        <td class="p-1">₱ {{ number_format($item['amount'], 2) }}</td>
                                                                     </tr>
                                                                 </table>
                                                             </div>
@@ -377,18 +378,67 @@
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td class="text-center align-middle d-none d-sm-table-cell">{{ $item['qty'] }}</td>
-                                            <td class="text-center align-middle d-none d-sm-table-cell">₱ {{ number_format($item['rate'], 2) }}</td>
-                                            <td class="text-center align-middle d-none d-sm-table-cell">₱ {{ number_format($item['paid_price'], 2) }}</td>
-                                            <td class="text-center align-middle d-none d-sm-table-cell">{{ Carbon\Carbon::parse($item['sla_time_stamp'])->format('M. d, Y - h:i A') }}</td>
-                                            <td class="text-center align-middle d-none d-sm-table-cell">{{ $item['warehouse_code'] }}</td>
                                             <td class="text-center align-middle d-none d-sm-table-cell">
-                                                <span class="badge badge-{{ $item_status }}" style="text-transform: capitalize">{{ $item['status'] }}</span>
+                                                <span class="d-block text-muted">₱ {{ number_format($item['item_price'], 2) }}</span>
+                                                <h5 class="d-block font-weight-bold">x {{ number_format($item['qty']) }}</h5>
                                             </td>
+                                            <td class="text-center align-middle d-none d-sm-table-cell">
+                                                <span class="d-block font-weight-bold">₱ {{ number_format($item['amount'], 2) }}</span>
+                                            </td>
+                                            @if ($loop->first)
+                                            <td class="text-center align-middle d-none d-sm-table-cell" rowspan="{{ count($order_items) }}">
+                                                <span class="d-block text-capitalize mb-1">{{ $order_items[$item_code]['shipping_provider_type'] }}</span>
+                                                <small class="text-muted d-block">{{ $order_items[$item_code]['shipment_provider'] }}</small>
+                                                @if ($item['tracking_code'])
+                                                <small class="d-block text-muted mt-1">TN: {{ $item['tracking_code'] }}</small>
+                                                @endif
+                                            </td>
+                                            @endif
+                                            @if ($loop->first)
+                                            <td class="text-center align-middle d-none d-sm-table-cell" rowspan="{{ count($order_items) }}">
+                                                <span class="badge badge-{{ $item_status }} text-uppercase">{{ $item['status'] }}</span>
+                                                <span class="d-block mt-2">{{ $item['sla_time_stamp'] }}</span>
+                                                <small class="text-muted m-0">SLA Expiry Date</small>
+                                            </td>
+                                            @endif
                                             <td class="text-center align-middle d-none d-sm-table-cell">
                                                 <span class="badge badge-{{ $erp_status }}" style="text-transform: capitalize">{{ $item['erp_status'] }}</span>
                                             </td>
+                                            @if ($loop->first)
+                                            <td class="text-center align-middle d-none d-sm-table-cell" rowspan="{{ count($order_items) }}">
+                                                <button class="btn btn-xs btn-warning font-responsive pt-2 pb-1 pr-3 pl-3" {{ !in_array($item['status'], ['packed', 'ready_to_ship']) ? 'disabled' : '' }} data-toggle="modal" data-target="#print-{{ $item['tracking_code'] }}">
+                                                    <i class="fas fa-print d-block mb-1" style="font-size: 16pt;"></i> AWB
+                                                </button>
+                                                <div class="modal fade" id="print-{{ $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                                    <div class="modal-dialog" role="document">
+                                                        <div class="modal-content">
+                                                            <form action="/orders/lazada/utils/print" id="print-form" method="post">
+                                                                @csrf
+                                                                <div class="modal-header bg-warning">
+                                                                    <h5 class="modal-title font-weight-bold">Print AWB</h5>
+                                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                                        <span aria-hidden="true">&times;</span>
+                                                                    </button>
+                                                                </div>
+                                                                <div class="modal-body">
+                                                                    <p class="text-center">Print AWB for TN: <b>{{ $item['tracking_code'] }}</b> ?</p>
+                                                                    <input type="hidden" name="orderId" required value="{{ $order_number }}">
+                                                                    @if ($item['tracking_code'])
+                                                                    <input type="hidden" name="trackingNumber" value="{{ $item['tracking_code'] }}">
+                                                                    @endif
+                                                                </div>
+                                                                <div class="modal-footer">
+                                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Print</button>
+                                                                </div>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            @endif
                                         </tr>
+                                        @endforeach
                                         @endforeach
                                     </tbody>
                                 </table>
