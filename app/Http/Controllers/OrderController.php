@@ -250,18 +250,18 @@ class OrderController extends Controller
                 $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
             }
             
-            $tempItems = [];
+            $tempItems = $exists_in_erp = [];
             foreach ($item_data as $item) {
                 $sku = $item->sku;
                 $item_code = $this->getItemCode($sku);
-                $item_code = !$item_code ? $sku : $item_code;
+                $exists_in_erp[$sku] = $item_code ? 1 : 0;
             
                 if (!array_key_exists($sku, $tempItems)) {
                     $tempItems[$sku] = [
                         'name' => $item->name,
                         'status' => $item->status,
                         'image' => $item->product_main_image,
-                        'item_code' => $item_code,
+                        'item_code' => $item_code
                     ];
                 }
             }
@@ -269,9 +269,8 @@ class OrderController extends Controller
             $items = [];
             foreach ($item_data as $item) {
                 $sku = $item->sku;
-                $item_code = $this->getItemCode($sku);
 
-                $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set' ;
+                $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
             
                 if (isset($items[$tracking_code][$sku])) {
                     $items[$tracking_code][$sku]['qty']++;
@@ -281,7 +280,6 @@ class OrderController extends Controller
                         'qty' => 1,
                         'sla_time_stamp' => Carbon::parse($item->sla_time_stamp)->format('M. d, Y - h:i A'),
                         'sku' => $sku,
-                        'item_code' => $item_code,
                         'name' => $item->name,
                         'status' => $item->status,
                         'image' => $item->product_main_image,
@@ -294,15 +292,12 @@ class OrderController extends Controller
                         'tracking_code' => $item->tracking_code,
                         'shipping_provider_type' => $item->shipping_provider_type,
                         'amount' => $item->item_price,
-                        'erp_status' => isset($packing_slip_items[$sku]) ? $packing_slip_items[$sku][0]['status'] : '-',
-                        'exists_in_erp' => $item_code ? 1 : 0
+                        'erp_status' => isset($packing_slip_items[$sku]) ? $packing_slip_items[$sku][0]['status'] : '-'
                     ];
                 }
             }
 
-            $logistics_logs = $this->lazGetOrderTrace($order_id);
-
-            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items', 'logistics_logs', 'tempItems'));
+            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items', 'tempItems', 'exists_in_erp'));
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }

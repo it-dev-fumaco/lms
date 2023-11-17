@@ -57,6 +57,37 @@
             </div>
         </div>
 
+        @php
+            $max_status = count($data->statuses) > 0 ? count($data->statuses) - 1 : 0;
+            $status = $data->statuses[$max_status];
+            $status = str_replace('_', ' ', $status);
+
+            $all_items_exists_in_erp = collect($exists_in_erp)->min();
+
+            switch ($data->statuses[$max_status]) {
+                case 'confirmed':
+                    $badge = 'primary';
+                    break;
+                case 'ready_to_ship':
+                case 'packed':
+                    $badge = 'warning';
+                    break;
+                case 'shipped_back_success':
+                case 'delivered':
+                    $badge = 'success';
+                    break;
+                case 'shipped':
+                    $badge = 'info';
+                    break;
+                default:
+                    $badge = 'secondary';
+                    break;
+            }
+
+            $order_number = $data->order_number;
+            $laz_url = "https://sellercenter.lazada.com.ph/apps/order/detail?tradeOrderId=${order_number}"
+        @endphp
+
         <div class="col-12 col-md-4">
             <div class="card font-responsive" style="min-height: 230px;">
                 <div class="row p-3">
@@ -173,36 +204,6 @@
                 <div class="row p-3">
                     <div class="col-12">
                         <div class="row">
-                            @php
-                                $max_status = count($data->statuses) > 0 ? count($data->statuses) - 1 : 0;
-                                $status = $data->statuses[$max_status];
-                                $status = str_replace('_', ' ', $status);
-
-                                $all_items_exists_in_erp = collect($items)->min('exists_in_erp');
-
-                                switch ($data->statuses[$max_status]) {
-                                    case 'confirmed':
-                                        $badge = 'primary';
-                                        break;
-                                    case 'ready_to_ship':
-                                    case 'packed':
-                                        $badge = 'warning';
-                                        break;
-                                    case 'shipped_back_success':
-                                    case 'delivered':
-                                        $badge = 'success';
-                                        break;
-                                    case 'shipped':
-                                        $badge = 'info';
-                                        break;
-                                    default:
-                                        $badge = 'secondary';
-                                        break;
-                                }
-
-                                $order_number = $data->order_number;
-                                $laz_url = "https://sellercenter.lazada.com.ph/apps/order/detail?tradeOrderId=${order_number}"
-                            @endphp
                             <div class="col-12 col-md-6">
                                 <h5>
                                     <b>Order #: <a href="{{ $laz_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link" style="font-size: 11pt;"></i></a></b> <span class="badge badge-{{ $badge }}" style="text-transform: capitalize;">{{ $status }}</span>
@@ -391,41 +392,43 @@
                                     <tbody>
                                         @foreach ($items as $tracking_code => $order_items)
                                         @foreach ($order_items as $item_code => $item)
-                                         @php
-                                        switch ($item['status']) {
-                                            case 'confirmed':
-                                                $item_status = 'primary';
-                                                break;
-                                            case 'ready_to_ship':
-                                            case 'packed':
-                                                $item_status = 'warning';
-                                                break;
-                                            case 'delivered':
-                                            case 'shipped_back_success':
-                                                $item_status = 'success';
-                                                break;
-                                            case 'shipped':
-                                                $item_status = 'success';
-                                                break;
-                                            default:
-                                                $item_status = 'secondary';
-                                                break;
-                                        }
+                                        @php
+                                            switch ($item['status']) {
+                                                case 'confirmed':
+                                                    $item_status = 'primary';
+                                                    break;
+                                                case 'ready_to_ship':
+                                                case 'packed':
+                                                    $item_status = 'warning';
+                                                    break;
+                                                case 'delivered':
+                                                case 'shipped_back_success':
+                                                    $item_status = 'success';
+                                                    break;
+                                                case 'shipped':
+                                                    $item_status = 'success';
+                                                    break;
+                                                default:
+                                                    $item_status = 'secondary';
+                                                    break;
+                                            }
 
-                                        switch ($item['erp_status']) {
-                                            case 'For Checking':
-                                                $erp_status = 'warning';
-                                                break;
-                                            case 'Issued':
-                                                $erp_status = 'primary';
-                                                break;
-                                            case 'Pending':
-                                                $erp_status = 'secondary';
-                                                break;
-                                            default:
-                                                $erp_status = 'secondary';
-                                                break;
-                                        }
+                                            switch ($item['erp_status']) {
+                                                case 'For Checking':
+                                                    $erp_status = 'warning';
+                                                    break;
+                                                case 'Issued':
+                                                    $erp_status = 'primary';
+                                                    break;
+                                                case 'Pending':
+                                                    $erp_status = 'secondary';
+                                                    break;
+                                                default:
+                                                    $erp_status = 'secondary';
+                                                    break;
+                                            }
+
+                                            $erp_item_code = isset($tempItems[$item['sku']]['item_code']) ? $tempItems[$item['sku']]['item_code'] : null;
                                         @endphp
                                         <tr>
                                             <td class="align-middle">
@@ -436,12 +439,12 @@
                                                         </div>
                                                         <div class="col-10">
                                                             <span class="d-block font-weight-bold text-left">
-                                                                @if (!$item['exists_in_erp'])
+                                                                @if (!$erp_item_code)
                                                                     <small class="font-italic text-danger">Item SKU not assigned in ERP</small> <br>
                                                                 @endif
                                                                 {{ $item['sku'] }}
-                                                                @if ($item['item_code'] != $item['sku'])
-                                                                    &nbsp;<span class="badge badge-primary">{{ $item['item_code'] }}</span>
+                                                                @if ($erp_item_code)
+                                                                    &nbsp;<span class="badge badge-primary">{{ $erp_item_code }}</span>
                                                                 @endif
                                                             </span>
                                                             <small class="text-justify d-block">{{ $item['name'] }}</small>
@@ -474,12 +477,12 @@
                                                         </div>
                                                         <div class="col-12" style="font-size: 10pt;">
                                                             <span class="d-block font-weight-bold text-left">
-                                                                @if (!$item['exists_in_erp'])
+                                                                @if (!$erp_item_code)
                                                                     <small class="font-italic text-danger">Item SKU not assigned in ERP</small> <br>
                                                                 @endif
                                                                 {{ $item['sku'] }}
-                                                                @if ($item['item_code'] != $item['sku'])
-                                                                    &nbsp;<span class="badge badge-primary">{{ $item['item_code'] }}</span>
+                                                                @if ($erp_item_code)
+                                                                    &nbsp;<span class="badge badge-primary">{{ $erp_item_code }}</span>
                                                                 @endif
                                                             </span>
                                                             <span class="text-justify d-block item-description">{{ $item['name'] }}</span>
