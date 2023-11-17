@@ -31,6 +31,7 @@
                         <option value="">- Select a Status -</option>
                         <option value="">Select All</option>
                         <option value="pending">Pending</option>
+                        <option value="packed">Packed</option>
                         <option value="ready_to_ship">Ready to Ship</option>
                         <option value="shipped">Shipped</option>
                         <option value="delivered">Delivered</option>
