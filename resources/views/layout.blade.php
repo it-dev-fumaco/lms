@@ -154,7 +154,7 @@
             <div class="sidebar">
                 @php
                     $user = Session::get("logged_user");
-                    $user = $user['username'];
+                    $user = str_replace('@fumaco.local', null, $user['username']);
                     $user = str_replace('.', ' ', $user);
                 @endphp
                 <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu"
