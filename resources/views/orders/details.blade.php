@@ -105,7 +105,7 @@
                                 @endif
 
                                 @if (in_array($status, ['packed', 'ready to ship']))
-                                <button class="btn btn-sm btn-warning font-responsive" data-toggle="modal" data-target="#print-modal"><i class="fas fa-print"></i> Print AWB</button>
+                                <button class="btn btn-sm btn-warning font-responsive" data-toggle="modal" data-target="#print-all-modal"><i class="fas fa-print"></i> Print All AWB</button>
                                 @endif
 
                                 @if (!in_array($status, ['pending', 'confirmed', 'packed', 'canceled']))
@@ -230,7 +230,7 @@
                                     </div>
                                 </div>
 
-                                <div class="modal fade" id="print-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                <div class="modal fade" id="print-all-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <div class="modal-content">
                                             <form action="/orders/lazada/utils/print" id="print-form" method="post">
@@ -242,7 +242,7 @@
                                                     </button>
                                                 </div>
                                                 <div class="modal-body">
-                                                    <p class="text-center">Print AWB for Order <b>{{ $data->order_id }}</b> ?</p>
+                                                    <p class="text-center">Print All AWB for Order <b>{{ $data->order_id }}</b> ?</p>
                                                     <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
                                                 </div>
                                                 <div class="modal-footer">

@@ -13,3 +13,13 @@
         </li>
     @endforeach
 </ol>
+
+<script>
+    $('li.feed-item').each(function() {
+        var anchors = $(this).find('a')
+
+        anchors.each(function() {
+            $(this).attr('target', '_blank')
+        })
+    })
+</script>

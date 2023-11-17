@@ -45,10 +45,7 @@
                                 @endif
                                 {{-- <a class="dropdown-item" href="#">Confirm Order</a>
                                 <a class="dropdown-item" href="#">Ready to Ship</a> --}}
-                                @php
-                                    $allow_tracking = !in_array($order['order_status'], ['pending', 'confirmed', 'packed', 'canceled']) ? 1 : 0;
-                                @endphp
-                                @if ($allow_tracking)
+                                @if (!in_array($order['order_status'], ['pending', 'confirmed', 'packed', 'canceled']))
                                     <a class="dropdown-item track-order" href="#" data-id="{{ $order['order_id'] }}">Track Order</a>
                                 @else
                                     <a class="dropdown-item disabled" href="#">Track Order</a>
