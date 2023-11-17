@@ -222,11 +222,14 @@ trait LazadaTrait
                 $logs = $response->result->module[0]->package_detail_info_list[0]->logistic_detail_info_list;
 
                 $logs = collect($logs)->map(function ($log){
-                    $timestamp = $log->event_time;
-                    $timestampInSeconds = $timestamp / 1000;
+                    $formatted_date = null;
+                    try {
+                        $timestamp = $log->event_time;
+                        $timestampInSeconds = $timestamp / 1000;
 
-                    $date = Carbon::createFromTimestamp($timestampInSeconds);
-                    $formatted_date = $date->format('M d, Y - h:i A');
+                        $date = Carbon::createFromTimestamp($timestampInSeconds);
+                        $formatted_date = $date->format('M d, Y - h:i A');
+                    } catch (\Throwable $th) {}
 
                     $log->event_time = $formatted_date;
 

@@ -265,10 +265,16 @@
                                             <div class="modal-body">
                                                 <ol class="activity-feed">
                                                     @foreach ($logistics_logs as $log)
+                                                        @php
+                                                            $title = isset($log->title) ? $log->title : null;
+                                                            $package_location = isset($log->package_location_name) ? $log->package_location_name : null;
+                                                            $description = isset($log->description) ? $log->description : null;
+                                                            $detail_type = isset($log->detail_type) ? $log->detail_type : null;
+                                                        @endphp
                                                         <li class="feed-item">
                                                             <time class="date">{{ $log->event_time }}</time>
-                                                            <span class="font-weight-bold">{{ $log->title }}</span> <br>
-                                                            <small>{!! $log->description !!}</small>
+                                                            <span class="font-weight-bold">{{ $title ? $title : $package_location }}</span> <br>
+                                                            <small style="text-transform: capitalize">{!! $description ? $description : $detail_type !!}</small>
                                                         </li>
                                                     @endforeach
                                                 </ol>
