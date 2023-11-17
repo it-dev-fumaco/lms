@@ -95,8 +95,8 @@
                     <div class="col-12">
                         <h5 class="font-weight-bold border-bottom mb-2 pb-1">ERP Information</h4>
                     </div>
-                    <div class="col-6">
-                        @if ($sales_order)
+                    @if ($sales_order)
+                        <div class="col-6">
                             @php
                                 switch ($sales_order['status']) {
                                     case 'Completed':
@@ -129,42 +129,44 @@
                             <span class="text-capitalize d-block mb-1">{{ $owner }}</span>
                             <small class="text-muted d-block">Created At</small>
                             <small>{{ Carbon\Carbon::parse($sales_order['creation'])->format('M. d, Y - h:i A') }}</small>
-                        @else
-                            @if ($status == 'packed' && $all_items_exists_in_erp)
+                        </div>
+                    @else
+                        @if ($status == 'packed' && $all_items_exists_in_erp)
                             <center>
                                 <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
                                     <small><i class="fa fa-plus" style="font-size: 8pt;"></i>&nbsp;&nbsp;Create Sales Order</small>
                                 </a>
                             </center>
 
-                                <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                    <div class="modal-dialog" role="document">
-                                        <div class="modal-content text-left">
-                                            <form action="/create/sales_order" method="post">
-                                                @csrf
-                                                <div class="modal-header bg-success">
-                                                    <h5 class="modal-title font-weight-bold">Create a Sales Order</h5>
-                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                    <span aria-hidden="true">&times;</span>
-                                                    </button>
-                                                </div>
-                                                <div class="modal-body text-center">
-                                                    <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
-                                                    <input type="hidden" name="order_number" value="{{ $data->order_number }}">
-                                                </div>
-                                                <div class="modal-footer">
-                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                    <button type="submit" class="btn btn-primary"><i class="fa fa-plus"></i> Create</button>
-                                                </div>
-                                            </form>
-                                        </div>
+                            <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                <div class="modal-dialog" role="document">
+                                    <div class="modal-content text-left">
+                                        <form action="/create/sales_order" method="post">
+                                            @csrf
+                                            <div class="modal-header bg-success">
+                                                <h5 class="modal-title font-weight-bold">Create a Sales Order</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body text-center">
+                                                <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
+                                                <input type="hidden" name="order_number" value="{{ $data->order_number }}">
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                <button type="submit" class="btn btn-primary"><i class="fa fa-plus"></i> Create</button>
+                                            </div>
+                                        </form>
                                     </div>
                                 </div>
-                            @else
+                            </div>
+                        @else
+                            <div class="col-12 text-center">
                                 <small class="text-muted text-center text-uppercase d-block">No Sales Order found</small>
-                            @endif
+                            </div>
                         @endif
-                    </div>
+                    @endif
                     <div class="col-6">
                         @if ($delivery_note)
                             @php
@@ -301,8 +303,7 @@
                                                             <b>ERP Item Code</b>
                                                         </div>
                                                     </div>
-                                                    @foreach ($tempItems as $item)
-                                                    
+                                                    @foreach ($tempItems as $sku => $item)
                                                         <div class="row pl-2 pr-2">
                                                             <div class=" col-md-4 p-2 border d-none d-md-block">
                                                                 <div class="row">
@@ -311,17 +312,17 @@
                                                                     </div>
                                                                     <div class="col-md-10">
                                                                         <span class="font-weight-bold text-left">
-                                                                            {{ $item['item_code'] }}
+                                                                            {{ $sku }}
                                                                         </span> <br>
                                                                         {{ $item['name'] }}
                                                                     </div>
                                                                 </div>
                                                             </div>
                                                             <div class="col-6 col-md-4 p-2 border font-responsive">
-                                                                <input type="text" class="form-control font-responsive" name="barcodes[{{ $item['item_code'] }}]" value="{{ $item['item_code'] }}" required>
+                                                                <input type="text" class="form-control font-responsive" name="barcodes[{{ $sku }}]" value="{{ $sku }}" required>
                                                             </div>
                                                             <div class="col-6 col-md-4 p-2 border">
-                                                                <select name="item[{{ $item['item_code'] }}]" class="items-selection" style="width: 100%;" required></select>
+                                                                <select name="item[{{ $sku }}]" class="items-selection" style="width: 100%;" required></select>
                                                             </div>
                                                             <div class="col-12 p-2 border d-md-none font-responsive">
                                                                 <div class="row">
@@ -330,7 +331,7 @@
                                                                     </div>
                                                                     <div class="col-10">
                                                                         <span class="font-weight-bold text-left d-block">
-                                                                            {{ $item['item_code'] }}
+                                                                            {{ $sku }}
                                                                         </span>
                                                                         {{ $item['name'] }}
                                                                     </div>
@@ -607,7 +608,6 @@
             })
 
             $('.items-selection').select2({
-				placeholder: 'Select an Item Code',
                 dropdownParent: $('#register-barcodes-modal'),
                 dropdownCssClass: "font-responsive",
 				ajax: {
