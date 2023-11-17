@@ -64,8 +64,14 @@ class OrderController extends Controller
     public function printAWB(Request $request) {
         try {
             $orderId = $request->orderId;
+            $trackingNumber = $request->trackingNumber;
+
+            if (isset($trackingNumber) && $trackingNumber != '') {
+                $lazResponse = $this->lazPrintAWB($orderId, $trackingNumber);
+            } else {
+                $lazResponse = $this->lazPrintAWB($orderId);
+            }
             
-            $lazResponse = $this->lazPrintAWB($orderId);
             if ($lazResponse->code == 0) {
                 if ($lazResponse->result->success == false) {
                     throw new \Exception($lazResponse->result->error_msg);
@@ -144,13 +150,12 @@ class OrderController extends Controller
                     $sku = $item->sku;
                     $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set' ;
                 
-                    if (array_key_exists($sku, $tempItems)) {
+                    if (isset($tempItems[$tracking_code][$sku])) {
                         $tempItems[$tracking_code][$sku]['qty']++;
-                        $tempItems[$tracking_code][$sku]['paid_price'] += $item->paid_price;
+                        $tempItems[$tracking_code][$sku]['amount'] += $item->item_price;
                     } else {
                         $tempItems[$tracking_code][$sku] = [
                             'qty' => 1,
-                            'rate' => $item->item_price,
                             'sla_time_stamp' => Carbon::parse($item->sla_time_stamp)->format('M. d, Y - h:i A'),
                             'sku' => $sku,
                             'name' => $item->name,
@@ -160,11 +165,11 @@ class OrderController extends Controller
                             'product_detail_url' => $item->product_detail_url,
                             'variation' => $item->variation,
                             'fulfillment_sla' => $item->fulfillment_sla,
-                            'paid_price' => $item->paid_price,
                             'warehouse_code' => $item->warehouse_code,
                             'shipment_provider' => $item->shipment_provider,
                             'tracking_code' => $item->tracking_code,
-                            'shipping_provider_type' => $item->shipping_provider_type
+                            'shipping_provider_type' => $item->shipping_provider_type,
+                            'amount' => $item->item_price,
                         ];
                     }
                 }
@@ -174,10 +179,18 @@ class OrderController extends Controller
 
             $orderList = [];
             foreach ($orders as $order) {
+                $max_status = count($order->statuses) > 0 ? count($order->statuses) - 1 : 0;
+                $order_status = $order->statuses[$max_status];
+                $order_status = str_replace('_', ' ', $order_status);
+
                 $order_items = array_key_exists($order->order_id, $itemsPerOrder) ? $itemsPerOrder[$order->order_id] : [];
                 $orderList[] = [
                     'order_id' => $order->order_id,
                     'order_items' => collect($order_items),
+                    'customer_name' => $order->customer_first_name . ' ' . $order->customer_last_name,
+                    'items_count' => $order->items_count,
+                    'order_status' => $order_status,
+                    'created_at' => Carbon::parse($order->created_at)->format('M. d, Y - h:i A'),
                 ];
             }
 

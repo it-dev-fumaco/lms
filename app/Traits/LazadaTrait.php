@@ -135,10 +135,14 @@ trait LazadaTrait
         }
     }
 
-    public function lazPrintAWB($orderId) {
+    public function lazPrintAWB($orderId, $trackingNumber = null) {
         try {
             $orderItems = $this->lazGetOrderItems($orderId);
-            $order_item_list = collect($orderItems->data)->pluck('package_id');
+            if ($trackingNumber) {
+                $order_item_list = collect($orderItems->data)->where('tracking_code', $trackingNumber)->pluck('package_id');
+            } else {
+                $order_item_list = collect($orderItems->data)->pluck('package_id');
+            }
 
             $packages = [];
             foreach($order_item_list as $package_id) {
