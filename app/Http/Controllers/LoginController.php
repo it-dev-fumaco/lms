@@ -41,7 +41,7 @@ class LoginController extends Controller
 
             if ($authUser && $allowed_access) {
                 $user_arr = [
-                    'username' => $email,
+                    'username' => $email . '@fumaco.local',
                     'last_login' => Carbon::now()->toDateTimeString()
                 ];
     

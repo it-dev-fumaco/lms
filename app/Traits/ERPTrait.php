@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
+use Session;
 
 use App\Traits\LazadaTrait;
 trait ERPTrait
@@ -26,7 +27,8 @@ trait ERPTrait
         ];
         
         $url = env('ERP_API_URL') . "/api/resource/$doctype/$params";
-        
+        $url = rtrim($url, "/");
+      
         if (isset($body) && $body) {
             $response = Http::withHeaders($headers)->$method($url, $body);
         } else {
@@ -69,6 +71,8 @@ trait ERPTrait
     public function erpCreateSalesOrder($orderId) {
         $currentDate = Carbon::now();
         try {
+            $current_user = Session::get('logged_user')['username'];
+
             $orderDetails = $this->lazGetOrder($orderId);
             
             if ($orderDetails->code > 0) {
@@ -93,23 +97,25 @@ trait ERPTrait
                         'qty' => 1,
                         'rate' => $item->item_price,
                         'item_code' => $item_code,
-                        'delivery_date' => $currentDate
+                        'delivery_date' => $currentDate->format('Y-m-d'),
+                        'owner' => $current_user,
                     ];
                 }
             }
 
             $body = [
                 'docstatus' => 1,
+                'owner' => $current_user,
                 'customer' => $this->lazCustomer,
                 'order_type' => "Shopping Cart",
                 'sales_type' => "Sales DR",
                 'sales_person' => $this->branch,
                 'company' => "FUMACO Inc.",
-                'transaction_date' => $currentDate,
-                'delivery_date' => $currentDate,
+                'transaction_date' => $currentDate->format('Y-m-d'),
+                'delivery_date' => $currentDate->format('Y-m-d'),
                 'po_no' => $orderDetails->data->order_number,
                 'order_type_1' => "DR Only",
-                'po_date' => $orderDetails->data->created_at,
+                'po_date' => Carbon::parse($orderDetails->data->created_at)->format('Y-m-d'),
                 'tc_name' => "Cash",
                 'items' => array_values($items),
             ];
