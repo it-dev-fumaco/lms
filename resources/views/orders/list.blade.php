@@ -40,8 +40,8 @@
                                 <span class="sr-only">Toggle Dropdown</span>
                             </button>
                             <div class="dropdown-menu dropdown-menu-right">
-                                @if (!in_array($order['order_status'], ['packed', 'ready_to_ship']))
-                                <a class="dropdown-item" href="#" data-toggle="modal" data-target="#print-{{ $order['order_id'] }}">Print AWB</a>
+                                @if (in_array($order['order_status'], ['packed', 'ready_to_ship']))
+                                    <a class="dropdown-item" href="#" data-toggle="modal" data-target="#print-{{ $order['order_id'] }}">Print AWB</a>
                                 @endif
                                 {{-- <a class="dropdown-item" href="#">Confirm Order</a>
                                 <a class="dropdown-item" href="#">Ready to Ship</a> --}}
@@ -59,7 +59,7 @@
                     <div class="modal fade" id="print-{{ $order['order_id'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                         <div class="modal-dialog" role="document">
                             <div class="modal-content">
-                                <form action="/orders/lazada/utils/print" id="print-form" method="post">
+                                <form action="/orders/lazada/utils/print" class="print-form" method="post">
                                     @csrf
                                     <div class="modal-header bg-warning">
                                         <h5 class="modal-title font-weight-bold">Print All AWB</h5>
