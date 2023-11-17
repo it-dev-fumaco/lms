@@ -148,7 +148,7 @@ class OrderController extends Controller
                 $tempItems = [];
                 foreach ($items[0]->order_items as $item) {
                     $sku = $item->sku;
-                    $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set' ;
+                    $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
                 
                     if (isset($tempItems[$tracking_code][$sku])) {
                         $tempItems[$tracking_code][$sku]['qty']++;
@@ -173,7 +173,7 @@ class OrderController extends Controller
                         ];
                     }
                 }
-                
+
                 $itemsPerOrder[$order_id] = $tempItems;
             }
 
@@ -190,7 +190,7 @@ class OrderController extends Controller
                     'customer_name' => $order->customer_first_name . ' ' . $order->customer_last_name,
                     'items_count' => $order->items_count,
                     'order_status' => $order_status,
-                    'created_at' => Carbon::parse($order->created_at)->format('M. d, Y - h:i A'),
+                    'created_at' => Carbon::parse($order->created_at)->format('M. d, Y - h:i A')
                 ];
             }
 
@@ -277,11 +277,6 @@ class OrderController extends Controller
             
             $items = array_map(function ($sku, $values) use ($packing_slip_items){
                 $item_code = $this->getItemCode($sku);
-                $exists_in_erp = 1;
-                if(!$item_code){
-                    $item_code = $sku;
-                    $exists_in_erp = 0;
-                }
 
                 return [
                     'item_code' => $item_code,
@@ -299,7 +294,7 @@ class OrderController extends Controller
                     'paid_price' => $values['paid_price'],
                     'warehouse_code' => $values['warehouse_code'],
                     'erp_status' => isset($packing_slip_items[$sku]) ? $packing_slip_items[$sku][0]['status'] : '-',
-                    'exists_in_erp' => $exists_in_erp
+                    'exists_in_erp' => $item_code ? 1 : 0
                 ];
             }, array_keys($tempItems), $tempItems);
 

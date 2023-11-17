@@ -1,5 +1,5 @@
 
-<div class="card pt-2 pb-2  mt-1 mb-2">
+<div class="card pt-2 pb-2 d-none d-md-block mt-1 mb-2">
     <div class="d-flex flex-row text-uppercase font-weight-bold">
         <div class="col-4 text-center">Product Description</div>
         <div class="col-2 text-center">Qty & Rate</div>
@@ -15,7 +15,7 @@
     <div class="row border rounded mr-0 ml-0">
         <div class="col-12 border-bottom pt-2 pb-2 pl-0 pr-0">
             <div class="d-flex flex-row justify-content-between align-items-center">
-                <div class="col-3">
+                <div class="col-8 col-md-3">
                     <h6 class="m-0">
                         <span class="text-muted">Order Number: </span>
                         <a href="/orders/lazada/{{ $order['order_id'] }}" data-id="{{ $order['order_id'] }}" class="font-weight-bold m-0 p-0">
@@ -23,18 +23,18 @@
                         </a>
                     </h6>
                 </div>
-                <div class="col-3">
+                <div class="col-3 d-none d-md-inline">
                     <small class="m-0 text-muted"><span class="text-muted">Customer Name: </span><b>{{ $order['customer_name'] }}</b></small>
                 </div>
-                <div class="col-2">
+                <div class="col-2 d-none d-md-inline">
                     <small class="m-0 text-muted">No. of Item(s): <b>{{ $order['items_count'] }} {{ $order['items_count'] > 1 ? 'items' : 'item' }}</b></small>
                 </div>
-                <div class="col-3 text-center">
+                <div class="col-3 d-none d-md-inline text-center">
                     <small class="m-0 text-muted">Created At: {{ $order['created_at'] }}</small>
                 </div>
-                <div class="col-1">
+                <div class="col-4 col-md-1">
                     <div class="text-center">
-                        <div class="btn-group">
+                        <div class="btn-group pull-right">
                             <a href="/orders/lazada/{{ $order['order_id'] }}" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-info" data-id="{{ $order['order_id'] }}">View Order</a>
                             <button type="button" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-secondary dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <span class="sr-only">Toggle Dropdown</span>
@@ -77,106 +77,136 @@
         </div>
         <div class="col-12 p-0">
             @foreach ($order['order_items'] as $tracking_code => $items)
-            @foreach ($items as $item_code => $item)
-            @php
-            switch ($item['status']) {
-                case 'confirmed':
-                    $status = 'primary';
-                    break;
-                case 'ready_to_ship':
-                case 'packed':
-                    $status = 'warning';
-                    break;
-                case 'delivered':
-                case 'shipped_back_success':
-                    $status = 'success';
-                    break;
-                case 'shipped':
-                    $status = 'success';
-                    break;
-                case 'canceled':
-                    $status = 'danger';
-                    break;  
-                default:
-                    $status = 'secondary';
-                    break;
-            }
-            @endphp
-            <div class="d-flex flex-row mt-2 mb-3">
-                <div class="col-4">
-                    <div class="flex-row d-flex">
-                        <div class="col-2">
-                            <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
-                        </div>
-                        <div class="col-10">
-                            <span class="d-block font-weight-bold">{{ $item['sku'] }}</span>
-                            <small class="d-block">{{ $item['name'] }}</small>
-                            <small class="text-muted">{{ $item['variation'] }}</small>
-                        </div>
-                    </div> 
-                </div>
-                <div class="col-2 text-center">
-                    <span class="d-block text-muted">₱ {{ number_format($item['item_price'], 2) }}</span>
-                    <h5 class="d-block font-weight-bold">x {{ number_format($item['qty']) }}</h5>
-                </div>
-                <div class="col-1 text-center">
-                    <span class="d-block font-weight-bold">₱ {{ number_format($item['amount'], 2) }}</span>
-                </div>
-                <div class="col-2 text-center">
-                    @if ($loop->first)
-                    <span class="d-block text-capitalize mb-1">{{ $items[$item_code]['shipping_provider_type'] }}</span>
-                    <small class="text-muted d-block">{{ $items[$item_code]['shipment_provider'] }}</small>
-                    @if ($item['tracking_code'])
-                    <small class="d-block text-muted mt-1">TN: {{ $item['tracking_code'] }}</small>
-                    @endif
-                    @endif
-                </div>
-                <div class="col-2 text-center">
-                    @if ($loop->first)
-                    <span class="badge badge-{{ $status }} text-uppercase">{{ $item['status'] }}</span>
-                    <span class="d-block mt-2">{{ $item['sla_time_stamp'] }}</span>
-                    <small class="text-muted m-0">SLA Expiry Date</small>
-                    @endif
-                </div>
-                <div class="col-1 text-center">
-                    @if ($loop->first)
-                    <button class="btn btn-xs btn-warning font-responsive pt-2 pb-1 pr-3 pl-3" {{ !in_array($item['status'], ['packed', 'ready_to_ship']) ? 'disabled' : '' }} data-toggle="modal" data-target="#print-{{ $order['order_id'] . $item['tracking_code'] }}">
-                        <i class="fas fa-print d-block mb-1" style="font-size: 16pt;"></i> AWB
-                    </button>
-                    <div class="modal fade" id="print-{{ $order['order_id'] . $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                        <div class="modal-dialog" role="document">
-                            <div class="modal-content">
-                                <form action="/orders/lazada/utils/print" id="print-form" method="post">
-                                    @csrf
-                                    <div class="modal-header bg-warning">
-                                        <h5 class="modal-title font-weight-bold">Print AWB</h5>
-                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                            <span aria-hidden="true">&times;</span>
-                                        </button>
+                @foreach ($items as $item_code => $item)
+                    @php
+                        switch ($item['status']) {
+                            case 'confirmed':
+                                $status = 'primary';
+                                break;
+                            case 'ready_to_ship':
+                            case 'packed':
+                                $status = 'warning';
+                                break;
+                            case 'delivered':
+                            case 'shipped_back_success':
+                                $status = 'success';
+                                break;
+                            case 'shipped':
+                                $status = 'success';
+                                break;
+                            case 'canceled':
+                                $status = 'danger';
+                                break;  
+                            default:
+                                $status = 'secondary';
+                                break;
+                        }
+                    @endphp
+                    {{-- Mobile View Start --}}
+                    <div class="d-flex d-md-none flex-row mt-2 mb-3 font-responsive">
+                        <div class="col-12">
+                            <div class="row">
+                                @if ($loop->first)
+                                    <div class="col-12 mb-3">
+                                        <span class="text-muted">Created at: </span> <span>{{ $order['created_at'] }}</span> <span class="badge badge-{{ $status }} text-uppercase pull-right">{{ str_replace('_', ' ', $item['status']) }}</span><br>
+                                        <span class="text-muted">SLA Expiry Date: </span> <span>{{ $item['sla_time_stamp'] }}</span> <br>
+                                        <span class="text-muted">TN: </span> <span>{{ $item['tracking_code'] ? $item['tracking_code'] : '-' }}</span>
                                     </div>
-                                    <div class="modal-body">
-                                        <p class="text-center">Print AWB for Order <b>{{ $order['order_id'] }}</b> ?</p>
-                                        <input type="hidden" name="orderId" required value="{{ $order['order_id'] }}">
-                                        @if ($item['tracking_code'])
-                                        <input type="hidden" name="trackingNumber" value="{{ $item['tracking_code'] }}">
-                                        @endif
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                        <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Print</button>
-                                    </div>
-                                </form>
+                                @endif
+                                <div class="col-2 p-0">
+                                    <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
+                                </div>
+                                <div class="col-10">
+                                    <span class="font-weight-bold">{{ substr($item['name'], 0, 45) }}...</span>
+                                    <small class="text-muted">{{ $item['variation'] }}</small> <br>
+                                    <small class="text-muted">SKU: {{ $item['sku'] }}</small> <br>
+                                    <small class="font-weight-bold">Php</small> <span class="font-weight-bold" style="font-size: 11pt;">{{ number_format($item['item_price'], 2) }}</span> <span class="text-muted"> x {{ number_format($item['qty']) }}</span>
+                                    <span class="pull-right">
+                                        <small class="text-muted">Total Amount:</small> <span class="text-olive">Php <span class="font-weight-bold" style="font-size: 11pt;">{{ number_format($item['amount'], 2) }}</span></span>
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </div>
-                    @endif
-                </div>
-            </div>
+                    {{-- Mobile View End --}}
+
+                    {{-- Desktop View Start --}}
+                    <div class="d-none d-md-flex flex-row mt-2 mb-3">
+                        <div class="col-4">
+                            <div class="flex-row d-flex">
+                                <div class="col-2">
+                                    <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
+                                </div>
+                                <div class="col-10">
+                                    <span class="d-block font-weight-bold">{{ $item['sku'] }}</span>
+                                    <small class="d-block">{{ $item['name'] }}</small>
+                                    <small class="text-muted">{{ $item['variation'] }}</small>
+                                </div>
+                            </div> 
+                        </div>
+                        <div class="col-2 text-center">
+                            <span class="d-block text-muted">₱ {{ number_format($item['item_price'], 2) }}</span>
+                            <h5 class="d-block font-weight-bold">x {{ number_format($item['qty']) }}</h5>
+                        </div>
+                        <div class="col-1 text-center">
+                            <span class="d-block font-weight-bold">₱ {{ number_format($item['amount'], 2) }}</span>
+                        </div>
+                        <div class="col-2 text-center">
+                            @if ($loop->first)
+                            <span class="d-block text-capitalize mb-1">{{ $items[$item_code]['shipping_provider_type'] }}</span>
+                            <small class="text-muted d-block">{{ $items[$item_code]['shipment_provider'] }}</small>
+                            @if ($item['tracking_code'])
+                            <small class="d-block text-muted mt-1">TN: {{ $item['tracking_code'] }}</small>
+                            @endif
+                            @endif
+                        </div>
+                        <div class="col-2 text-center">
+                            @if ($loop->first)
+                            <span class="badge badge-{{ $status }} text-uppercase">{{ $item['status'] }}</span>
+                            <span class="d-block mt-2">{{ $item['sla_time_stamp'] }}</span>
+                            <small class="text-muted m-0">SLA Expiry Date</small>
+                            @endif
+                        </div>
+                        <div class="col-1 text-center">
+                            @if ($loop->first)
+                            <button class="btn btn-xs btn-warning font-responsive pt-2 pb-1 pr-3 pl-3" {{ !in_array($item['status'], ['packed', 'ready_to_ship']) ? 'disabled' : '' }} data-toggle="modal" data-target="#print-{{ $order['order_id'] . $item['tracking_code'] }}">
+                                <i class="fas fa-print d-block mb-1" style="font-size: 16pt;"></i> AWB
+                            </button>
+                            <div class="modal fade" id="print-{{ $order['order_id'] . $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                <div class="modal-dialog" role="document">
+                                    <div class="modal-content">
+                                        <form action="/orders/lazada/utils/print" id="print-form" method="post">
+                                            @csrf
+                                            <div class="modal-header bg-warning">
+                                                <h5 class="modal-title font-weight-bold">Print AWB</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p class="text-center">Print AWB for Order <b>{{ $order['order_id'] }}</b> ?</p>
+                                                <input type="hidden" name="orderId" required value="{{ $order['order_id'] }}">
+                                                @if ($item['tracking_code'])
+                                                <input type="hidden" name="trackingNumber" value="{{ $item['tracking_code'] }}">
+                                                @endif
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Print</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            @endif
+                        </div>
+                    </div>
+                    {{-- Desktop View End --}}
+                    @endforeach
+                @if (!$loop->last)
+                <hr class="mr-1 ml-1">
+                @endif
             @endforeach
-            @if (!$loop->last)
-            <hr class="mr-1 ml-1">
-            @endif
-        @endforeach
         </div>
     </div>
 </div>
@@ -195,7 +225,7 @@
                 $on_first_page = $order_data['current_page'] == 1 ? true : false;
                 $on_last_page = $order_data['current_page'] == $order_data['last_page'] ? true : false;
             @endphp
-            <nav aria-label="Page navigation" class="p-0">
+            <nav aria-label="Page navigation font-responsive" class="p-0">
                 <ul id="orders-pagination" class="pagination justify-content-end p-0 m-0" data-last-page="{{ $order_data['last_page'] }}" data-current-page="{{ $order_data['current_page'] }}">
                     <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="first" data-disabled="{{ $on_first_page ? 'disabled' : null }}">First</a></li>
                     <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="prev" data-disabled="{{ $on_first_page ? 'disabled' : null }}">Previous</a></li>
