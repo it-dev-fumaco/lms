@@ -26,9 +26,9 @@
 @section('content')
 <div class="container-fluid pl-3 pr-3">
     <div class="row">
-        <div class="col-12 col-md-9">
-            <div class="card">
-                <div class="row p-3 font-responsive">
+        <div class="col-12 col-md-8">
+            <div class="card font-responsive" style="min-height: 230px;">
+                <div class="row p-3">
                     @php
                         $shipping_address = $data->address_shipping;
                     @endphp
@@ -36,23 +36,139 @@
                         <h5 class="font-weight-bold border-bottom pb-1">Buyer Information</h5>
                         <small class="text-muted d-block mt-1">Customer Name</small>
                         <span class="d-block">{{ $data->customer_first_name }} {{ $data->customer_last_name }}</span>
-                        <small class="text-muted d-block mt-1">Payment Method</small>
-                        <span class="d-block">{{ $data->payment_method }}</span>
                         <small class="text-muted d-block mt-1">Customer Phone</small>
                         <span class="d-block">+{{ $shipping_address->phone }}</span>
                     </div>
-                    <div class="col-12 col-md-8 pt-4 pt-md-0">
+                    <div class="col-12 col-md-6 pt-4 pt-md-0">
                         <h5 class="font-weight-bold border-bottom pb-1">Shipping Information</b></h5>
                         <small class="text-muted d-block mt-1">Detailed Address</small>
-                        <span class="d-block">{{ $shipping_address->address1 }}, {{ $shipping_address->address2 }}, {{ $shipping_address->address3 }}, {{ $shipping_address->address4 }}, {{ $shipping_address->address5 }}, {{ $shipping_address->city }}, {{ $shipping_address->country }}</span>
+                        <span class="d-block">{{ $shipping_address->address1 }}, {{ $shipping_address->address2 }}, {{ $shipping_address->address3 }}, {{ $shipping_address->address4 }}, </span>
+                        <span class="d-block">{{ $shipping_address->address5 }}, {{ $shipping_address->city }}, {{ $shipping_address->country }}</span>
                         <small class="text-muted d-block mt-1">Receiver Name</small>
-                        <span class="d-block">{{ $shipping_address->first_name }} {{ $shipping_address->last_name }}</span>
-                        <small class="text-muted d-block mt-1">Receiver Phone</small>
-                        <span class="d-block">+{{ $shipping_address->phone }}</span>
+                        <span class="d-block">{{ $shipping_address->first_name }} {{ $shipping_address->last_name }} (+{{ $shipping_address->phone }})</span>
+                    </div>
+                    <div class="col-12 col-md-2 pt-4 pt-md-0 text-center">
+                        <h5 class="font-weight-bold pb-1 border-bottom">Grand Total</b></h5>
+                        <h3>₱ {{ number_format($data->price, 2) }}</h3>
+
+                        <span class="d-block text-muted mt-2">{{ $data->payment_method }}</span>
                     </div>
                 </div>
             </div>
+        </div>
 
+        <div class="col-12 col-md-4">
+            <div class="card font-responsive" style="min-height: 230px;">
+                <div class="row p-3">
+                    <div class="col-12">
+                        <h5 class="font-weight-bold border-bottom mb-2 pb-1">ERP Information</h4>
+                    </div>
+                    <div class="col-6">
+                        @if ($sales_order)
+                            @php
+                                switch ($sales_order['status']) {
+                                    case 'Completed':
+                                        $so_badge = 'success';
+                                        break;
+                                    case 'To Bill':
+                                    case 'To Deliver':
+                                    case 'To Deliver and Bill':
+                                        $so_badge = 'warning';
+                                        break;
+                                    case 'Draft':
+                                        $so_badge = 'danger';
+                                        break;
+                                    default:
+                                        $so_badge = 'secondary';
+                                        break;
+                                }
+    
+                                $owner = explode('@', $sales_order['owner']);
+                                $owner = str_replace('.', ' ', $owner[0]);
+
+                                $so_url = config('erp.base_url').'/app/sales-order/'.$sales_order['name'];
+                            @endphp
+                            <small class="text-muted d-block">Sales Order</small>
+                            <span class="font-weight-bold d-block mb-1">
+                                <span id="sales-order"><a href="{{ $so_url }}" target="_blank">{{ $sales_order['name'] }}&nbsp;<i class="fa fa-external-link" style="font-size: 9pt;"></i></a></span>
+                                <span class="badge badge-{{ $so_badge }}">{{ str_replace('_', ' ', $sales_order['status']) }}</span>
+                            </span>
+                            <small class="text-muted d-block">Created By</small>
+                            <span class="text-capitalize d-block mb-1">{{ $owner }}</span>
+                            <small class="text-muted d-block">Created At</small>
+                            <small>{{ Carbon\Carbon::parse($sales_order['creation'])->format('M. d, Y - h:i A') }}</small>
+                        @else
+                            @if ($status == 'packed' && $all_items_exists_in_erp)
+                            <center>
+                                <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
+                                    <small><i class="fa fa-plus" style="font-size: 8pt;"></i>&nbsp;&nbsp;Create Sales Order</small>
+                                </a>
+                            </center>
+
+                                <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content text-left">
+                                            <form action="/create/sales_order" method="post">
+                                                @csrf
+                                                <div class="modal-header bg-success">
+                                                    <h5 class="modal-title font-weight-bold">Create a Sales Order</h5>
+                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                    </button>
+                                                </div>
+                                                <div class="modal-body text-center">
+                                                    <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
+                                                    <input type="hidden" name="order_number" value="{{ $data->order_number }}">
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                    <button type="submit" class="btn btn-primary"><i class="fa fa-plus"></i> Create</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            @else
+                                <small class="text-muted text-center text-uppercase d-block">No Sales Order found</small>
+                            @endif
+                        @endif
+                    </div>
+                    <div class="col-6">
+                        @if ($delivery_note)
+                            @php
+                                switch ($delivery_note['status']) {
+                                    case 'Approved':
+                                        $dr_badge = 'success';
+                                        break;
+                                    case 'Draft':
+                                        $dr_badge = 'danger';
+                                        break;
+                                    default:
+                                        $dr_badge = 'secondary';
+                                        break;
+                                }
+    
+                                $owner = explode('@', $delivery_note['owner']);
+                                $owner = str_replace('.', ' ', $owner[0]);
+
+                                $dr_url = config('erp.base_url').'/app/delivery-note/'.$delivery_note['name'];
+                            @endphp
+                            <small class="text-muted d-block">Delivery Receipt</small>
+                            <span class="font-weight-bold d-block mb-1">
+                                <span id="delivery-note"><a href="{{ $dr_url }}" target="_blank">{{ $delivery_note['name'] }}&nbsp;<i class="fa fa-external-link" style="font-size: 9pt;"></i></a></span>
+                                <span class="badge badge-{{ $dr_badge }}">{{ $delivery_note['status'] }}</span>
+                            </span>
+                            <small class="text-muted d-block">Created By</small>
+                            <span class="text-capitalize d-block mb-1">{{ $owner }}</span>
+                            <small class="text-muted d-block">Created At</small>
+                            <small>{{ Carbon\Carbon::parse($delivery_note['creation'])->format('M. d, Y - h:i A') }}</small>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
             <div class="card">
                 <div class="row p-3">
                     <div class="col-12">
@@ -442,134 +558,6 @@
                                         @endforeach
                                     </tbody>
                                 </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12 col-md-3">
-            <div class="card font-responsive">
-                <div class="row p-3">
-                    <div class="col-12">
-                        <h5 class="font-weight-bold border-bottom mb-0">ERP Information</h4>
-                        @if ($sales_order)
-                            @php
-                                switch ($sales_order['status']) {
-                                    case 'Completed':
-                                        $so_badge = 'success';
-                                        break;
-                                    case 'To Bill':
-                                    case 'To Deliver':
-                                    case 'To Deliver and Bill':
-                                        $so_badge = 'warning';
-                                        break;
-                                    case 'Draft':
-                                        $so_badge = 'danger';
-                                        break;
-                                    default:
-                                        $so_badge = 'secondary';
-                                        break;
-                                }
-    
-                                $owner = explode('@', $sales_order['owner']);
-                                $owner = str_replace('.', ' ', $owner[0]);
-
-                                $so_url = config('erp.base_url').'/app/sales-order/'.$sales_order['name'];
-                            @endphp
-                            <small class="text-muted d-block">Sales Order</small>
-                            <span class="font-weight-bold d-block mb-1">
-                                <span id="sales-order"><a href="{{ $so_url }}" target="_blank">{{ $sales_order['name'] }}&nbsp;<i class="fa fa-external-link" style="font-size: 9pt;"></i></a></span>
-                                <span class="badge badge-{{ $so_badge }}">{{ str_replace('_', ' ', $sales_order['status']) }}</span>
-                            </span>
-                            <small class="text-muted d-block">Created By</small>
-                            <span class="text-capitalize d-block mb-1">{{ $owner }}</span>
-                            <small class="text-muted d-block">Created At</small>
-                            <span>{{ Carbon\Carbon::parse($sales_order['creation'])->format('M. d, Y - h:i A') }}</span>
-                        @else
-                            @if ($status == 'packed' && $all_items_exists_in_erp)
-                            <center>
-                                <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
-                                    <small><i class="fa fa-plus" style="font-size: 8pt;"></i>&nbsp;&nbsp;Create Sales Order</small>
-                                </a>
-                            </center>
-
-                                <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                    <div class="modal-dialog" role="document">
-                                        <div class="modal-content text-left">
-                                            <form action="/create/sales_order" method="post">
-                                                @csrf
-                                                <div class="modal-header bg-success">
-                                                    <h5 class="modal-title font-weight-bold">Create a Sales Order</h5>
-                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                    <span aria-hidden="true">&times;</span>
-                                                    </button>
-                                                </div>
-                                                <div class="modal-body text-center">
-                                                    <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
-                                                    <input type="hidden" name="order_number" value="{{ $data->order_number }}">
-                                                </div>
-                                                <div class="modal-footer">
-                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                    <button type="submit" class="btn btn-primary"><i class="fa fa-plus"></i> Create</button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                            @else
-                                <small class="text-muted text-center text-uppercase d-block">No Sales Order found</small>
-                            @endif
-                        @endif
-                        @if ($delivery_note)
-                        <hr>
-                            @php
-                                switch ($delivery_note['status']) {
-                                    case 'Approved':
-                                        $dr_badge = 'success';
-                                        break;
-                                    case 'Draft':
-                                        $dr_badge = 'danger';
-                                        break;
-                                    default:
-                                        $dr_badge = 'secondary';
-                                        break;
-                                }
-    
-                                $owner = explode('@', $delivery_note['owner']);
-                                $owner = str_replace('.', ' ', $owner[0]);
-
-                                $dr_url = config('erp.base_url').'/app/delivery-note/'.$delivery_note['name'];
-                            @endphp
-                            <small class="text-muted d-block">Delivery Receipt</small>
-                            <span class="font-weight-bold d-block mb-1">
-                                <span id="delivery-note"><a href="{{ $dr_url }}" target="_blank">{{ $delivery_note['name'] }}&nbsp;<i class="fa fa-external-link" style="font-size: 9pt;"></i></a></span>
-                                <span class="badge badge-{{ $dr_badge }}">{{ $delivery_note['status'] }}</span>
-                            </span>
-                            <small class="text-muted d-block">Created By</small>
-                            <span class="text-capitalize d-block mb-1">{{ $owner }}</span>
-                            <small class="text-muted d-block">Created At</small>
-                            <span>{{ Carbon\Carbon::parse($delivery_note['creation'])->format('M. d, Y - h:i A') }}</span>
-                        @endif
-                    </div>
-                </div>
-            </div>
-            <div class="card">
-                <div class="row p-3">
-                    <div class="col-12">
-                        <h5 class="font-weight-bold border-bottom pb-1">Payment Information</h5>
-                        <div class="row pt-3 font-responsive">
-                            <div class="col-6 text-muted">Payment Method </div>
-                            <div class="col-6 text-right mb-2">{{ $data->payment_method }}</div>
-                            <div class="col-6 text-muted">Subtotal </div>
-                            <div class="col-6 text-right mb-2">₱ {{ number_format($data->price, 2) }}</div>
-                            <div class="col-6 text-muted">Discount Total </div>
-                            <div class="col-6 text-right mb-2">- ₱ {{ number_format($data->voucher, 2) }}</div>
-                            <div class="col-6 text-muted">Shipping Fee </div>
-                            <div class="col-6 text-right mb-2">₱ {{ number_format($data->shipping_fee, 2) }}</div>
-                            <div class="col-6" style="font-size: 14pt;"><b>Grand Total </b></div>
-                            <div class="col-6 text-right mb-2" style="font-size: 14pt;"><b>₱ {{ number_format(($data->price - $data->voucher) + $data->shipping_fee, 2) }}</b>
                             </div>
                         </div>
                     </div>

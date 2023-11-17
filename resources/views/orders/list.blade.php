@@ -34,7 +34,7 @@
                 </div>
                 <div class="col-4 col-md-1">
                     <div class="text-center">
-                        <div class="btn-group pull-right">
+                        <div class="btn-group">
                             <a href="/orders/lazada/{{ $order['order_id'] }}" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-info" data-id="{{ $order['order_id'] }}">View Order</a>
                             <button type="button" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-secondary dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <span class="sr-only">Toggle Dropdown</span>
