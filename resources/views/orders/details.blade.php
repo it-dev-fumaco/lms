@@ -49,9 +49,10 @@
                     </div>
                     <div class="col-12 col-md-2 pt-4 pt-md-0 text-center">
                         <h5 class="font-weight-bold pb-1 border-bottom">Grand Total</b></h5>
-                        <h3>₱ {{ number_format($data->price, 2) }}</h3>
+                        <h3 class="font-weight-bolder">₱ {{ number_format($data->price, 2) }}</h3>
 
-                        <span class="d-block text-muted mt-2">{{ $data->payment_method }}</span>
+                        <small class="d-block mt-3 text-muted">Payment Method</small>
+                        <span class="d-block font-weight-bold">{{ $data->payment_method }}</span>
                     </div>
                 </div>
             </div>
@@ -359,12 +360,12 @@
                                                     </button>
                                                 </div>
                                                 <div class="modal-body">
-                                                    <p class="text-center">Print All AWB for Order <b>{{ $data->order_id }}</b> ?</p>
+                                                    <p class="text-center">Print all AWB for Order <b>{{ $data->order_id }}</b> ?</p>
                                                     <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Print</button>
+                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Print All</button>
                                                 </div>
                                             </form>
                                         </div>
@@ -380,12 +381,12 @@
                                     </div>
                                 @endif
                                 <table id="items" class="table table-bordered w-100">
-                                    <thead class="text-dark">
-                                        <th class="text-center align-middle" style="width: 40%">Item Description</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Qty</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Amount</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 15%">Delivery</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Status</th>
+                                    <thead class="text-dark text-uppercase text-dark">
+                                        <th class="text-center align-middle" style="width: 44%">Item Description</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 8%">Qty</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 8%">Amount</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 13%">Delivery</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 12%">Status</th>
                                         <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Picking Status</th>
                                         <th class="text-center align-middle d-none d-sm-table-cell" style="width: 5%">Action</th>
                                     </thead>
