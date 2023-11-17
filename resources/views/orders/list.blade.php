@@ -43,9 +43,16 @@
                                 @if (!in_array($order['order_status'], ['packed', 'ready_to_ship']))
                                 <a class="dropdown-item" href="#" data-toggle="modal" data-target="#print-{{ $order['order_id'] }}">Print AWB</a>
                                 @endif
-                                <a class="dropdown-item" href="#">Confirm Order</a>
-                                <a class="dropdown-item" href="#">Ready to Ship</a>
-                                <a class="dropdown-item" href="#">Track Order</a>
+                                {{-- <a class="dropdown-item" href="#">Confirm Order</a>
+                                <a class="dropdown-item" href="#">Ready to Ship</a> --}}
+                                @php
+                                    $allow_tracking = !in_array($order['order_status'], ['pending', 'confirmed', 'packed', 'canceled']) ? 1 : 0;
+                                @endphp
+                                @if ($allow_tracking)
+                                    <a class="dropdown-item track-order" href="#" data-id="{{ $order['order_id'] }}">Track Order</a>
+                                @else
+                                    <a class="dropdown-item disabled" href="#">Track Order</a>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -175,7 +182,7 @@
                             <div class="modal fade" id="print-{{ $order['order_id'] . $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                 <div class="modal-dialog" role="document">
                                     <div class="modal-content">
-                                        <form action="/orders/lazada/utils/print" id="print-form" method="post">
+                                        <form action="/orders/lazada/utils/print" class="print-form" method="post">
                                             @csrf
                                             <div class="modal-header bg-warning">
                                                 <h5 class="modal-title font-weight-bold">Print AWB</h5>

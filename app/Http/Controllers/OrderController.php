@@ -298,11 +298,15 @@ class OrderController extends Controller
                 ];
             }, array_keys($tempItems), $tempItems);
 
-            $logistics_logs = $this->lazGetOrderTrace($order_id);
-
-            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items', 'logistics_logs'));
+            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items'));
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }
+    }
+
+    public function trackOrder($order_id){
+        $logistics_logs = $this->lazGetOrderTrace($order_id);
+
+        return view('orders/laz_tracker', compact('logistics_logs'));
     }
 }

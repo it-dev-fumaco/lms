@@ -25,6 +25,55 @@
         html, body{
             scroll-behavior: smooth;
         }
+
+        :root {
+            --brand-primary: #50bced;
+            --brand-secondary: #007BFF;
+        }
+
+        .activity-feed {
+            padding: 15px;
+            list-style: none;
+        }
+
+        .activity-feed .feed-item {
+            position: relative;
+            padding-bottom: 20px;
+            padding-left: 30px;
+            border-left: 2px solid #e4e8eb;
+        }
+
+        .activity-feed .feed-item:last-child {
+            border-color: transparent;
+        }
+
+        .activity-feed .feed-item::after {
+            content: "";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: -6px;
+            width: 10px;
+            height: 10px;
+            border-radius: 6px;
+            background: #fff;
+            border: 1px solid var(--brand-secondary);
+        }
+
+        .activity-feed .feed-item .date {
+            display: block;
+            position: relative;
+            top: -5px;
+            color: #8c96a3;
+            text-transform: uppercase;
+            font-size: 13px;
+        }
+
+        .activity-feed .feed-item .text {
+            position: relative;
+            top: -3px;
+        }
+
         @media only screen and (max-width: 768px) {
             .font-responsive {
                 font-size: 10pt;
@@ -192,6 +241,22 @@
             @endif
 
             @yield('content')
+
+            <div class="modal fade" id="track-order-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                <div class="modal-dialog" role="document">
+                    <div class="modal-content text-left">
+                        <div class="modal-header bg-secondary">
+                            <h5 class="modal-title font-weight-bold">Track Order</h5>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body">
+                            <div id="tracker"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <!-- /.content -->
         </div>
 
@@ -253,6 +318,22 @@
                     }
                 })
             }
+
+            $(document).on('click', '.track-order', function(e){
+                e.preventDefault()
+                const id = $(this).data('id')
+                $.ajax({
+                    type: 'get',
+                    url: `/orders/track/${id}`,
+                    success: (response) => {
+                        $('#track-order-modal').modal('show')
+                        $('#tracker').html(response)
+                    },
+                    error: (error, xhr, e) => {
+                        showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                    }
+                })
+            })
         })
     </script>
     @yield('script')

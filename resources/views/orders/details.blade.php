@@ -109,7 +109,7 @@
                                 @endif
 
                                 @if (!in_array($status, ['pending', 'confirmed', 'packed', 'canceled']))
-                                    <button class="btn btn-sm btn-secondary font-responsive" data-toggle="modal" data-target="#track-order"><i class="fa fa-map-marker"></i> Track Order</button>
+                                    <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
                             
                                 <div class="modal fade" id="confirm-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -249,36 +249,6 @@
                                                     <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Print</button>
                                                 </div>
                                             </form>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="modal fade" id="track-order" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                    <div class="modal-dialog" role="document">
-                                        <div class="modal-content text-left">
-                                            <div class="modal-header bg-secondary">
-                                                <h5 class="modal-title font-weight-bold">Track Order</h5>
-                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                <span aria-hidden="true">&times;</span>
-                                                </button>
-                                            </div>
-                                            <div class="modal-body">
-                                                <ol class="activity-feed">
-                                                    @foreach ($logistics_logs as $log)
-                                                        @php
-                                                            $title = isset($log->title) ? $log->title : null;
-                                                            $package_location = isset($log->package_location_name) ? $log->package_location_name : null;
-                                                            $description = isset($log->description) ? $log->description : null;
-                                                            $detail_type = isset($log->detail_type) ? $log->detail_type : null;
-                                                        @endphp
-                                                        <li class="feed-item">
-                                                            <time class="date">{{ $log->event_time }}</time>
-                                                            <span class="font-weight-bold">{{ $title ? $title : $package_location }}</span> <br>
-                                                            <small style="text-transform: capitalize">{!! $description ? $description : $detail_type !!}</small>
-                                                        </li>
-                                                    @endforeach
-                                                </ol>
-                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -649,54 +619,6 @@
     <style>
         #items td, #items thead th{
             text-align: center;
-        }
-
-        :root {
-            --brand-primary: #50bced;   /* Blue */
-            --brand-secondary: #007BFF; /* Orange */
-        }
-
-        .activity-feed {
-            padding: 15px;
-            list-style: none;
-        }
-
-        .activity-feed .feed-item {
-            position: relative;
-            padding-bottom: 20px;
-            padding-left: 30px;
-            border-left: 2px solid #e4e8eb;
-        }
-
-        .activity-feed .feed-item:last-child {
-            border-color: transparent;
-        }
-
-        .activity-feed .feed-item::after {
-            content: "";
-            display: block;
-            position: absolute;
-            top: 0;
-            left: -6px;
-            width: 10px;
-            height: 10px;
-            border-radius: 6px;
-            background: #fff;
-            border: 1px solid var(--brand-secondary);
-        }
-
-        .activity-feed .feed-item .date {
-            display: block;
-            position: relative;
-            top: -5px;
-            color: #8c96a3;
-            text-transform: uppercase;
-            font-size: 13px;
-        }
-
-        .activity-feed .feed-item .text {
-            position: relative;
-            top: -3px;
         }
 
         .select2-selection__rendered {

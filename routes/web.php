@@ -30,6 +30,8 @@ Route::group(['middleware' => ['session_auth']], function(){
         Route::get('/lazada', 'OrderController@getLazadaOrders');
         Route::get('/lazada/{id}', 'OrderController@getLazadaOrder');
         Route::post('/lazada/utils/print', 'OrderController@printAWB');
+
+        Route::get('/track/{id}', 'OrderController@trackOrder');
     });
     
     Route::prefix('settings')->group(function () {
