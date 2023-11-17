@@ -26,7 +26,7 @@
     <div class="container-fluid">
         <div class="p-2">
             <div class="row mb-2">
-                <div class="col-3">
+                <div class="col-6 col-md-3">
                     <select id="laz-statuses" class="form-control">
                         <option value="">- Select a Status -</option>
                         <option value="">Select All</option>
@@ -37,7 +37,7 @@
                         <option value="canceled">Canceled</option>
                     </select>
                 </div>
-                <div class="col-3">
+                <div class="col-6 col-md-3">
                     <div class="input-group">
                         <input type="text" name="search_string" class="form-control" placeholder="Search Order Number...">
                         <div class="input-group-append">
@@ -124,6 +124,23 @@
             e.preventDefault()
 
             loadLazOrders()
+        })
+
+        $(document).on('submit', '.print-form', function (e){
+            e.preventDefault()
+            const form = $(this)
+            $.ajax({
+                type: 'POST',
+                url: form.attr('action'),
+                data: form.serialize(),
+                success: (response) => {
+                    window.open(response.url, "_blank")
+                    $('.modal').modal('hide')
+                },
+                error: (error, xhr, e) => {
+                    showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                }
+            })
         })
     })
 </script>
