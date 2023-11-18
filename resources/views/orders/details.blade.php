@@ -132,11 +132,11 @@
                         </div>
                     @else
                         @if ($status == 'packed' && $all_items_exists_in_erp)
-                            <center>
+                            <div class="col-12 text-center">
                                 <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
                                     <small><i class="fa fa-plus" style="font-size: 8pt;"></i>&nbsp;&nbsp;Create Sales Order</small>
                                 </a>
-                            </center>
+                            </div>
 
                             <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                 <div class="modal-dialog" role="document">
