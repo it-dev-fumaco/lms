@@ -314,4 +314,25 @@ class OrderController extends Controller
 
         return view('orders/laz_tracker', compact('logistics_logs'));
     }
+
+    public function countOrders($status = null) {
+        try {
+            $parameters = [
+                'sort_by' => 'created_at',
+                'sort_direction' => 'DESC',
+                'offset' => 1,
+                'limit' => 20,
+            ];
+    
+            if($status){
+                $parameters['status'] = $status;
+            }
+             
+            $order_data = $this->lazGetOrders($parameters);
+
+            return $order_data->data ? number_format($order_data->data->countTotal) : 0;
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
 }

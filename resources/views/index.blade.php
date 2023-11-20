@@ -23,31 +23,80 @@
 @endsection
 
 @section('content')
+@php
+    $order_statuses = [
+        'pending' => 'Pending',
+        'packed' => 'Packed',
+        'ready_to_ship' => 'Ready to Ship',
+        'shipped' => 'Shipped',
+        'delivered' => 'Delivered',
+        'canceled' => 'Canceled',
+    ];
+@endphp
     <div class="container-fluid">
         <div class="p-2">
-            <div class="row mb-2">
-                <div class="col-6 col-md-3">
-                    <select id="laz-statuses" class="form-control">
-                        <option value="">- Select a Status -</option>
-                        <option value="">Select All</option>
-                        <option value="pending">Pending</option>
-                        <option value="packed">Packed</option>
-                        <option value="ready_to_ship">Ready to Ship</option>
-                        <option value="shipped">Shipped</option>
-                        <option value="delivered">Delivered</option>
-                        <option value="canceled">Canceled</option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="input-group">
-                        <input type="text" name="search_string" class="form-control" placeholder="Search Order Number...">
-                        <div class="input-group-append">
-                            <button id="search-order" class="btn btn-secondary" type="button"><i class="fas fa-search"></i></button>
+            <div class="pt-0 pb-2 d-none d-md-block mt-1 mb-2">
+                <ul class="nav nav-pills" id="orders-tablist" role="tablist">
+                    <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="">
+                        <a class="nav-link border font-weight-bold" id="all-tab" data-toggle="pill" href="#custom-all" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">All</a>
+                    </li>
+                    @foreach ($order_statuses as $status => $statusName)
+                    <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="{{ $status }}">
+                        <a class="nav-link border font-weight-bold {{ $loop->first ? 'active' : '' }}" id="{{ $status }}-tab" data-toggle="pill" href="#custom-{{ $status }}" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">{{ $statusName }} <span class="badge badge-warning d-none" id="count-orders-{{ $status }}">0</span></a>
+                    </li>
+                    @endforeach
+                </ul>
+                <div class="tab-content">
+                    @foreach ($order_statuses as $status => $statusName)
+                    <div class="tab-pane fade {{ $loop->first ? ' show active' : '' }}" id="custom-{{ $status }}" role="tabpanel" aria-labelledby="{{ $status }}-tab">
+                        <div class="row mb-2" style="margin-top: -45px;">
+                            <div class="col-4 offset-8">
+                                <div class="input-group">
+                                    <input type="text" name="search_{{ $status }}" class="form-control" placeholder="Search Order Number...">
+                                    <div class="input-group-append">
+                                        <button class="btn btn-secondary search-order-button" data-status="{{ $status }}" type="button"><i class="fas fa-search"></i></button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
+                        <div class="card pt-2 pb-2 d-none d-md-block mt-1 mb-2 card-info card-outline">
+                            <div class="d-flex flex-row text-uppercase font-weight-bold">
+                                <div class="col-4 text-center">Product Description</div>
+                                <div class="col-2 text-center">Qty & Rate</div>
+                                <div class="col-1 text-center">Total Amount</div>
+                                <div class="col-2 text-center">Delivery</div>
+                                <div class="col-2 text-center">Status</div>
+                                <div class="col-1 text-center">Actions</div>
+                            </div>
+                        </div>
+                        <div id="orders-{{ $status }}"></div>
+                    </div>
+                    @endforeach
+                    <div class="tab-pane fade" id="custom-all" role="tabpanel" aria-labelledby="all-tab">
+                        <div class="row mb-2" style="margin-top: -45px;">
+                            <div class="col-4 offset-8">
+                                <div class="input-group">
+                                    <input type="text" name="search_all" class="form-control" placeholder="Search Order Number...">
+                                    <div class="input-group-append">
+                                        <button class="btn btn-secondary search-order-button" data-status="" type="button"><i class="fas fa-search"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card pt-2 pb-2 d-none d-md-block mt-1 mb-2 card-info card-outline">
+                            <div class="d-flex flex-row text-uppercase font-weight-bold">
+                                <div class="col-4 text-center">Product Description</div>
+                                <div class="col-2 text-center">Qty & Rate</div>
+                                <div class="col-1 text-center">Total Amount</div>
+                                <div class="col-2 text-center">Delivery</div>
+                                <div class="col-2 text-center">Status</div>
+                                <div class="col-1 text-center">Actions</div>
+                            </div>
+                        </div>
+                        <div id="orders"></div>
                     </div>
                 </div>
             </div>
-            <div id="orders"></div>
         </div>
     </div>
 @endsection
@@ -70,9 +119,8 @@
             })
         }
 
-        const loadLazOrders = (page = 1) => {
-            const status = $('#laz-statuses option:selected').val()
-            const order_number = $('input[name="search_string"]').val()
+        const loadLazOrders = (status = null, page = 1) => {
+            const order_number = $('input[name="search_' + status + '"]').val()
             $.ajax({
                 type: 'GET',
                 url: '/orders/lazada',
@@ -80,10 +128,13 @@
                     page, status, order_number
                 },
                 success: function(response){
-                    $('#orders').html(response)
+                    if (status) {
+                        $('#orders-' + status).html(response)
+                    } else {
+                        $('#orders').html(response)
+                    }
                 },
                 error: (error, xhr, e) => {
-                    console.log(error)
                     showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
                 }
             });
@@ -93,17 +144,19 @@
             showNotification("danger", "{{ session()->get('error') }}", "fa fa-info")
         @endif
 
-        loadLazOrders()
+        loadLazOrders('pending')
 
-        $(document).on('click', '#orders-pagination a', function (e){
+        $(document).on('click', '.orders-pagination li a', function (e){
             e.preventDefault()
             if($(this).data('disabled')){
                 return
             }
 
+            var status = $(this).closest('ul').data('status')
+
             const action = $(this).data('action')
-            const current_page = $('#orders-pagination').data('current-page')
-            const last_page = $('#orders-pagination').data('last-page')
+            const current_page = $(this).closest('ul').data('current-page')
+            const last_page = $(this).closest('ul').data('last-page')
 
             const actions = {
                 first: 1,
@@ -112,20 +165,46 @@
                 last: last_page
             }
 
-            loadLazOrders(actions[action])
+            loadLazOrders(status, actions[action])
         })
 
-        $(document).on('change', '#laz-statuses', function (e){
+        $(document).on('click', '#orders-tablist li', function (e){
+            e.preventDefault()
+            loadLazOrders($(this).data('status'))
+        })
+
+        $(document).on('click', '.search-order-button', function (e){
             e.preventDefault()
 
-            loadLazOrders()
+            loadLazOrders($(this).data('status'))
         })
 
-        $(document).on('click', '#search-order', function (e){
-            e.preventDefault()
+        const countOrders = (status = '') => {
+            $.ajax({
+                type: 'GET',
+                url: '/count_orders/' + status,
+                success: function(response){
+                   if (status) {
+                        $('#count-orders-' + status).text(response)
+                        if (parseInt(response) <= 0) {
+                            $('#count-orders-' + status).addClass('d-none')
+                        } else {
+                            $('#count-orders-' + status).removeClass('d-none')
+                        }
+                    }
+                },
+                error: (error, xhr, e) => {
+                    showNotification("danger", 'An error occured while counting lazada orders.', "fa fa-info")
+                }
+            });
+        }
 
-            loadLazOrders()
-        })
+        countOrders('pending')
+        countOrders('packed')
+        countOrders('ready_to_ship')
+        countOrders('shipped')
+        countOrders('delivered')
+        countOrders('canceled')
 
         $(document).on('submit', '.print-form', function (e){
             e.preventDefault()

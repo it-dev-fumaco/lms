@@ -1,15 +1,3 @@
-
-<div class="card pt-2 pb-2 d-none d-md-block mt-1 mb-2">
-    <div class="d-flex flex-row text-uppercase font-weight-bold">
-        <div class="col-4 text-center">Product Description</div>
-        <div class="col-2 text-center">Qty & Rate</div>
-        <div class="col-1 text-center">Total Amount</div>
-        <div class="col-2 text-center">Delivery</div>
-        <div class="col-2 text-center">Status</div>
-        <div class="col-1 text-center">Actions</div>
-    </div>
-</div>
-
 @forelse ($orderList as $order)
 <div class="card mt-1 mb-2">
     <div class="row border rounded mr-0 ml-0">
@@ -36,7 +24,7 @@
                     <div class="text-center">
                         <div class="btn-group">
                             <a href="/orders/lazada/{{ $order['order_id'] }}" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-info" data-id="{{ $order['order_id'] }}">View Order</a>
-                            <button type="button" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-secondary dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <button type="button" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-info dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <span class="sr-only">Toggle Dropdown</span>
                             </button>
                             <div class="dropdown-menu dropdown-menu-right">
@@ -222,7 +210,7 @@
 <div class="card p-2">
     <div class="row">
         <div class="col-6 m-0">
-            <p class="m-2">Showing Page <b>{{ $order_data['current_page'] }}</b> of <b>{{ $order_data['last_page'] }}</b></p>
+            <p class="m-2">Showing Page <b>{{ $order_data['current_page'] }}</b> of <b>{{ $order_data['last_page'] > 0 ? $order_data['last_page'] : 1}}</b></p>
         </div>
         <div class="col-6 m-0">
             @php
@@ -230,11 +218,11 @@
                 $on_last_page = $order_data['current_page'] == $order_data['last_page'] ? true : false;
             @endphp
             <nav aria-label="Page navigation font-responsive" class="p-0">
-                <ul id="orders-pagination" class="pagination justify-content-end p-0 m-0" data-last-page="{{ $order_data['last_page'] }}" data-current-page="{{ $order_data['current_page'] }}">
-                    <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="first" data-disabled="{{ $on_first_page ? 'disabled' : null }}">First</a></li>
-                    <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="prev" data-disabled="{{ $on_first_page ? 'disabled' : null }}">Previous</a></li>
-                    <li class="page-item {{ $on_last_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="next" data-disabled="{{ $on_last_page ? 'disabled' : null }}">Next</a></li>
-                    <li class="page-item {{ $on_last_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="last" data-disabled="{{ $on_last_page ? 'disabled' : null }}">Last</a></li>
+                <ul class="orders-pagination pagination justify-content-end p-0 m-0" data-last-page="{{ $order_data['last_page'] }}" data-current-page="{{ $order_data['current_page'] }}" data-status="{{ request()->get('status') }}">
+                    <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="first" data-disabled="{{ $on_first_page ? 'disabled' : null }}" >First</a></li>
+                    <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="prev" data-disabled="{{ $on_first_page ? 'disabled' : null }}" >Previous</a></li>
+                    <li class="page-item {{ $on_last_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="next" data-disabled="{{ $on_last_page ? 'disabled' : null }}" >Next</a></li>
+                    <li class="page-item {{ $on_last_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="last" data-disabled="{{ $on_last_page ? 'disabled' : null }}" >Last</a></li>
                 </ul>
             </nav>
         </div>

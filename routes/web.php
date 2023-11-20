@@ -42,4 +42,6 @@ Route::group(['middleware' => ['session_auth']], function(){
 
     Route::post('/confirm_order', 'OrderController@confirmOrder');
     Route::post('/ready_to_ship', 'OrderController@readyToShip');
+
+    Route::get('/count_orders/{status?}', 'OrderController@countOrders');
 });
