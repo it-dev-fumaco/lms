@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/login', 'LoginController@loginForm');
 Route::post('/login', 'LoginController@login');
 Route::get('/logout', 'LoginController@logout');
+Route::get('/get_lockout_remaining_time/{lockoutKey}', 'LoginController@checkLockout');
+Route::get('/clear_lockout/{lockoutKey}', 'LoginController@clearLockout');
 
 Route::group(['middleware' => ['session_auth']], function(){
     Route::get('/', 'MainController@index');

@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use Mail;
+use Illuminate\Support\Facades\Storage;
 
 trait GeneralTrait
 {
@@ -22,6 +23,19 @@ trait GeneralTrait
         }
 
         file_put_contents($envFile, $currentContent);
+    }
+
+    public function getJson($file){
+        try {
+            $log_data = [];
+            if(Storage::disk('public')->exists($file)){
+                $log_data = json_decode(file_get_contents(storage_path("/app/public/$file")), true);
+            }
+
+            return $log_data;
+        } catch (\Throwable $th) {
+            return [];
+        }
     }
 
     public function sendMail($recipient, $subject, $template, $data = []){
