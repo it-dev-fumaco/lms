@@ -128,6 +128,8 @@ trait ERPTrait
 
     public function erpCreateDeliveryNote($salesOrderId) {
         try {
+            $current_user = Session::get('logged_user')['username'];
+
             $soData = $this->erpOperation('GET', 'Sales Order', [], $salesOrderId);
 
             $drItems = [];
@@ -151,6 +153,8 @@ trait ERPTrait
                 'po_no' => $soData['data']['po_no'],
                 'po_date' => $soData['data']['po_date'],
                 'items' => $drItems,
+                'docstatus' => 0,
+                'owner' => $current_user,
             ];
 
             $drData = $this->erpOperation('POST', 'Delivery Note', $drBody);
@@ -169,11 +173,28 @@ trait ERPTrait
                 'from_case_no' => 1,
                 'to_case_no' => 1,
                 'items' => $psItems,
+                'docstatus' => 0,
+                'owner' => $current_user,
             ];
 
             return $this->erpOperation('POST', 'Packing Slip', $psBody);
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while creating Delivery Receipt. Please contact your system administrator.', 500);
+        }
+    }
+
+    public function erpSubmitDeliveryNote($drNoteId) {
+        try {
+            $current_user = Session::get('logged_user')['username'];
+
+            $drBody = [
+                'docstatus' => 1,
+                'modified_by' => $current_user,
+            ];
+
+            return $this->erpOperation('PUT', 'Delivery Note', $drBody, $drNoteId);
+        } catch (\Throwable $th) {
+            throw new \Exception('An error occured while submitting Delivery Receipt. Please contact your system administrator.', 500);
         }
     }
 }

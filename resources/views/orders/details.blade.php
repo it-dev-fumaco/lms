@@ -220,7 +220,7 @@
                                 </button>
                                 @endif
                                 
-                                @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && !$delivery_note)
+                                @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && $isPickingSlipSubmitted)
                                 <button class="btn btn-sm btn-info font-responsive" data-toggle="modal" data-target="#arrange-modal"><i class="fas fa-dolly-flatbed"></i> Ready to Ship</button>
                                 @endif
 
@@ -269,7 +269,7 @@
                                                 </div>
                                                 <div class="modal-body">
                                                     <p class="text-center">Set Order <b>{{ $data->order_id }}</b>  as "<b>Ready to Ship</b>"?</p>
-                                                    <input type="hidden" name="salesOrderId" required value="{{ $sales_order ? $sales_order['name'] : '' }}">
+                                                    <input type="hidden" name="drNoteId" required value="{{ $delivery_note ? $delivery_note['name'] : '' }}">
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>

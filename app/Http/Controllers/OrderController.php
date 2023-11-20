@@ -24,7 +24,11 @@ class OrderController extends Controller
                 }
                 
                 info('erpCreateSalesOrder ' . $orderId);
-                $this->erpCreateSalesOrder($orderId);
+                $erpResponse = $this->erpCreateSalesOrder($orderId);
+
+                $salesOrderNo = $erpResponse['data']['name'];
+
+                $this->erpCreateDeliveryNote($salesOrderNo);
             } else {
                 throw new \Exception($lazResponse->message);
             }
@@ -39,7 +43,7 @@ class OrderController extends Controller
 
     public function readyToShip(Request $request) {
         try {
-            $salesOrderId = $request->salesOrderId;
+            $drNoteId = $request->drNoteId;
             $orderId = $request->orderId;
 
             $lazResponse = $this->lazReadyToShip($orderId);
@@ -47,8 +51,8 @@ class OrderController extends Controller
                 if ($lazResponse->result->success == false) {
                     throw new \Exception($lazResponse->result->error_msg);
                 }
-                info('erpCreateDeliveryNote ' . $salesOrderId);
-                $this->erpCreateDeliveryNote($salesOrderId);
+                info('erpSubmitDeliveryNote ' . $drNoteId);
+                $this->erpSubmitDeliveryNote($drNoteId);
             } else {
                 throw new \Exception($lazResponse->message);
             }
@@ -243,11 +247,13 @@ class OrderController extends Controller
             $item_data = $this->lazGetOrderItems($order_id);
             $item_data = $item_data ? $item_data->data : [];
 
+            $isPickingSlipSubmitted = false;
             $packing_slip_items = [];
             if($packing_slip_number){
                 $packing_slip = $this->erpOperation('get', 'Packing Slip', [], $packing_slip_number);
                 $packing_slip = isset($packing_slip['data']) ? $packing_slip['data'] : [];
                 $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
+                $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
             }
             
             $tempItems = $exists_in_erp = [];
@@ -297,7 +303,7 @@ class OrderController extends Controller
                 }
             }
 
-            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items', 'tempItems', 'exists_in_erp'));
+            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }

@@ -13,9 +13,6 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-use Lazada\LazopClient;
-use Lazada\LazopRequest;
-
 Route::get('/login', 'LoginController@loginForm');
 Route::post('/login', 'LoginController@login');
 Route::get('/logout', 'LoginController@logout');
