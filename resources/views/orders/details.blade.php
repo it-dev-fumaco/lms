@@ -22,7 +22,14 @@
     </div><!-- /.container-fluid -->
 </div>
 @endsection
-
+@php
+    $user = null;
+    if(Session::has('logged_user')){
+        $user_data = Session::get("logged_user");
+        $user = str_replace('@fumaco.local', null, $user_data['username']);
+        $user = str_replace('.', ' ', $user);
+    }
+@endphp
 @section('content')
 <div class="container-fluid pl-3 pr-3">
     <div class="row">
@@ -214,6 +221,120 @@
                                 <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
                             </div>
                             <div class="col-12 col-md-6 text-md-right">
+                                @if ($sales_order)
+                                    <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#print-so-modal">
+                                        <i class="fas fa-print"></i> Print Sales Order
+                                    </button>
+
+                                    <div class="modal fade" id="print-so-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                        <div class="modal-dialog modal-xl" role="document">
+                                            <div class="modal-content text-left">
+                                                <div class="modal-header bg-primary">
+                                                    <h5 class="modal-title" id="exampleModalLabel">Print Sales Order</h5>
+                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                        <span aria-hidden="true">&times;</span>
+                                                    </button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <div id="sales-order-print-container" class="bg-white">
+                                                        <div class="row">
+                                                            <div class="col-8">
+                                                                <h2 class="text-uppercase font-weight-bold">sales order</h2>
+                                                            </div>
+                                                            <div class="col-4">
+                                                                <span>Printed by: {{ $user }}</span> <br>
+                                                                <span>Date: {{ Carbon\Carbon::now()->format('M d, Y - h:i A') }}</span>
+                                                            </div>
+                                                        </div>
+                                                        <hr class="border border-bottom border-dark">
+                                                        <div class="row">
+                                                            <div class="col-8">
+                                                                <div class="row">
+                                                                    <div class="col-3">Sales Order No.:</div>
+                                                                    <div class="col-9 font-weight-bold">{{ $sales_order['name'] }}</div>
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-3">Customer:</div>
+                                                                    <div class="col-9 font-weight-bold">{{ $sales_order['customer'] }}</div>
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-3">Project:</div>
+                                                                    <div class="col-9 font-weight-bold"></div>
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-3">Sales Type:</div>
+                                                                    <div class="col-9 font-weight-bold">{{ $sales_order['sales_type'] }}</div>
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-3">Shipping Address:</div>
+                                                                    <div class="col-9 font-weight-bold">
+                                                                        {!! $sales_order['shipping_address'] !!}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-4">
+                                                                <div class="row">
+                                                                    <div class="col-5">Date:</div>
+                                                                    <div class="col-7 font-weight-bold">{{ Carbon\Carbon::parse($sales_order['creation'])->format('d-F-Y') }}</div>
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-5">Delivery Date:</div>
+                                                                    <div class="col-7 font-weight-bold">{{ Carbon\Carbon::parse($sales_order['delivery_date'])->format('d-F-Y') }}</div>
+                                                                </div>
+                                                                <div class="row">
+                                                                    <div class="col-5">Status:</div>
+                                                                    <div class="col-7 font-weight-bold">{{ $sales_order['status'] }}</div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-12 p-0 mt-3">
+                                                                <table class="table table-bordered" style="font-size: 10pt;">
+                                                                    <colgroup>
+                                                                        <col style="width: 5%">{{-- NO --}}
+                                                                        <col style="width: 60%">{{-- PRODUCT DESCRIPTION --}}
+                                                                        <col style="width: 10%">{{-- QTY --}}
+                                                                        <col style="width: 10%">{{-- UNIT --}}
+                                                                        <col style="width: 15%">{{-- DELIVERY DATE --}}
+                                                                    </colgroup>
+                                                                    <tr>
+                                                                        <th class="text-center">NO</th>
+                                                                        <th class="text-center">PRODUCT DESCRIPTION</th>
+                                                                        <th class="text-center">QTY</th>
+                                                                        <th class="text-center">UNIT</th>
+                                                                        <th class="text-center">DELIVERY DATE</th>
+                                                                    </tr>
+                                                                    @foreach ($sales_order['items'] as $key => $item)
+                                                                        <tr>
+                                                                            <td class="text-center">{{ $key + 1 }}</td>
+                                                                            <td>
+                                                                                <b>{{ $item['item_code'] }}</b> <br>
+                                                                                <span class="text-justify">
+                                                                                    {!! $item['description'] !!}
+                                                                                </span>
+                                                                            </td>
+                                                                            <td class="text-center">{{ number_format($item['qty']) }}</td>
+                                                                            <td class="text-center">{{ $item['uom'] }}</td>
+                                                                            <td class="text-center">{{ Carbon\Carbon::parse($item['delivery_date'])->format('d-F-Y') }}</td>
+                                                                        </tr>
+                                                                    @endforeach
+                                                                </table>
+                                                            </div>
+                                                            <div class="col-12">
+                                                                <div class="container">
+                                                                    <p>{!! $sales_order['notes'] !!}</p>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                    <button type="button" class="btn btn-primary" id="print-sales-order"><i class="fas fa-check"></i> Print</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endif
+
                                 @if ($status == 'pending')
                                 <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#confirm-modal" {{ !$all_items_exists_in_erp ? 'disabled' : null }}>
                                     <i class="fas fa-check-circle"></i> Confirm Order
@@ -279,7 +400,7 @@
                                         </form>
                                     </div>
                                 </div>
-
+ 
                                 <div class="modal fade text-left" id="register-barcodes-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <div class="modal-dialog modal-xl" role="document">
                                         <div class="modal-content">
@@ -574,6 +695,7 @@
 @endsection
 
 @section('script')
+    <script src="{{ asset('/plugins/printThis.js') }}"></script>
     <script>
         $(document).ready(function (){
             const showNotification = (color, message, icon) => {
@@ -590,6 +712,12 @@
                     }
                 })
             }
+
+            $(document).on('click', '#print-sales-order', function (e){
+                e.preventDefault()
+                $("#sales-order-print-container").printThis({removeInline: false})
+            })
+
             $(document).on('submit', '#print-form', function (e){
                 e.preventDefault()
                 const form = $(this)
@@ -677,5 +805,14 @@
             display: none;
         }
 
+        @media print{
+            #sales-order-print-container{
+                font-size: 14pt !important;
+            }
+
+            #sales-order-print-container table{
+                font-size: 11pt !important
+            }
+        }
     </style>
 @endsection
