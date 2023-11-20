@@ -34,15 +34,20 @@ class LoginController extends Controller
             $email = str_replace('@fumaco.local', null, $request->email);
             $authUser = $adldap->user()->authenticate($email, $request->password);
 
-            $allowedGroups = ['IT', 'Administrators'];
-            $allowed_access = in_array(true, array_map(function ($group) use ($adldap, $email) {
-                return $adldap->user()->inGroup($email, $group, false);
-            }, $allowedGroups)) ? 1 : 0;
+            $ldap_groups = env('LDAP_GROUPS', '');
+            $allowed_groups = $ldap_groups ? explode(',', $ldap_groups) : [];
+            $group = array_map(function ($group) use ($adldap, $email) {
+                return $adldap->user()->inGroup($email, $group, false) ? $group : null;
+            }, $allowed_groups);
+            $group = reset($group);
+
+            $allowed_access = $group ? 1 : 0;
 
             if ($authUser && $allowed_access) {
                 $user_arr = [
                     'username' => $email . '@fumaco.local',
-                    'last_login' => Carbon::now()->toDateTimeString()
+                    'last_login' => Carbon::now()->toDateTimeString(),
+                    'user_group' => $group
                 ];
     
                 Session::put('logged_user', $user_arr);

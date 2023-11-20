@@ -91,7 +91,17 @@
 
 <body class="sidebar-mini layout-fixed accent-olive" style="height: auto;">
     <div class="wrapper">
-
+        @php
+            $user = $group = null;
+            $ldap_groups = env('LDAP_GROUPS', '');
+            $allowed_groups = $ldap_groups ? explode(',', $ldap_groups) : [];
+            if(Session::has('logged_user')){
+                $user_data = Session::get("logged_user");
+                $user = str_replace('@fumaco.local', null, $user_data['username']);
+                $user = str_replace('.', ' ', $user);
+                $group = $user_data['user_group'];
+            }
+        @endphp
         <!-- Preloader -->
         <div class="preloader flex-column justify-content-center align-items-center">
             <img class="animation__shake" src="{{asset('/images/fumaco_logo.png')}}" width="10%">
@@ -152,11 +162,6 @@
 
             <!-- Sidebar -->
             <div class="sidebar">
-                @php
-                    $user = Session::get("logged_user");
-                    $user = str_replace('@fumaco.local', null, $user['username']);
-                    $user = str_replace('.', ' ', $user);
-                @endphp
                 <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu"
                     data-accordion="false">
                     <div class="user-panel mt-3 pb-3 mb-3 d-flex">
@@ -164,7 +169,7 @@
                             <img src="/dist/img/avatar5.png" class="img-circle elevation-2" alt="User Image">
                         </div>
                         <div class="info">
-                            <a href="#" class="d-block" style="text-transform: capitalize">{{ $user }}</a>
+                            <a href="#" class="d-block" style="text-transform: capitalize">{{ $user.' - '.$group }}</a>
                         </div>
                     </div>
                     <li class="nav-item {{ in_array($activePage, ['dashboard']) ? 'menu-open' : '' }}">
@@ -184,42 +189,44 @@
                             </li>
                         </ul>
                     </li>
-                    <li class="nav-header">SETTINGS</li>
-                    <li class="nav-item {{ in_array($activePage, ['lazada_api', 'erp_api', 'shopee_api', 'tiktok_api']) ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ in_array($activePage, ['lazada_api', 'erp_api', 'shopee_api', 'tiktok_api']) ? 'active' : '' }}">
-                            <i class="nav-icon fas fa-tachometer-alt"></i>
-                            <p>
-                                API Configuration
-                                <i class="right fas fa-angle-left"></i>
-                            </p>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="/settings/api/erp" class="nav-link {{ $activePage == 'erp_api' ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>ERP</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="/settings/api/lazada" class="nav-link {{ $activePage == 'lazada_api' ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Lazada</p>
-                                </a>
-                            </li>
-                            {{-- <li class="nav-item">
-                                <a href="/settings/api/shopee" class="nav-link {{ $activePage == 'shopee_api' ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Shopee</p>
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a href="/settings/api/tiktok" class="nav-link {{ $activePage == 'tiktok_api' ? 'active' : '' }}"">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Tiktok</p>
-                                </a>
-                            </li> --}}
-                        </ul>
-                    </li>
+                    @if (in_array($group, $allowed_groups))
+                        <li class="nav-header">SETTINGS</li>
+                        <li class="nav-item {{ in_array($activePage, ['lazada_api', 'erp_api', 'shopee_api', 'tiktok_api']) ? 'menu-open' : '' }}">
+                            <a href="#" class="nav-link {{ in_array($activePage, ['lazada_api', 'erp_api', 'shopee_api', 'tiktok_api']) ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-tachometer-alt"></i>
+                                <p>
+                                    API Configuration
+                                    <i class="right fas fa-angle-left"></i>
+                                </p>
+                            </a>
+                            <ul class="nav nav-treeview">
+                                <li class="nav-item">
+                                    <a href="/settings/api/erp" class="nav-link {{ $activePage == 'erp_api' ? 'active' : '' }}">
+                                        <i class="far fa-circle nav-icon"></i>
+                                        <p>ERP</p>
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="/settings/api/lazada" class="nav-link {{ $activePage == 'lazada_api' ? 'active' : '' }}">
+                                        <i class="far fa-circle nav-icon"></i>
+                                        <p>Lazada</p>
+                                    </a>
+                                </li>
+                                {{-- <li class="nav-item">
+                                    <a href="/settings/api/shopee" class="nav-link {{ $activePage == 'shopee_api' ? 'active' : '' }}">
+                                        <i class="far fa-circle nav-icon"></i>
+                                        <p>Shopee</p>
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a href="/settings/api/tiktok" class="nav-link {{ $activePage == 'tiktok_api' ? 'active' : '' }}"">
+                                        <i class="far fa-circle nav-icon"></i>
+                                        <p>Tiktok</p>
+                                    </a>
+                                </li> --}}
+                            </ul>
+                        </li>
+                    @endif
                 </ul>
                 <!-- /.sidebar-menu -->
             </div>
