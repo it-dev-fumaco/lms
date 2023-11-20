@@ -51,11 +51,14 @@
                     <div class="tab-pane fade {{ $loop->first ? ' show active' : '' }}" id="custom-{{ $status }}" role="tabpanel" aria-labelledby="{{ $status }}-tab">
                         <div class="row mb-2" style="margin-top: -45px;">
                             <div class="col-4 offset-8">
-                                <div class="input-group">
-                                    <input type="text" name="search_{{ $status }}" class="form-control" placeholder="Search Order Number...">
-                                    <div class="input-group-append">
-                                        <button class="btn btn-secondary search-order-button" data-status="{{ $status }}" type="button"><i class="fas fa-search"></i></button>
+                                <div class="d-flex flex-row">
+                                    <div class="input-group">
+                                        <input type="text" name="search_{{ $status }}" class="form-control" placeholder="Search Order Number...">
+                                        <div class="input-group-append">
+                                            <button class="btn btn-info search-order-button" data-status="{{ $status }}" type="button"><i class="fas fa-search"></i></button>
+                                        </div>
                                     </div>
+                                    <button class="btn btn-secondary refresh-order-button ml-2" data-status="{{ $status }}" type="button"><i class="fas fa-sync-alt"></i></button>
                                 </div>
                             </div>
                         </div>
@@ -75,11 +78,14 @@
                     <div class="tab-pane fade" id="custom-all" role="tabpanel" aria-labelledby="all-tab">
                         <div class="row mb-2" style="margin-top: -45px;">
                             <div class="col-4 offset-8">
-                                <div class="input-group">
-                                    <input type="text" name="search_all" class="form-control" placeholder="Search Order Number...">
-                                    <div class="input-group-append">
-                                        <button class="btn btn-secondary search-order-button" data-status="" type="button"><i class="fas fa-search"></i></button>
+                                <div class="d-flex flex-row">
+                                    <div class="input-group">
+                                        <input type="text" name="search_all" class="form-control" placeholder="Search Order Number...">
+                                        <div class="input-group-append">
+                                            <button class="btn btn-info search-order-button" data-status="" type="button"><i class="fas fa-search"></i></button>
+                                        </div>
                                     </div>
+                                    <button class="btn btn-secondary refresh-order-button ml-2" data-status="" type="button"><i class="fas fa-sync-alt"></i></button>
                                 </div>
                             </div>
                         </div>
@@ -198,6 +204,14 @@
                 }
             });
         }
+
+        $(document).on('click', '.refresh-order-button', function(e) {
+            e.preventDefault()
+
+            const status = $(this).data('status')
+            countOrders(status)
+            loadLazOrders(status)
+        })
 
         countOrders('pending')
         countOrders('packed')
