@@ -14,78 +14,8 @@
     <link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <link rel="stylesheet" href="{{asset('/dist/css/adminlte.min.css')}}">
-    <link rel="stylesheet" href="{{asset('/plugins/daterangepicker/daterangepicker.css')}}">
 
-    <!-- Datatables -->
-    <link rel="stylesheet" href="{{asset('/plugins/datatables-bs4/css/dataTables.bootstrap4.min.css')}}">
-    <link rel="stylesheet" href="{{asset('/plugins/datatables-responsive/css/responsive.bootstrap4.min.css')}}">
-    <link rel="stylesheet" href="{{asset('/plugins/datatables-buttons/css/buttons.bootstrap4.min.css')}}">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-    <style>
-        html, body{
-            scroll-behavior: smooth;
-        }
-
-        :root {
-            --brand-primary: #50bced;
-            --brand-secondary: #007BFF;
-        }
-
-        .activity-feed {
-            padding: 15px;
-            list-style: none;
-        }
-
-        .activity-feed .feed-item {
-            position: relative;
-            padding-bottom: 20px;
-            padding-left: 30px;
-            border-left: 2px solid #e4e8eb;
-        }
-
-        .activity-feed .feed-item:last-child {
-            border-color: transparent;
-        }
-
-        .activity-feed .feed-item::after {
-            content: "";
-            display: block;
-            position: absolute;
-            top: 0;
-            left: -6px;
-            width: 10px;
-            height: 10px;
-            border-radius: 6px;
-            background: #fff;
-            border: 1px solid var(--brand-secondary);
-        }
-
-        .activity-feed .feed-item .date {
-            display: block;
-            position: relative;
-            top: -5px;
-            color: #8c96a3;
-            text-transform: uppercase;
-            font-size: 13px;
-        }
-
-        .activity-feed .feed-item .text {
-            position: relative;
-            top: -3px;
-        }
-
-        @media only screen and (max-width: 768px) {
-            .font-responsive {
-                font-size: 10pt;
-            }
-        }
-
-        @media only screen and (max-width: 575.98px) {
-            .font-responsive {
-                font-size: 10pt;
-            }
-        }
-    </style>
     @yield('style')
 </head>
 
@@ -298,22 +228,10 @@
     </script>
     <!-- Bootstrap 4 -->
 
-    <!-- Datatables -->
-    <script src="{{asset('/plugins/datatables/jquery.dataTables.js')}}"></script>
-    <script src="{{asset('/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js')}}"></script>
-    <script src="{{asset('/plugins/datatables-responsive/js/dataTables.responsive.min.js')}}"></script>
-    <script src="{{asset('/plugins/datatables-responsive/js/responsive.bootstrap4.min.js')}}"></script>
-    <script src="{{asset('/plugins/datatables-buttons/js/dataTables.buttons.min.js')}}"></script>
-    <script src="{{asset('/plugins/datatables-buttons/js/buttons.bootstrap4.min.js')}}"></script>
-    <script src="{{asset('/plugins/datatables-buttons/js/buttons.html5.min.js')}}"></script>
-    <script src="{{asset('/plugins/datatables-buttons/js/buttons.print.min.js')}}"></script>
-    <script src="{{asset('/plugins/datatables-buttons/js/buttons.colVis.min.js')}}"></script>
 
     <script src="{{asset('/plugins/bootstrap/js/bootstrap.bundle.min.js')}}"></script>
-    <script src="{{asset('/plugins/daterangepicker/daterangepicker.js')}}"></script>
     <script src="{{asset('/plugins/bootstrap-notify.js')}}"></script>
     <script src="{{asset('/dist/js/adminlte.js')}}"></script>
-    <script src="{{asset('/plugins/moment.min.js')}}"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script>
         $(document).ready(function (){
