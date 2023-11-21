@@ -155,7 +155,7 @@
                         <div class="col-2 text-center">
                             @if ($loop->first)
                             <span class="badge badge-{{ $status }} text-uppercase">{{ $item['status'] }}</span>
-                            <span class="d-block mt-2">{{ $item['sla_time_stamp'] }}</span>
+                            <span class="d-block mt-2 font-weight-bold">{{ $item['sla_time_stamp'] }}</span>
                             <small class="text-muted m-0">SLA Expiry Date</small>
                             @endif
                         </div>

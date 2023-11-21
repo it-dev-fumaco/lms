@@ -72,7 +72,11 @@
                                 <div class="col-1 text-center">Actions</div>
                             </div>
                         </div>
-                        <div id="orders-{{ $status }}"></div>
+                        <div class="m-3 p-3" id="custom-preloader{{ $status }}">
+                            <div class="loader16"></div>
+                            <p class="d-block text-center text-muted text-uppercase" style="letter-spacing: 1px;">Loading...</p>
+                        </div>
+                        <div style="display: none;" id="orders-{{ $status }}"></div>
                     </div>
                     @endforeach
                     <div class="tab-pane fade" id="custom-all" role="tabpanel" aria-labelledby="all-tab">
@@ -99,6 +103,11 @@
                                 <div class="col-1 text-center">Actions</div>
                             </div>
                         </div>
+                        <div class="m-3 p-3" id="custom-preloader">
+                            <div class="loader16"></div>
+                            <p class="d-block text-center text-muted text-uppercase" style="letter-spacing: 1px;">Loading...</p>
+                        </div>
+                        <div style="display: none;" id="orders"></div>
                         <div id="orders"></div>
                     </div>
                 </div>
@@ -126,6 +135,9 @@
         }
 
         const loadLazOrders = (status = null, page = 1) => {
+            const $preloader = $("#custom-preloader" + status)
+
+            $preloader.fadeIn();
             const order_number = $('input[name="search_' + status + '"]').val()
             $.ajax({
                 type: 'GET',
@@ -134,10 +146,13 @@
                     page, status, order_number
                 },
                 success: function(response){
+                    $preloader.fadeOut();
                     if (status) {
                         $('#orders-' + status).html(response)
+                        $('#orders-' + status).fadeIn("slow")
                     } else {
                         $('#orders').html(response)
+                        $('#orders').fadeIn("slow")
                     }
                 },
                 error: (error, xhr, e) => {
