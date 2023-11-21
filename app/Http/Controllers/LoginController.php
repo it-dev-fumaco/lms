@@ -15,8 +15,12 @@ class LoginController extends Controller
     use GeneralTrait;
     public function loginForm(Request $request){
         $user = Session::get('logged_user');
-        if($user){
+        if($user && $user['verified']){
             return redirect('/');
+        }
+
+        if(Cache::has('OTP')){
+            return redirect('/login/verify');
         }
 
         return view('login');
@@ -81,24 +85,22 @@ class LoginController extends Controller
             if ($authUser && $allowed_access) {
                 $this->clearLockout($lockoutKey);
 
+                $sms = $this->sendOTP(0);
+
+                if(!$sms){
+                    return redirect()->back()->withErrors('An error occured while sending OTP. Please try again.')->withInput($request->except('password'));
+                }
+
                 $user_arr = [
                     'username' => $email . '@fumaco.local',
                     'last_login' => Carbon::now()->toDateTimeString(),
-                    'user_group' => $group
+                    'user_group' => $group,
+                    'verified' => 0
                 ];
-    
+        
                 Session::put('logged_user', $user_arr);
 
-                $log_data = $this->getJson('logs.json');
-                $log_data = isset($log_data['login']) ? $log_data['login'] : [];
-        
-                $log_data = collect($log_data)->merge([$user_arr]);
-        
-                $log['login'] = $log_data;
-        
-                Storage::disk('public')->put('logs.json', json_encode($log));
-
-                return redirect('/');
+                return redirect('/login/verify');
             }else{
                 Session::forget('logged_user');
 
@@ -140,6 +142,63 @@ class LoginController extends Controller
         }
     }
 
+    public function sendOTP($number){
+        try {
+            $otp = rand(11111, 99999);
+
+            $msg = "TWO-FACTOR AUTHENTICATION: Your OTP is $otp to login in LMS Admin, valid only within 10 mins. For any help, please contact us at it@fumaco.local";
+
+            $data = [
+                'from' => 'FUMACO',
+                'to' => $number,
+                'text' => $msg
+            ];
+
+            $this->moviderOP('sms', $data);
+
+            Cache::put("OTP", $otp, now()->addMinutes(10));
+
+            return 1;
+        } catch (\Throwable $th) {
+            // throw $th;
+            return 0;
+        }
+    }
+
+    public function verifyForm(){
+        if(!Cache::has('OTP')){
+            return redirect('/login');
+        }
+
+        return view('verify_login');
+    }
+
+    public function verify(Request $request){
+        if(!Cache::has('OTP')){
+            return redirect('/login')->withErrors('OTP has expired. Please try again');
+        }
+
+        $otp = Cache::get('OTP');
+        if($otp != $request->otp){
+            return redirect()->back()->withErrors('Incorrect OTP. Please try again');
+        }
+
+        Cache::forget('OTP');
+        Session::put('logged_user.verified', 1);
+        $user_arr = Session::get('logged_user');
+
+        $log_data = $this->getJson('logs.json');
+        $log_data = isset($log_data['login']) ? $log_data['login'] : [];
+
+        $log_data = collect($log_data)->merge([$user_arr]);
+
+        $log['login'] = $log_data;
+
+        Storage::disk('public')->put('logs.json', json_encode($log));
+
+        return redirect('/');
+    }
+
     public function failedLogin($data){
         $log_data = $this->getJson('logs.json');
         $failed_logins = isset($log_data['failed_login']) ? $log_data['failed_login'] : [];
@@ -170,6 +229,7 @@ class LoginController extends Controller
     }
 
     public function logout(){
+        Cache::forget('OTP');
         Session::forget('logged_user');
         Session::flush();
 

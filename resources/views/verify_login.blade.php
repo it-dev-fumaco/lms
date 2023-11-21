@@ -1,0 +1,87 @@
+@extends('login_layout')
+
+@section('content')
+    <form action="/login/verify" method="post">
+        @csrf
+        <div class="input-group mb-3">
+            <label class="text-center">An OTP has been sent to your mobile number</label>
+            <input type="text" name="otp" class="form-control" placeholder="OTP" required>
+            <div class="input-group-append">
+                <div class="input-group-text">
+                    <span class="fas fa-mobile"></span>
+                </div>
+            </div>
+        </div>
+        @if ($errors->any())
+            <div class="input-group mb-2">
+                @foreach ($errors->all() as $error)
+                    <small class="text-danger">* {{ $error }}</small> <br>
+                @endforeach
+            </div>
+        @endif
+        <div class="row">
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary btn-block">Verify</button>
+            </div>
+            <!-- /.col -->
+        </div>
+        <small>* Didn't receive an SMS? <a href="#" data-toggle="modal" data-target="#resend-sms-modal">&nbsp;<i class="fa fa-refresh" style="font-size: 8pt;"></i> Resend OTP</a></small>
+    </form>
+
+    <div class="modal fade" id="resend-sms-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="exampleModalLabel">Resend OTP</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body text-center">
+                    <span>Resend OTP?</span>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="resend-sms">Resend</button>
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection
+
+@section('script')
+    <script>
+        $(document).ready(function (){
+            const showNotification = (color, message, icon) => {
+                $.notify({
+                    icon: icon,
+                    message: message
+                },{
+                    type: color,
+                    timer: 500,
+                    z_index: 1060,
+                    placement: {
+                        from: 'top',
+                        align: 'center'
+                    }
+                })
+            }
+            
+            $(document).on('click', '#resend-sms', function (e){
+                e.preventDefault()
+                const mobile = 0
+                $.ajax({
+                    type: 'get',
+                    url: `/login/send_otp/${mobile}`, // REMOVE THE NUMBER BEFORE COMMIT !!!
+                    success: (response) => {
+                        $('.modal').modal('hide')
+                        showNotification("success", 'OTP sent!.', "fa fa-info")
+                    },
+                    error: (error, xhr, e) => {
+                        showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                    }
+                })
+            })
+        })
+    </script>
+@endsection

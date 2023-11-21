@@ -66,7 +66,7 @@
                         </div>
                         <div class="form-group">
                             <label for="inputProjectLeader">Secret Key</label>
-                            <input type="text" name="CLIENT_ID" class="form-control" value="{{ config($platform.'.secret_key') }}">
+                            <input type="password" name="CLIENT_ID" class="form-control" value="{{ config($platform.'.secret_key') }}">
                         </div>
                     </div>
                     <div class="card-footer">
@@ -93,6 +93,25 @@
                         </div>
                         <div class="card-footer">
                             <button type="submit" class="btn btn-primary">Generate Access Token</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        @endif
+
+        @if ($platform === 'movider')
+            <div class="col-6">
+                <form action="/settings/generate_access_token/lazada" id="generate-token-form" method="post">
+                    @csrf
+                    <div class="card card-info">
+                        <div class="card-header">
+                            <h3 class="card-title">Movider Balance</h3>
+                        </div>
+                        <div class="card-body">
+                            <span>Current Movider Balance: $ <span id="movider-balance"></span></span> <br>
+                            <small>
+                                <a href="#" id="get-movider-balance"><i class="fa fa-refresh"></i> Refresh</a>
+                            </small>
                         </div>
                     </div>
                 </form>
@@ -137,6 +156,28 @@
                 }
             });
         })
+
+        @if ($platform === 'movider')
+            const getMoviderBalance = () => {
+                $.ajax({
+                    type: 'get',
+                    url: '/settings/api/movider/balance',
+                    success: (response) => {
+                        $('#movider-balance').text(response.amount)
+                        $('#movider-balance-last-check').text(response.date)
+                    },
+                    error: (error, xhr, e) => {
+                        showNotification("danger", error.responseJSON.message, "fa fa-info")
+                    }
+                });
+            }
+
+            getMoviderBalance()
+            $(document).on('click', '#get-movider-balance', function (e) {
+                e.preventDefault()
+                getMoviderBalance()
+            })
+        @endif
     })
 </script>
     

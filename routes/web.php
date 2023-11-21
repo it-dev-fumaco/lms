@@ -13,8 +13,16 @@ use Illuminate\Support\Facades\Route;
 |
 */
 Route::group(['middleware' => ['throttle:global']], function(){
-    Route::get('/login', 'LoginController@loginForm');
-    Route::post('/login', 'LoginController@login');
+    Route::prefix('login')->group(function () {
+        Route::get('/', 'LoginController@loginForm');
+        Route::post('/', 'LoginController@login');
+
+        Route::get('/verify', 'LoginController@verifyForm');
+        Route::post('/verify', 'LoginController@verify');
+
+        Route::get('/send_otp/{number}', 'LoginController@sendOTP');
+    });
+
     Route::get('/logout', 'LoginController@logout');
     Route::get('/get_lockout_remaining_time/{lockoutKey}', 'LoginController@checkLockout');
     Route::get('/clear_lockout/{lockoutKey}', 'LoginController@clearLockout');
@@ -36,6 +44,8 @@ Route::group(['middleware' => ['throttle:global']], function(){
         Route::prefix('settings')->group(function () {
             Route::get('/api/{platform}', 'SettingsController@viewForm');
             Route::post('/api/{platform}', 'SettingsController@saveForm');
+
+            Route::get('/api/movider/balance', 'SettingsController@getMoviderBalance');
 
             Route::post('/generate_access_token/{platform}', 'SettingsController@generateAccessToken');
         });

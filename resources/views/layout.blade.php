@@ -166,9 +166,25 @@
                         </ul>
                     </li>
                     @if (in_array($group, $allowed_groups))
+                        @php
+                            $apis = [
+                                [
+                                    'name' => 'erp_api',
+                                    'title' => 'ERP'
+                                ], 
+                                [
+                                    'name' => 'lazada_api',
+                                    'title' => 'Lazada'
+                                ], 
+                                [
+                                    'name' => 'movider_api',
+                                    'title' => 'Movider'
+                                ]
+                            ];
+                        @endphp
                         <li class="nav-header">SETTINGS</li>
-                        <li class="nav-item {{ in_array($activePage, ['lazada_api', 'erp_api', 'shopee_api', 'tiktok_api']) ? 'menu-open' : '' }}">
-                            <a href="#" class="nav-link {{ in_array($activePage, ['lazada_api', 'erp_api', 'shopee_api', 'tiktok_api']) ? 'active' : '' }}">
+                        <li class="nav-item {{ in_array($activePage, collect($apis)->pluck('name')->toArray()) ? 'menu-open' : '' }}">
+                            <a href="#" class="nav-link {{ in_array($activePage, collect($apis)->pluck('name')->toArray()) ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-tachometer-alt"></i>
                                 <p>
                                     API Configuration
@@ -176,7 +192,15 @@
                                 </p>
                             </a>
                             <ul class="nav nav-treeview">
-                                <li class="nav-item">
+                                @foreach ($apis as $api)
+                                    <li class="nav-item">
+                                        <a href="/settings/api/{{ strtolower($api['title']) }}" class="nav-link {{ $activePage == $api['name'] ? 'active' : '' }}">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>{{ $api['title'] == 'Movider' ? 'Movider (SMS)' : $api['title'] }}</p>
+                                        </a>
+                                    </li>
+                                @endforeach
+                                {{-- <li class="nav-item">
                                     <a href="/settings/api/erp" class="nav-link {{ $activePage == 'erp_api' ? 'active' : '' }}">
                                         <i class="far fa-circle nav-icon"></i>
                                         <p>ERP</p>
@@ -188,7 +212,13 @@
                                         <p>Lazada</p>
                                     </a>
                                 </li>
-                                {{-- <li class="nav-item">
+                                <li class="nav-item">
+                                    <a href="/settings/api/movider" class="nav-link {{ $activePage == 'movider_api' ? 'active' : '' }}">
+                                        <i class="far fa-circle nav-icon"></i>
+                                        <p>Movider</p>
+                                    </a>
+                                </li>
+                                <li class="nav-item">
                                     <a href="/settings/api/shopee" class="nav-link {{ $activePage == 'shopee_api' ? 'active' : '' }}">
                                         <i class="far fa-circle nav-icon"></i>
                                         <p>Shopee</p>
