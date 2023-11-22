@@ -94,6 +94,27 @@ class OrderController extends Controller
         }
     }
 
+    public function printManifest($orderId){
+        try {
+            $lazResponse = $this->lazaPrintAll($orderId, 'carrierManifest');
+            
+            $message = 'Print Receiving Copy';
+            if ($lazResponse->code == 0) {
+                info($message);
+            } else {
+                throw new \Exception($lazResponse->message);
+            }
+
+            info(json_encode($lazResponse));
+
+            $html = base64_decode($lazResponse->data->document->file);
+
+            return response()->json(compact('message', 'html'), 200);
+        } catch (\Throwable $th) {
+            return response()->json([ 'message' => 'An error occured while printing the receiving copy.' ], 500);
+        }
+    }
+
     public function getLazadaOrders(Request $request){
         try {
             $page = $request->page ? $request->page : 1;

@@ -139,9 +139,9 @@ trait LazadaTrait
         try {
             $orderItems = $this->lazGetOrderItems($orderId);
             if ($trackingNumber) {
-                $order_item_list = collect($orderItems->data)->where('tracking_code', $trackingNumber)->pluck('package_id');
+                $order_item_list = isset($orderItems->data) ? collect($orderItems->data)->where('tracking_code', $trackingNumber)->pluck('package_id') : [];
             } else {
-                $order_item_list = collect($orderItems->data)->pluck('package_id');
+                $order_item_list = isset($orderItems->data) ? collect($orderItems->data)->pluck('package_id') : [];
             }
 
             $packages = [];
@@ -164,11 +164,12 @@ trait LazadaTrait
             // Process API 
             return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
         } catch (\Throwable $th) {
+            throw $th;
             throw new \Exception('An error occured while printing Lazada AWB.', 500);
         }
     }
 
-    public function lazaPrintAll($orderId) {
+    public function lazaPrintAll($orderId, $document = 'shippingLabel') {
         try {
             $orderItems = $this->lazGetOrderItems($orderId);
             $order_item_ids = collect($orderItems->data)->pluck('order_item_id');
@@ -177,7 +178,7 @@ trait LazadaTrait
             $lazRequest = new LazopRequest('/order/document/get', 'GET');
         
             $lazRequest->addApiParam('order_item_ids', json_encode($order_item_ids));
-            $lazRequest->addApiParam('doc_type', 'shippingLabel');
+            $lazRequest->addApiParam('doc_type', $document);
         
             // Process API 
             return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
@@ -261,4 +262,21 @@ trait LazadaTrait
             throw new \Exception('An error occured while retrieving multiple orders items.', 500);
         }
     }
+
+    // public function lazPrintManifest($orderId){
+    //     try {
+    //         $lazOp = $this->createLazopClient();
+    //         $lazRequest = new LazopRequest('/order/document/get', 'GET');
+
+    //         $item_data = $this->lazGetOrderItems($orderId);
+    //         $order_item_ids = $item_data ? collect($item_data->data)->pluck('order_item_id') : [];
+
+    //         $lazRequest->addApiParam('doc_type', 'carrierManifest');
+    //         $lazRequest->addApiParam('order_item_ids', json_encode($order_item_ids));
+
+    //         return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+    //     } catch (\Throwable $th) {
+    //         throw new \Exception('An error occured while retrieving manifest.', 500);
+    //     }
+    // }
 }

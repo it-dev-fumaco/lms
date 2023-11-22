@@ -335,6 +335,8 @@
                                     </div>
                                 @endif
 
+                                <button class="btn btn-sm btn-info font-responsive preview-receiving-copy" data-id="{{ $data->order_number }}"><i class="fas fa-print"></i> Print Receiving Copy</button>
+
                                 @if ($status == 'pending')
                                 <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#confirm-modal" {{ !$all_items_exists_in_erp ? 'disabled' : null }}>
                                     <i class="fas fa-check-circle"></i> Confirm Order
@@ -352,6 +354,26 @@
                                 @if (!in_array($status, ['pending', 'confirmed', 'packed', 'canceled']))
                                     <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
+
+                                <div class="modal fade" id="print-receiving-copy-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content">
+                                            <div class="modal-header bg-info">
+                                                <h5 class="modal-title" id="exampleModalLabel">Print Receiving Copy</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div id="receiving-copy"></div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                <button type="button" class="btn btn-primary print-receiving-copy"><i class="fas fa-print"></i> Print</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             
                                 <div class="modal fade" id="confirm-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <form action="/confirm_order" method="POST">
@@ -733,6 +755,29 @@
                         showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
                     }
                 })
+            })
+
+            $(document).on('click', '.preview-receiving-copy', function (e){
+                e.preventDefault()
+                btn = $(this)
+                orderId = btn.data('id')
+                $.ajax({
+                    type: 'POST',
+                    url: `/orders/lazada/utils/print-manifest/${orderId}`,
+                    data: { _token: '{{ csrf_token() }}'},
+                    success: (response) => {
+                        $('#receiving-copy').html(response.html)
+                        $('#print-receiving-copy-modal').modal('show')
+                    },
+                    error: (error, xhr, e) => {
+                        showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                    }
+                })
+            })
+
+            $(document).on('click', '.print-receiving-copy', function (e){
+                e.preventDefault()
+                $("#receiving-copy").printThis({removeInline: false})
             })
 
             $('.items-selection').select2({
