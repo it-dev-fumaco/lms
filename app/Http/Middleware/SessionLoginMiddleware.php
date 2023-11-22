@@ -18,7 +18,8 @@ class SessionLoginMiddleware
     public function handle(Request $request, Closure $next)
     {
         $user = Session::get('logged_user');
-        if($user && $user['verified']){
+        $verified = isset($user['verified']) ? $user['verified'] : 0;
+        if($user && $verified){
             return $next($request);
         }else{
             return redirect('/login');

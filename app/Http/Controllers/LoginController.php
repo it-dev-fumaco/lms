@@ -15,7 +15,8 @@ class LoginController extends Controller
     use GeneralTrait;
     public function loginForm(Request $request){
         $user = Session::get('logged_user');
-        if($user && $user['verified']){
+        $verified = isset($user['verified']) ? $user['verified'] : 0;
+        if($user && $verified){
             return redirect('/');
         }
 
