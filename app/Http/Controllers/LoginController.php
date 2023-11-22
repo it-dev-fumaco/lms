@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\LdapClasses\adLDAP;
 use App\Traits\GeneralTrait;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -10,6 +9,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Session;
 use Validator;
+use LdapRecord\Models\ActiveDirectory\User;
+use LdapRecord\Container;
 class LoginController extends Controller
 {
     use GeneralTrait;
@@ -70,45 +71,58 @@ class LoginController extends Controller
                 return redirect()->back()->withErrors($validator)->withInput($request->except('password'));
             }
 
-            $adldap = new adLDAP();
-            $email = str_replace('@fumaco.local', null, $request->email);
-            $authUser = $adldap->user()->authenticate($email, $request->password);
+            $username = str_replace('@fumaco.local', null, $request->email);
+            $full_username = $username . '@fumaco.local';
 
             $ldap_groups = env('LDAP_GROUPS', '');
-            $allowed_groups = $ldap_groups ? explode(',', $ldap_groups) : [];
-            $group = array_map(function ($group) use ($adldap, $email) {
-                return $adldap->user()->inGroup($email, $group, false) ? $group : null;
-            }, $allowed_groups);
-            $group = reset($group);
-
-            $allowed_access = $group ? 1 : 0;
-
-            if ($authUser && $allowed_access) {
+            $allowedGroups = $ldap_groups ? explode(',', $ldap_groups) : [];
+            $connection = Container::getDefaultConnection();
+            if ($connection->auth()->attempt($full_username, $request->password, true)) {
                 $this->clearLockout($lockoutKey);
 
-                $sms = $this->sendOTP(0);
-
-                if(!$sms){
-                    return redirect()->back()->withErrors('An error occured while sending OTP. Please try again.')->withInput($request->except('password'));
+                $user = User::findBy('samaccountname', $username);
+                $groups = $user->groups()->get();
+    
+                $userGroups = [];
+                foreach ($groups as $group) {
+                    array_push($userGroups, $group->getName());
                 }
 
-                $user_arr = [
-                    'username' => $email . '@fumaco.local',
-                    'last_login' => Carbon::now()->toDateTimeString(),
-                    'user_group' => $group,
-                    'verified' => 0
-                ];
-        
-                Session::put('logged_user', $user_arr);
+                $allowedUserGroups = array_intersect($allowedGroups, $userGroups);    
+                $isAllowed = count($allowedUserGroups) > 0 ? true : false;
+    
+                if ($isAllowed) {
+                    $mobile = $user->getFirstAttribute('mobile');
+    
+                    if (!$mobile) {
+                        return redirect()->back()->withErrors('Unable to send OTP, please set user mobile.')
+                            ->withInput($request->except('password'));
+                    }
+    
+                    $sms = $this->sendOTP($mobile);
+                    if(!$sms){
+                        return redirect()->back()->withErrors('An error occured while sending OTP. Please try again.')
+                            ->withInput($request->except('password'));
+                    }
 
-                return redirect('/login/verify');
-            }else{
+                    $user_arr = [
+                        'username' => $full_username,
+                        'last_login' => Carbon::now()->toDateTimeString(),
+                        'user_group' => collect($allowedUserGroups)->first(),
+                        'verified' => 0
+                    ];
+            
+                    Session::put('logged_user', $user_arr);
+    
+                    return redirect('/login/verify');
+                } else {
+                    return redirect()->back()->withErrors('User not allowed.')
+                        ->withInput($request->except('password'));
+                }
+            } else {
                 Session::forget('logged_user');
 
-                $error = 'Incorrect username and/or password.';
-                if(!$allowed_access){
-                    $error = 'Unauthorized!';
-                }
+                $error = 'Invalid username and/or password.';
 
                 if(!Cache::has($lockoutKey.'_attempts')){
                     Cache::add($lockoutKey.'_attempts', 0, Carbon::now()->addMinutes(45));

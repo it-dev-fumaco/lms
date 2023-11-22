@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use Session;
 use App\Traits\ERPTrait;
 use Illuminate\Http\Request;
 
