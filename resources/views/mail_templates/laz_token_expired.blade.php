@@ -25,7 +25,7 @@
     }
 
     .d-block{
-        display: inline;
+        display: block;
     }
 
     .line-height-15px{

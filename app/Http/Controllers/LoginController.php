@@ -131,14 +131,6 @@ class LoginController extends Controller
                 $attempts = Cache::increment($lockoutKey.'_attempts', 1);
                 $locked_out = 0;
 
-                if ($attempts >= 3) {
-                    Cache::put($lockoutKey, true, Carbon::now()->addMinutes(45));
-                    Cache::put($lockoutKey.'_timestamp', Carbon::now()->toDateTimeString(), Carbon::now()->addMinutes(45));
-                    $locked_out = 1;
-    
-                    $error = 'Too many failed attempts. Please try again later.';
-                }
-
                 $log = [
                     'username' => $request->email,
                     'ip' => $request->ip(),
@@ -146,6 +138,15 @@ class LoginController extends Controller
                     'attempts' => $attempts,
                     'locked_out' => $locked_out
                 ];
+
+                if ($attempts >= 3) {
+                    Cache::put($lockoutKey, true, Carbon::now()->addMinutes(45));
+                    Cache::put($lockoutKey.'_timestamp', Carbon::now()->toDateTimeString(), Carbon::now()->addMinutes(45));
+                    $locked_out = 1;
+    
+                    $error = 'Too many failed attempts. Please try again later.';
+                    $this->sendMail('it@fumaco.com', 'LMS - A User has been locked out', 'mail_templates/lockout', $log);
+                }
 
                 $this->failedLogin($log);
 

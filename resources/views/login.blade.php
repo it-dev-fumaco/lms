@@ -34,7 +34,7 @@
         </div>
         <div id="timer-container" class="d-none">
             <small>
-                <span class="text-danger">* Your account is locked-out due to several login attempts failed, please wait 30 minutes (<span id="countdown"></span>) to login again, or contact System Administrator</span> <br>
+                <span class="text-danger">* Your account is locked-out due to several login attempts failed, please wait 45 minutes (<span id="countdown"></span>) to login again, or contact System Administrator</span> <br>
             </small>
         </div>
     </form>
