@@ -18,7 +18,8 @@ class CustomCspPolicy extends Basic
             'https://code.ionicframework.com',
             'https://cdn.jsdelivr.net',
             'https://fonts.gstatic.com',
-            'https://ph-live.slatic.net'
+            'https://ph-live.slatic.net',
+            'https://laravel.com'
         ];
 
         foreach ($allowed_resources as $resource) {
