@@ -109,6 +109,7 @@ class LoginController extends Controller
                         'username' => $full_username,
                         'last_login' => Carbon::now()->toDateTimeString(),
                         'user_group' => collect($allowedUserGroups)->first(),
+                        'mobile' => $mobile,
                         'verified' => 0
                     ];
             
