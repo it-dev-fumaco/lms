@@ -131,8 +131,8 @@
                                 </div>
                                 <div class="col-10">
                                     <span class="d-block font-weight-bold">{{ $item['sku'] }}</span>
-                                    <small class="d-block">{{ $item['name'] }}</small>
-                                    <small class="text-muted">{{ $item['variation'] }}</small>
+                                    <small class="d-block">{{ $item['variation'] }}</small>
+                                    <small class="text-muted font-size-8pt">{{ substr($item['name'], 0, 40) }}...</small>
                                 </div>
                             </div> 
                         </div>
