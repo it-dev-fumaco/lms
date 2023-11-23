@@ -72,12 +72,12 @@ trait GeneralTrait
                 $params = collect($params)->merge($data)->toArray();
             }
 
-            Http::withHeaders([
+            $sms = Http::withHeaders([
                 'Accept' => 'application/json',
                 'Content-Type' => 'application/x-www-form-urlencoded',
             ])->asForm()->withoutVerifying()->post("$base_url/$endpoint", $params);
 
-            return 1;
+            return json_decode($sms, true);
         } catch (\Throwable $th) {
             throw $th;
         }

@@ -70,22 +70,7 @@ class SettingsController extends Controller
 
     public function getMoviderBalance(){
         try {
-            $base_url = config('movider.base_url');
-
-            if(!$base_url){
-                throw new \ErrorException('Movider API not configured!');
-            }
-            $api_key = config('movider.app_key');
-            $secret_key = config('movider.secret_key');
-            $sms = Http::asForm()->withHeaders([
-                'Accept' => 'application/json',
-                'Content-Type' => 'application/x-www-form-urlencoded',
-            ])->post("$base_url/balance", [
-                'api_key' => $api_key,
-                'api_secret' => $secret_key
-            ]);
-
-            $sms = json_decode($sms, true);
+            $sms = $this->moviderOP('balance');
             $sms['date'] = Carbon::now()->format('M. d, Y - h:i A');
 
             return response()->json($sms);
