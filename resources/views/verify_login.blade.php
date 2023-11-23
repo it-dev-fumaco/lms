@@ -69,7 +69,7 @@
             
             $(document).on('click', '#resend-sms', function (e){
                 e.preventDefault()
-                const mobile = 639178423741
+                const mobile = '{{ Session::has("logged_user") ? Session::get("logged_user.mobile") : 0 }}'
                 $.ajax({
                     type: 'get',
                     url: `/login/send_otp/${mobile}`, // REMOVE THE NUMBER BEFORE COMMIT !!!
