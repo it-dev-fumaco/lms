@@ -230,7 +230,7 @@ class OrderController extends Controller
             $data = $this->lazGetOrder($order_id);
             $data = $data->data ? $data->data : [];
 
-            $sales_order = $delivery_note = [];
+            $sales_order = $delivery_note = $sales_invoice = [];
             $packing_slip_number = null;
             $so_filters = [
                 ['po_no', '=', $order_id],
@@ -251,18 +251,23 @@ class OrderController extends Controller
                 ];
                 
                 $dr_filters_json = json_encode($dr_filters);
-                $dr_parameter = "?filters={$dr_filters_json}";
+                $dr_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$dr_filters_json}";
 
                 $delivery_note_data = $this->erpOperation('get', 'Delivery Note', [], $dr_parameter);
-                $delivery_note_number = isset($delivery_note_data['data']) && count($delivery_note_data['data']) > 0 ? $delivery_note_data['data'][0]['name'] : null;
-
-                if($delivery_note_number){
-                    $delivery_note = $this->erpOperation('get', 'Delivery Note', [], $delivery_note_number);
-                    $delivery_note = isset($delivery_note['data']) && count($delivery_note['data']) > 0 ? $delivery_note['data'] : [];
-                }
+                $delivery_note = isset($delivery_note_data['data'][0]) ? $delivery_note_data['data'][0] : [];
 
                 $packing_slip_data = $this->erpOperation('get', 'Packing Slip', [], $dr_parameter);
                 $packing_slip_number = isset($packing_slip_data['data']) && count($packing_slip_data['data']) > 0 ? $packing_slip_data['data'][0]['name'] : null;
+
+                $si_filters = [
+                    ['sales_invoice_reference_no', '=', $sales_order_number],
+                ];
+                
+                $si_filters_json = json_encode($si_filters);
+                $si_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$si_filters_json}";
+
+                $sales_invoice_data = $this->erpOperation('get', 'Sales Invoice', [], $si_parameter);
+                $sales_invoice = isset($sales_invoice_data['data'][0]) ? $sales_invoice_data['data'][0] : [];
             }
 
             $item_data = $this->lazGetOrderItems($order_id);
@@ -324,8 +329,9 @@ class OrderController extends Controller
                 }
             }
 
-            return view('orders/details', compact('data', 'sales_order', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
+            return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
         } catch (\Throwable $th) {
+            throw $th;
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }
     }
@@ -363,9 +369,10 @@ class OrderController extends Controller
 
             $this->erpCreateSalesInvoice($salesOrderId);
 
-            return response()->json([ 'message' => 'Order Completed.' ], 200);
+            return redirect()->back()->with(['success' => 'Order Completed']);
         } catch (\Throwable $th) {
-            return response()->json([ 'message' => 'An error occured while updating order.' ], 500);
+            // throw $th;
+            return redirect()->back()->with(['error' => 'An error occured while updating order.']);
         }
     }
 }

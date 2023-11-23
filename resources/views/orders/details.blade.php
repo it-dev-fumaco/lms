@@ -2,7 +2,14 @@
     'namePage' => 'Order Details',
     'activePage' => 'dashboard'
 ])
-
+@php
+    $user = null;
+    if(Session::has('logged_user')){
+        $user_data = Session::get("logged_user");
+        $user = str_replace('@fumaco.local', null, $user_data['username']);
+        $user = str_replace('.', ' ', $user);
+    }
+@endphp
 @section('page-header')
 <div class="content-header pb-2">
     <div class="container-fluid pl-2 pr-2">
@@ -94,7 +101,7 @@
                         <h5 class="font-weight-bold border-bottom mb-2 pb-1">ERP Information</h4>
                     </div>
                     @if ($sales_order)
-                        <div class="col-6">
+                        <div class="col-4">
                             @php
                                 switch ($sales_order['status']) {
                                     case 'Completed':
@@ -129,7 +136,7 @@
                             <small>{{ Carbon\Carbon::parse($sales_order['creation'])->format('M. d, Y - h:i A') }}</small>
                         </div>
                     @else
-                        @if ($status == 'packed' && $all_items_exists_in_erp)
+                        @if (in_array($status, ['packed', 'delivered']) && $all_items_exists_in_erp)
                             <div class="col-12 text-center">
                                 <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
                                     <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Sales Order</small>
@@ -165,8 +172,8 @@
                             </div>
                         @endif
                     @endif
-                    <div class="col-6">
-                        @if ($delivery_note)
+                    @if ($delivery_note)
+                        <div class="col-4">
                             @php
                                 switch ($delivery_note['status']) {
                                     case 'Approved':
@@ -194,8 +201,41 @@
                             <span class="text-capitalize d-block mb-1">{{ $owner }}</span>
                             <small class="text-muted d-block">Created At</small>
                             <small>{{ Carbon\Carbon::parse($delivery_note['creation'])->format('M. d, Y - h:i A') }}</small>
-                        @endif
-                    </div>
+                        </div>
+                    @endif
+                    @if ($sales_invoice)
+                        <div class="col-4">
+                            @php
+                                switch ($sales_invoice['status']) {
+                                    case 'Paid':
+                                        $si_badge = 'success';
+                                        break;
+                                    case 'Draft':
+                                    case 'Overdue':
+                                    case 'Return':
+                                        $si_badge = 'danger';
+                                        break;
+                                    default:
+                                        $si_badge = 'secondary';
+                                        break;
+                                }
+    
+                                $owner = explode('@', $sales_invoice['owner']);
+                                $owner = str_replace('.', ' ', $owner[0]);
+
+                                $si_url = config('erp.base_url').'/app/sales-invoice/'.$sales_invoice['name'];
+                            @endphp
+                            <small class="text-muted d-block">Sales Invoice</small>
+                            <span class="font-weight-bold d-block mb-1">
+                                <span id="delivery-note"><a href="{{ $si_url }}" target="_blank">{{ $sales_invoice['name'] }}&nbsp;<i class="fa fa-external-link font-size-9pt"></i></a></span>
+                                <span class="badge badge-{{ $si_badge }}">{{ $sales_invoice['status'] }}</span>
+                            </span>
+                            <small class="text-muted d-block">Created By</small>
+                            <span class="text-capitalize d-block mb-1">{{ $owner }}</span>
+                            <small class="text-muted d-block">Created At</small>
+                            <small>{{ Carbon\Carbon::parse($sales_invoice['creation'])->format('M. d, Y - h:i A') }}</small>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -212,6 +252,36 @@
                                 <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
                             </div>
                             <div class="col-12 col-md-6 text-md-right">
+                                @if (in_array($status, ['delivered']) && $sales_order && !$sales_invoice)
+                                    <button class="btn btn-sm btn-success font-responsive" data-toggle="modal" data-target="#create-si-modal">
+                                        <i class="fas fa-check"></i> Complete Order
+                                    </button>
+
+                                    <div class="modal fade" id="create-si-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                        <div class="modal-dialog" role="document">
+                                            <div class="modal-content text-left">
+                                                <form action="/create/sales_invoice" method="post">
+                                                    @csrf
+
+                                                    <div class="modal-header bg-success">
+                                                        <h5 class="modal-title" id="exampleModalLabel">Complete Order</h5>
+                                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                            <span aria-hidden="true">&times;</span>
+                                                        </button>
+                                                    </div>
+                                                    <div class="modal-body text-center">
+                                                        <p>Complete <b>Order {{ $data->order_number }}</b>?</p>
+                                                        <input type="hidden" name="salesOrderId" value="{{ $sales_order['name'] }}">
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                        <button type="submit" class="btn btn-success"><i class="fas fa-check"></i> Submit</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endif
                                 @if ($sales_order)
                                     <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#print-so-modal">
                                         <i class="fas fa-print"></i> Print Sales Order
@@ -311,7 +381,7 @@
                                                             </div>
                                                             <div class="col-12">
                                                                 <div class="container">
-                                                                    <p>{!! $sales_order['notes'] !!}</p>
+                                                                    <p>{!! isset($sales_order['notes']) ? $sales_order['notes'] : null !!}</p>
                                                                 </div>
                                                             </div>
                                                         </div>
