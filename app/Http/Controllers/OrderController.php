@@ -356,4 +356,16 @@ class OrderController extends Controller
             throw $th;
         }
     }
+
+    public function setOrderAsCompleted(Request $request) {
+        try {
+            $salesOrderId = $request->salesOrderId;
+
+            $this->erpCreateSalesInvoice($salesOrderId);
+
+            return response()->json([ 'message' => 'Order Completed.' ], 200);
+        } catch (\Throwable $th) {
+            return response()->json([ 'message' => 'An error occured while updating order.' ], 500);
+        }
+    }
 }

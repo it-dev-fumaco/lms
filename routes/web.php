@@ -16,10 +16,8 @@ Route::group(['middleware' => ['throttle:global']], function(){
     Route::prefix('login')->group(function () {
         Route::get('/', 'LoginController@loginForm');
         Route::post('/', 'LoginController@login');
-
         Route::get('/verify', 'LoginController@verifyForm');
         Route::post('/verify', 'LoginController@verify');
-
         Route::get('/send_otp/{number}', 'LoginController@sendOTP');
     });
 
@@ -38,22 +36,18 @@ Route::group(['middleware' => ['throttle:global']], function(){
             Route::get('/lazada/{id}', 'OrderController@getLazadaOrder');
             Route::post('/lazada/utils/print', 'OrderController@printAWB');
             Route::post('/lazada/utils/print-manifest/{id}', 'OrderController@printManifest');
-
             Route::get('/track/{id}', 'OrderController@trackOrder');
         });
         
         Route::prefix('settings')->group(function () {
             Route::get('/api/{platform}', 'SettingsController@viewForm');
             Route::post('/api/{platform}', 'SettingsController@saveForm');
-
             Route::get('/api/movider/balance', 'SettingsController@getMoviderBalance');
-
             Route::post('/generate_access_token/{platform}', 'SettingsController@generateAccessToken');
         });
 
         Route::post('/confirm_order', 'OrderController@confirmOrder');
         Route::post('/ready_to_ship', 'OrderController@readyToShip');
-
         Route::get('/count_orders/{status?}', 'OrderController@countOrders');
     });
 });

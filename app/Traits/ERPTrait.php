@@ -13,6 +13,8 @@ trait ERPTrait
 
     protected $lazCustomer = "LAZADA E-SERVICES PHILIPPINES, INC.";
     protected $branch =  "Plant 2";
+    protected $lazTinName = "LAZADA ONLINE STORE-Main";
+    protected $lazTinNo = "008-220-457-000";
     public function erpOperation($method, $doctype, $body = [], $params = null)
     {
         if (!env('ERP_API_URL')) {
@@ -195,6 +197,47 @@ trait ERPTrait
             return $this->erpOperation('PUT', 'Delivery Note', $drBody, $drNoteId);
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while submitting Delivery Receipt. Please contact your system administrator.', 500);
+        }
+    }
+
+    public function erpCreateSalesInvoice($salesOrderId) {
+        try {
+            $current_user = Session::get('logged_user')['username'];
+
+            $soData = $this->erpOperation('GET', 'Sales Order', [], $salesOrderId);
+
+            $items = [];
+            foreach ($soData['data']['items'] as $soItem) {
+                $items[] = [
+                    'item_code' => $soItem['item_code'],
+                    'qty' => $soItem['qty'],
+                    'rate' => $soItem['rate'],
+                    'sales_order' => $soItem['parent'],
+                    'so_detail' => $soItem['name'],
+                ];
+            }
+
+            $body = [
+                'customer' => $soData['data']['customer'],
+                'reference' => $soData['data']['name'],
+                'sales_type' => $soData['data']['sales_type'],
+                'order_type_1' => $soData['data']['order_type_1'],
+                'sales_person' => $soData['data']['sales_person'],
+                'company' => $soData['data']['company'],
+                'po_no' => $soData['data']['po_no'],
+                'po_date' => $soData['data']['po_date'],
+                'items' => $items,
+                'docstatus' => 1,
+                'owner' => $current_user,
+                'sales_invoice_reference_no' => $soData['data']['name'],
+                'branch' => $this->branch,
+                'customer_tin_no' => $this->lazTinName,
+                'tin_no' => $this->lazTinNo,
+            ];
+
+            return $this->erpOperation('POST', 'Sales Invoice', $body);
+        } catch (\Throwable $th) {
+            throw new \Exception('An error occured while creating Sales Invoice. Please contact your system administrator.', 500);
         }
     }
 }
