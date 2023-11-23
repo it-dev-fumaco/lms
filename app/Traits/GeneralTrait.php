@@ -71,12 +71,11 @@ trait GeneralTrait
             if($data){
                 $params = collect($params)->merge($data)->toArray();
             }
-            $sms = Http::asForm()->withHeaders([
+
+            Http::withHeaders([
                 'Accept' => 'application/json',
                 'Content-Type' => 'application/x-www-form-urlencoded',
-            ])->post("$base_url/$endpoint", $params);
-
-            $sms = json_decode($sms, true);
+            ])->asForm()->withoutVerifying()->post("$base_url/$endpoint", $params);
 
             return 1;
         } catch (\Throwable $th) {
