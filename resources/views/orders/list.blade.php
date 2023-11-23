@@ -112,9 +112,9 @@
                                     <span class="font-weight-bold">{{ substr($item['name'], 0, 45) }}...</span>
                                     <small class="text-muted">{{ $item['variation'] }}</small> <br>
                                     <small class="text-muted">SKU: {{ $item['sku'] }}</small> <br>
-                                    <small class="font-weight-bold">Php</small> <span class="font-weight-bold" style="font-size: 11pt;">{{ number_format($item['item_price'], 2) }}</span> <span class="text-muted"> x {{ number_format($item['qty']) }}</span>
+                                    <small class="font-weight-bold">Php</small> <span class="font-weight-bold font-size-11pt">{{ number_format($item['item_price'], 2) }}</span> <span class="text-muted"> x {{ number_format($item['qty']) }}</span>
                                     <span class="pull-right">
-                                        <small class="text-muted">Total Amount:</small> <span class="text-olive">Php <span class="font-weight-bold" style="font-size: 11pt;">{{ number_format($item['amount'], 2) }}</span></span>
+                                        <small class="text-muted">Total Amount:</small> <span class="text-olive">Php <span class="font-weight-bold font-size-11pt">{{ number_format($item['amount'], 2) }}</span></span>
                                     </span>
                                 </div>
                             </div>
@@ -162,7 +162,7 @@
                         <div class="col-1 text-center">
                             @if ($loop->first)
                             <button class="btn btn-xs btn-warning font-responsive pt-2 pb-1 pr-3 pl-3" {{ !in_array($item['status'], ['packed', 'ready_to_ship']) ? 'disabled' : '' }} data-toggle="modal" data-target="#print-{{ $order['order_id'] . $item['tracking_code'] }}">
-                                <i class="fas fa-print d-block mb-1" style="font-size: 16pt;"></i> AWB
+                                <i class="fas fa-print d-block mb-1 font-size-16pt"></i> AWB
                             </button>
                             <div class="modal fade" id="print-{{ $order['order_id'] . $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                 <div class="modal-dialog" role="document">

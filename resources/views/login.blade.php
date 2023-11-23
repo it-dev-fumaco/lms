@@ -42,7 +42,7 @@
 @endsection
 
 @section('script')
-    <script>
+    <script nonce="{{ csp_nonce() }}">
         $(document).ready(function (){
             const lockoutKey = 'lockout_{{ request()->ip() }}'
 

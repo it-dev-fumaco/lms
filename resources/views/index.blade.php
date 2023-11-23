@@ -4,6 +4,18 @@
     'user' => isset($user) ? $user : ''
 ])
 
+@section('style')
+    <style nonce="{{ csp_nonce() }}">
+        .margin-top--45px{
+            margin-top: -45px;
+        }
+
+        .letter-spacing-1px{
+            letter-spacing: 1px;
+        }
+    </style>
+@endsection
+
 @section('page-header')
 <div class="content-header pb-2">
     <div class="container-fluid pl-2 pr-2">
@@ -49,8 +61,8 @@
                 <div class="tab-content">
                     @foreach ($order_statuses as $status => $statusName)
                     <div class="tab-pane fade {{ $loop->first ? ' show active' : '' }}" id="custom-{{ $status }}" role="tabpanel" aria-labelledby="{{ $status }}-tab">
-                        <div class="row mb-2" style="margin-top: -45px;">
-                            <div class="col-4 offset-8">
+                        <div class="row mb-2">
+                            <div class="col-4 offset-8 margin-top--45px">
                                 <div class="d-flex flex-row">
                                     <div class="input-group">
                                         <input type="text" name="search_{{ $status }}" class="form-control" placeholder="Search Order Number...">
@@ -74,13 +86,13 @@
                         </div>
                         <div class="m-3 p-3" id="custom-preloader{{ $status }}">
                             <div class="loader16"></div>
-                            <p class="d-block text-center text-muted text-uppercase" style="letter-spacing: 1px;">Loading...</p>
+                            <p class="d-block text-center text-muted text-uppercase letter-spacing-1px">Loading...</p>
                         </div>
-                        <div style="display: none;" id="orders-{{ $status }}"></div>
+                        <div class="d-none" id="orders-{{ $status }}"></div>
                     </div>
                     @endforeach
                     <div class="tab-pane fade" id="custom-all" role="tabpanel" aria-labelledby="all-tab">
-                        <div class="row mb-2" style="margin-top: -45px;">
+                        <div class="row mb-2 margin-top--45px">
                             <div class="col-4 offset-8">
                                 <div class="d-flex flex-row">
                                     <div class="input-group">
@@ -105,9 +117,8 @@
                         </div>
                         <div class="m-3 p-3" id="custom-preloader">
                             <div class="loader16"></div>
-                            <p class="d-block text-center text-muted text-uppercase" style="letter-spacing: 1px;">Loading...</p>
+                            <p class="d-block text-center text-muted text-uppercase letter-spacing-1px">Loading...</p>
                         </div>
-                        <div style="display: none;" id="orders"></div>
                         <div id="orders"></div>
                     </div>
                 </div>
@@ -117,7 +128,7 @@
 @endsection
 
 @section('script')
-<script>
+<script nonce="{{ csp_nonce() }}">
     $(document).ready(function (){
         const showNotification = (color, message, icon) => {
             $.notify({
@@ -149,10 +160,10 @@
                     $preloader.fadeOut();
                     if (status) {
                         $('#orders-' + status).html(response)
-                        $('#orders-' + status).fadeIn("slow")
+                        $('#orders-' + status).removeClass("d-none").fadeIn("slow")
                     } else {
                         $('#orders').html(response)
-                        $('#orders').fadeIn("slow")
+                        $('#orders').removeClass("d-none").fadeIn("slow")
                     }
                 },
                 error: (error, xhr, e) => {

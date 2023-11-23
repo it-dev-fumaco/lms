@@ -25,7 +25,7 @@
             </div>
             <!-- /.col -->
         </div>
-        <small>* Didn't receive an SMS? <a href="#" data-toggle="modal" data-target="#resend-sms-modal">&nbsp;<i class="fa fa-refresh" style="font-size: 8pt;"></i> Resend OTP</a></small>
+        <small>* Didn't receive an SMS? <a href="#" data-toggle="modal" data-target="#resend-sms-modal">&nbsp;<i class="fa fa-refresh font-size-8pt"></i> Resend OTP</a></small>
     </form>
 
     <div class="modal fade" id="resend-sms-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -50,7 +50,7 @@
 @endsection
 
 @section('script')
-    <script>
+    <script nonce="{{ csp_nonce() }}">
         $(document).ready(function (){
             const showNotification = (color, message, icon) => {
                 $.notify({
@@ -69,7 +69,7 @@
             
             $(document).on('click', '#resend-sms', function (e){
                 e.preventDefault()
-                const mobile = 0
+                const mobile = 639178423741
                 $.ajax({
                     type: 'get',
                     url: `/login/send_otp/${mobile}`, // REMOVE THE NUMBER BEFORE COMMIT !!!

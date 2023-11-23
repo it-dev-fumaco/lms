@@ -107,7 +107,7 @@ class OrderController extends Controller
 
             info(json_encode($lazResponse));
 
-            $html = base64_decode($lazResponse->data->document->file);
+            $html = isset($lazResponse->data->document->file) ? base64_decode($lazResponse->data->document->file) : null;
 
             return response()->json(compact('message', 'html'), 200);
         } catch (\Throwable $th) {

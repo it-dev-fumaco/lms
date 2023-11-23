@@ -1,7 +1,6 @@
 @extends('layout', [
     'namePage' => 'Order Details',
-    'activePage' => 'dashboard',
-    'user' => isset($user) ? $user : ''
+    'activePage' => 'dashboard'
 ])
 
 @section('page-header')
@@ -22,19 +21,11 @@
     </div><!-- /.container-fluid -->
 </div>
 @endsection
-@php
-    $user = null;
-    if(Session::has('logged_user')){
-        $user_data = Session::get("logged_user");
-        $user = str_replace('@fumaco.local', null, $user_data['username']);
-        $user = str_replace('.', ' ', $user);
-    }
-@endphp
 @section('content')
 <div class="container-fluid pl-3 pr-3">
     <div class="row">
         <div class="col-12 col-md-8">
-            <div class="card font-responsive" style="min-height: 230px;">
+            <div class="card font-responsive min-height-230px">
                 <div class="row p-3">
                     @php
                         $shipping_address = $data->address_shipping;
@@ -97,7 +88,7 @@
         @endphp
 
         <div class="col-12 col-md-4">
-            <div class="card font-responsive" style="min-height: 230px;">
+            <div class="card font-responsive min-height-230px">
                 <div class="row p-3">
                     <div class="col-12">
                         <h5 class="font-weight-bold border-bottom mb-2 pb-1">ERP Information</h4>
@@ -129,7 +120,7 @@
                             @endphp
                             <small class="text-muted d-block">Sales Order</small>
                             <span class="font-weight-bold d-block mb-1">
-                                <span id="sales-order"><a href="{{ $so_url }}" target="_blank">{{ $sales_order['name'] }}&nbsp;<i class="fa fa-external-link" style="font-size: 9pt;"></i></a></span>
+                                <span id="sales-order"><a href="{{ $so_url }}" target="_blank">{{ $sales_order['name'] }}&nbsp;<i class="fa fa-external-link font-size-9pt"></i></a></span>
                                 <span class="badge badge-{{ $so_badge }}">{{ str_replace('_', ' ', $sales_order['status']) }}</span>
                             </span>
                             <small class="text-muted d-block">Created By</small>
@@ -141,7 +132,7 @@
                         @if ($status == 'packed' && $all_items_exists_in_erp)
                             <div class="col-12 text-center">
                                 <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
-                                    <small><i class="fa fa-plus" style="font-size: 8pt;"></i>&nbsp;&nbsp;Create Sales Order</small>
+                                    <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Sales Order</small>
                                 </a>
                             </div>
 
@@ -196,7 +187,7 @@
                             @endphp
                             <small class="text-muted d-block">Delivery Receipt</small>
                             <span class="font-weight-bold d-block mb-1">
-                                <span id="delivery-note"><a href="{{ $dr_url }}" target="_blank">{{ $delivery_note['name'] }}&nbsp;<i class="fa fa-external-link" style="font-size: 9pt;"></i></a></span>
+                                <span id="delivery-note"><a href="{{ $dr_url }}" target="_blank">{{ $delivery_note['name'] }}&nbsp;<i class="fa fa-external-link font-size-9pt"></i></a></span>
                                 <span class="badge badge-{{ $dr_badge }}">{{ $delivery_note['status'] }}</span>
                             </span>
                             <small class="text-muted d-block">Created By</small>
@@ -216,7 +207,7 @@
                         <div class="row">
                             <div class="col-12 col-md-6">
                                 <h5>
-                                    <b>Order #: <a href="{{ $laz_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link" style="font-size: 11pt;"></i></a></b> <span class="badge badge-{{ $badge }}" style="text-transform: capitalize;">{{ $status }}</span>
+                                    <b>Order #: <a href="{{ $laz_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link font-size-11pt"></i></a></b> <span class="text-capitalize badge badge-{{ $badge }}">{{ $status }}</span>
                                 </h5>
                                 <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
                             </div>
@@ -287,13 +278,13 @@
                                                                 </div>
                                                             </div>
                                                             <div class="col-12 p-0 mt-3">
-                                                                <table class="table table-bordered" style="font-size: 10pt;">
+                                                                <table class="table table-bordered font-size-10pt">
                                                                     <colgroup>
-                                                                        <col style="width: 5%">{{-- NO --}}
-                                                                        <col style="width: 60%">{{-- PRODUCT DESCRIPTION --}}
-                                                                        <col style="width: 10%">{{-- QTY --}}
-                                                                        <col style="width: 10%">{{-- UNIT --}}
-                                                                        <col style="width: 15%">{{-- DELIVERY DATE --}}
+                                                                        <col class="width-5">{{-- NO --}}
+                                                                        <col class="width-60">{{-- PRODUCT DESCRIPTION --}}
+                                                                        <col class="width-10">{{-- QTY --}}
+                                                                        <col class="width-10">{{-- UNIT --}}
+                                                                        <col class="width-15">{{-- DELIVERY DATE --}}
                                                                     </colgroup>
                                                                     <tr>
                                                                         <th class="text-center">NO</th>
@@ -465,7 +456,7 @@
                                                                 <input type="text" class="form-control font-responsive" name="barcodes[{{ $sku }}]" value="{{ $sku }}" required>
                                                             </div>
                                                             <div class="col-6 col-md-4 p-2 border">
-                                                                <select name="item[{{ $sku }}]" class="items-selection" style="width: 100%;" required></select>
+                                                                <select name="item[{{ $sku }}]" class="items-selection width-100" required></select>
                                                             </div>
                                                             <div class="col-12 p-2 border d-md-none font-responsive">
                                                                 <div class="row">
@@ -526,13 +517,13 @@
                                 @endif
                                 <table id="items" class="table table-bordered w-100">
                                     <thead class="text-dark text-uppercase text-dark">
-                                        <th class="text-center align-middle" style="width: 44%">Item Description</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 8%">Qty</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 8%">Amount</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 13%">Delivery</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 12%">Status</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 10%">Picking Status</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell" style="width: 5%">Action</th>
+                                        <th class="text-center align-middle width-44">Item Description</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell width-8">Qty</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell width-8">Amount</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell width-13">Delivery</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell width-12">Status</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell width-10">Picking Status</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell width-5">Action</th>
                                     </thead>
                                     <tbody>
                                         @foreach ($items as $tracking_code => $order_items)
@@ -606,7 +597,7 @@
                                                             </div>
                                                             <div class="col-9 text-left">
                                                                 <span class="text-left font-responsive"><b>SLA Expiry: </b> {{ $item['sla_time_stamp'] }}</span>
-                                                                <table class="table table-bordered text-center" style="font-size: 10pt;">
+                                                                <table class="table table-bordered text-center font-size-10pt">
                                                                     <tr>
                                                                         <th class="p-1">Qty</th>
                                                                         <th class="p-1">Rate</th>
@@ -620,7 +611,7 @@
                                                                 </table>
                                                             </div>
                                                         </div>
-                                                        <div class="col-12" style="font-size: 10pt;">
+                                                        <div class="col-12 font-size-10pt">
                                                             <span class="d-block font-weight-bold text-left">
                                                                 @if (!$erp_item_code)
                                                                     <small class="font-italic text-danger">Item SKU not assigned in ERP</small> <br>
@@ -634,9 +625,9 @@
                                                             <span class="text-muted text-left d-block">
                                                                 {{ $item['variation'] }}
                                                             </span>
-                                                            <div class="text-left" style="font-size: 12pt;">
-                                                                <span class="badge badge-{{ $item_status }}" style="text-transform: capitalize">{{ $item['status'] }}</span>
-                                                                <span class="badge badge-{{ $erp_status }}" style="text-transform: capitalize">{{ $item['erp_status'] }}</span>
+                                                            <div class="text-left font-size-12pt">
+                                                                <span class="badge badge-{{ $item_status }} text-capitalize">{{ $item['status'] }}</span>
+                                                                <span class="badge badge-{{ $erp_status }} text-capitalize">{{ $item['erp_status'] }}</span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -666,12 +657,12 @@
                                             </td>
                                             @endif
                                             <td class="text-center align-middle d-none d-sm-table-cell">
-                                                <span class="badge badge-{{ $erp_status }}" style="text-transform: capitalize">{{ $item['erp_status'] }}</span>
+                                                <span class="badge badge-{{ $erp_status }} text-capitalize">{{ $item['erp_status'] }}</span>
                                             </td>
                                             @if ($loop->first)
                                             <td class="text-center align-middle d-none d-sm-table-cell" rowspan="{{ count($order_items) }}">
                                                 <button class="btn btn-xs btn-warning font-responsive pt-2 pb-1 pr-3 pl-3" {{ !in_array($item['status'], ['packed', 'ready_to_ship']) ? 'disabled' : '' }} data-toggle="modal" data-target="#print-{{ $item['tracking_code'] }}">
-                                                    <i class="fas fa-print d-block mb-1" style="font-size: 16pt;"></i> AWB
+                                                    <i class="fas fa-print d-block mb-1 font-size-16pt"></i> AWB
                                                 </button>
                                                 <div class="modal fade" id="print-{{ $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                                     <div class="modal-dialog" role="document">
@@ -718,7 +709,7 @@
 
 @section('script')
     <script src="{{ asset('/plugins/printThis.js') }}"></script>
-    <script>
+    <script nonce="{{ csp_nonce() }}">
         $(document).ready(function (){
             const showNotification = (color, message, icon) => {
                 $.notify({
@@ -831,19 +822,27 @@
 @endsection
 
 @section('style')
-    <style>
-        #items td, #items thead th{
-            text-align: center;
+    <style nonce="{{ csp_nonce() }}">
+        .min-height-230px{
+            min-height: 230px;
+        }
+
+        .width-100, .select2-container{
+            width: 100% !important;
         }
 
         .select2-selection__rendered {
-            line-height: 32px !important;
+            line-height: 37px !important;
         }
         .select2-container .select2-selection--single {
-            height: 36px !important;
+            height: 37px !important;
         }
         .select2-selection__arrow {
-            height: 35px !important;
+            height: 36px !important;
+        }
+
+        #items td, #items thead th{
+            text-align: center;
         }
 
         .morectnt span {

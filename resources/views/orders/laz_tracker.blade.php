@@ -14,7 +14,7 @@
     @endforeach
 </ol>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
     $('li.feed-item').each(function() {
         var anchors = $(this).find('a')
 

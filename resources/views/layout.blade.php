@@ -6,20 +6,98 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>LMS | {{ $namePage }}</title>
 
-    <link rel="stylesheet" href="{{asset('/styles.css')}}">
+    <link rel="stylesheet" href="{{asset('/styles.css')}}"> {{-- ✔ CSP --}}
     <!-- Google Font: Source Sans Pro -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback"> {{-- ✔ CSP --}}
     <!-- Font Awesome -->
-    <link rel="stylesheet" href="{{asset('/plugins/fontawesome-free/css/all.min.css')}}">
-    <link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="{{asset('/plugins/fontawesome-free/css/all.min.css')}}"> {{-- ✔ CSP --}}
+    <link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css"> {{-- ✔ CSP --}}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"> {{-- ✔ CSP --}}
     <link rel="stylesheet" href="{{asset('/dist/css/adminlte.min.css')}}">
 
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" /> {{-- ✔ CSP --}}
+    <style nonce="{{ csp_nonce() }}">
+        .width-5{
+            width: 5%;
+        }
+
+        .width-8{
+            width: 8%;
+        }
+
+        .width-10{
+            width: 10%;
+        }
+
+        .width-12{
+            width: 12%;
+        }
+
+        .width-13{
+            width: 13%;
+        }
+
+        .width-15{
+            width: 15%;
+        }
+
+        .width-44{
+            width: 44%;
+        }
+
+        .width-60{
+            width: 60%;
+        }
+
+        .font-size-8pt{
+            font-size: 8pt;
+        }
+
+        .font-size-9pt{
+            font-size: 9pt;
+        }
+        
+        .font-size-10pt{
+            font-size: 10pt;
+        }
+
+        .font-size-11pt{
+            font-size: 11pt;
+        }
+
+        .font-size-12pt{
+            font-size: 12pt;
+        }
+
+        .font-size-13pt{
+            font-size: 13pt;
+        }
+
+        .font-size-14pt{
+            font-size: 14pt;
+        }
+
+        .font-size-15pt{
+            font-size: 15pt;
+        }
+
+        .font-size-16pt{
+            font-size: 16pt;
+        }
+
+        .font-size-3rem{
+            font-size: 3rem;
+        }
+
+        .height-auto{
+            height: auto;
+        }
+
+    </style>
     @yield('style')
 </head>
 
-<body class="sidebar-mini layout-fixed accent-olive" style="height: auto;">
+<body class="sidebar-mini layout-fixed accent-olive height-auto">
     <div class="wrapper">
         @php
             $user = $group = null;
@@ -63,7 +141,7 @@
         <aside class="main-sidebar elevation-4 sidebar-dark-olive">
             <!-- Brand Logo -->
             <div class="container text-center">
-                <h3 class="text-white" style="font-size: 3rem">LMS</h3>
+                <h3 class="text-white font-size-3rem">LMS</h3>
             </div>
 
             <!-- Sidebar -->
@@ -72,10 +150,10 @@
                     data-accordion="false">
                     <div class="user-panel mt-3 pb-3 mb-3 d-flex">
                         <div class="image">
-                            <img src="/dist/img/avatar5.png" class="img-circle elevation-2" alt="User Image">
+                            <img src="/dist/img/avatar5.png" class="img-circle elevation-2" alt="User Image"> 
                         </div>
                         <div class="info">
-                            <a href="#" class="d-block" style="text-transform: capitalize">{{ $user.' - '.$group }}</a>
+                            <a href="#" class="d-block text-capitalize">{{ $user.' - '.$group }}</a>
                         </div>
                     </div>
                     <li class="nav-item {{ in_array($activePage, ['dashboard']) ? 'menu-open' : '' }}">
@@ -130,36 +208,6 @@
                                         </a>
                                     </li>
                                 @endforeach
-                                {{-- <li class="nav-item">
-                                    <a href="/settings/api/erp" class="nav-link {{ $activePage == 'erp_api' ? 'active' : '' }}">
-                                        <i class="far fa-circle nav-icon"></i>
-                                        <p>ERP</p>
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a href="/settings/api/lazada" class="nav-link {{ $activePage == 'lazada_api' ? 'active' : '' }}">
-                                        <i class="far fa-circle nav-icon"></i>
-                                        <p>Lazada</p>
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a href="/settings/api/movider" class="nav-link {{ $activePage == 'movider_api' ? 'active' : '' }}">
-                                        <i class="far fa-circle nav-icon"></i>
-                                        <p>Movider</p>
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a href="/settings/api/shopee" class="nav-link {{ $activePage == 'shopee_api' ? 'active' : '' }}">
-                                        <i class="far fa-circle nav-icon"></i>
-                                        <p>Shopee</p>
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a href="/settings/api/tiktok" class="nav-link {{ $activePage == 'tiktok_api' ? 'active' : '' }}"">
-                                        <i class="far fa-circle nav-icon"></i>
-                                        <p>Tiktok</p>
-                                    </a>
-                                </li> --}}
                             </ul>
                         </li>
                     @endif
@@ -173,12 +221,12 @@
             @yield('page-header')
 
             @if(session()->has('success'))
-                <div class="callout callout-success font-responsive text-center pr-1 pl-1 pb-3 pt-3 m-2" style="font-size: 10pt;">
+                <div class="callout callout-success font-responsive text-center pr-1 pl-1 pb-3 pt-3 m-2 font-size-10pt">
                     {{ session()->get('success') }}
                 </div>
             @endif
             @if(session()->has('error'))
-                <div class="callout callout-danger font-responsive text-center pr-1 pl-1 pb-3 pt-3 m-2" style="font-size: 10pt;">
+                <div class="callout callout-danger font-responsive text-center pr-1 pl-1 pb-3 pt-3 m-2 font-size-10pt">
                     {{ session()->get('error') }}
                 </div>
             @endif
@@ -219,21 +267,21 @@
     <!-- ./wrapper -->
 
     <!-- jQuery -->
-    <script src="{{asset('/plugins/jquery/jquery.min.js')}}"></script>
+    <script src="{{asset('/plugins/jquery/jquery.min.js')}}"></script> {{-- ✔ CSP --}}
     <!-- jQuery UI 1.11.4 -->
-    <script src="{{asset('/plugins/jquery-ui/jquery-ui.min.js')}}"></script>
+    <script src="{{asset('/plugins/jquery-ui/jquery-ui.min.js')}}"></script> {{-- ✔ CSP --}}
     <!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip -->
-    <script>
+    <script nonce="{{ csp_nonce() }}">
         $.widget.bridge('uibutton', $.ui.button)
     </script>
     <!-- Bootstrap 4 -->
 
 
-    <script src="{{asset('/plugins/bootstrap/js/bootstrap.bundle.min.js')}}"></script>
-    <script src="{{asset('/plugins/bootstrap-notify.js')}}"></script>
-    <script src="{{asset('/dist/js/adminlte.js')}}"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <script>
+    <script src="{{asset('/plugins/bootstrap/js/bootstrap.bundle.min.js')}}"></script> {{-- ✔ CSP --}}
+    <script src="{{asset('/plugins/bootstrap-notify.js')}}"></script> {{-- ✔ CSP --}}
+    <script src="{{asset('/dist/js/adminlte.js')}}"></script> {{-- ✔ CSP --}}
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script> {{-- ✔ CSP --}}
+    <script nonce="{{ csp_nonce() }}">
         $(document).ready(function (){
             const showNotification = (color, message, icon) => {
                 $.notify({
