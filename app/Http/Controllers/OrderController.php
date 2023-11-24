@@ -132,7 +132,7 @@ class OrderController extends Controller
                 $parameters['status'] = $status;
             }
 
-            $orders = $orderList = [];
+            $orders = $orderList = $order_paginate = [];
             $total = 0;
             if($order_id){
                 $order_data = $this->lazGetOrder($order_id);
@@ -146,9 +146,8 @@ class OrderController extends Controller
             }else{
                 $order_data = $this->lazGetOrders($parameters);
                 if (isset($order_data->data)) {
-                    $order_data = $order_data->data;
-                    $orders = $order_data->orders;
-                    $total = $order_data->countTotal;
+                    $orders = $order_data->data->orders;
+                    $total = $order_data->data->countTotal;
                 }
             }
 
@@ -166,12 +165,12 @@ class OrderController extends Controller
                     });
                 }
 
-                $order_data = collect($order_data)
+                $order_paginate = collect($order_data)
                     ->put('current_page', $page)
                     ->put('last_page', ceil($total / $pageSize))
                     ->forget('orders')->all();
 
-                $orderItems = collect($ordersItems)->groupBy('order_id');
+                $orderItems = collect($orderItems)->groupBy('order_id');
 
                 $itemsPerOrder = [];
                 foreach ($orderItems as $order_id => $items) {
@@ -229,7 +228,7 @@ class OrderController extends Controller
                 $errorMessage = 'The Lazada access token is invalid or expired. Please contact your System Administrator.';
             } 
 
-            return view('orders/list', compact('order_data', 'orderList', 'errorMessage'));
+            return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
         } catch (\Throwable $th) {
             throw $th;
         }

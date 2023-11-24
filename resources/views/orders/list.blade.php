@@ -213,15 +213,15 @@
 <div class="card p-2">
     <div class="row">
         <div class="col-6 m-0">
-            <p class="m-2">Showing Page <b>{{ $order_data['current_page'] }}</b> of <b>{{ $order_data['last_page'] > 0 ? $order_data['last_page'] : 1}}</b></p>
+            <p class="m-2">Showing Page <b>{{ $order_paginate['current_page'] }}</b> of <b>{{ $order_paginate['last_page'] > 0 ? $order_paginate['last_page'] : 1}}</b></p>
         </div>
         <div class="col-6 m-0">
             @php
-                $on_first_page = $order_data['current_page'] == 1 ? true : false;
-                $on_last_page = $order_data['current_page'] == $order_data['last_page'] ? true : false;
+                $on_first_page = $order_paginate['current_page'] == 1 ? true : false;
+                $on_last_page = $order_paginate['current_page'] == $order_paginate['last_page'] ? true : false;
             @endphp
             <nav aria-label="Page navigation font-responsive" class="p-0">
-                <ul class="orders-pagination pagination justify-content-end p-0 m-0" data-last-page="{{ $order_data['last_page'] }}" data-current-page="{{ $order_data['current_page'] }}" data-status="{{ request()->get('status') }}">
+                <ul class="orders-pagination pagination justify-content-end p-0 m-0" data-last-page="{{ $order_paginate['last_page'] }}" data-current-page="{{ $order_paginate['current_page'] }}" data-status="{{ request()->get('status') }}">
                     <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="first" data-disabled="{{ $on_first_page ? 'disabled' : null }}" >First</a></li>
                     <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="prev" data-disabled="{{ $on_first_page ? 'disabled' : null }}" >Previous</a></li>
                     <li class="page-item {{ $on_last_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="next" data-disabled="{{ $on_last_page ? 'disabled' : null }}" >Next</a></li>
