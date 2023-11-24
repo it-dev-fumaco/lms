@@ -43,7 +43,6 @@ class SettingsController extends Controller
 
             return redirect()->back()->with("success", "API Configuration Updated!");
         } catch (\Throwable $th) {
-            throw $th;
             return redirect()->back()->with("error", "An error occured. Please try again!");
         }
     }
