@@ -265,7 +265,9 @@ class OrderController extends Controller
                 $delivery_note_data = $this->erpOperation('get', 'Delivery Note', [], $dr_parameter);
                 $delivery_note = isset($delivery_note_data['data'][0]) ? $delivery_note_data['data'][0] : [];
 
-                $packing_slip_data = $this->erpOperation('get', 'Packing Slip', [], $dr_parameter);
+                $ps_parameter = "?fields=[\"name\", \"creation\", \"owner\"]&filters={$dr_filters_json}";
+
+                $packing_slip_data = $this->erpOperation('get', 'Packing Slip', [], $ps_parameter);
                 $packing_slip_number = isset($packing_slip_data['data']) && count($packing_slip_data['data']) > 0 ? $packing_slip_data['data'][0]['name'] : null;
 
                 $si_filters = [
