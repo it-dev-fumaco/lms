@@ -55,7 +55,6 @@
                     <div class="col-12 col-md-2 pt-4 pt-md-0 text-center">
                         <h5 class="font-weight-bold pb-1 border-bottom">Grand Total</b></h5>
                         <h3 class="font-weight-bolder">₱ {{ number_format($data->price, 2) }}</h3>
-
                         <small class="d-block mt-3 text-muted">Payment Method</small>
                         <span class="d-block font-weight-bold">{{ $data->payment_method }}</span>
                     </div>
@@ -137,39 +136,38 @@
                         </div>
                     @else
                         @if (in_array($status, ['packed', 'delivered']) && $all_items_exists_in_erp)
-                            <div class="col-12 text-center">
-                                <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
-                                    <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Sales Order</small>
-                                </a>
-                            </div>
-
-                            <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                <div class="modal-dialog" role="document">
-                                    <div class="modal-content text-left">
-                                        <form action="/create/sales_order" method="post">
-                                            @csrf
-                                            <div class="modal-header bg-success">
-                                                <h5 class="modal-title font-weight-bold">Create a Sales Order</h5>
-                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                <span aria-hidden="true">&times;</span>
-                                                </button>
-                                            </div>
-                                            <div class="modal-body text-center">
-                                                <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
-                                                <input type="hidden" name="order_number" value="{{ $data->order_number }}">
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                <button type="submit" class="btn btn-primary"><i class="fa fa-plus"></i> Create</button>
-                                            </div>
-                                        </form>
-                                    </div>
+                        <div class="col-12 text-center">
+                            <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
+                                <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Sales Order</small>
+                            </a>
+                        </div>
+                        <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                            <div class="modal-dialog" role="document">
+                                <div class="modal-content text-left">
+                                    <form action="/create/sales_order" method="post">
+                                        @csrf
+                                        <div class="modal-header bg-success">
+                                            <h5 class="modal-title font-weight-bold">Create a Sales Order</h5>
+                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                            </button>
+                                        </div>
+                                        <div class="modal-body text-center">
+                                            <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
+                                            <input type="hidden" name="order_number" value="{{ $data->order_number }}">
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                            <button type="submit" class="btn btn-primary"><i class="fa fa-plus"></i> Create</button>
+                                        </div>
+                                    </form>
                                 </div>
                             </div>
+                        </div>
                         @else
-                            <div class="col-12 text-center">
-                                <small class="text-muted text-center text-uppercase d-block">No Sales Order found</small>
-                            </div>
+                        <div class="col-12 text-center">
+                            <small class="text-muted text-center text-uppercase d-block">No Sales Order found</small>
+                        </div>
                         @endif
                     @endif
                     @if ($delivery_note)
@@ -283,10 +281,6 @@
                                     </div>
                                 @endif
                                 @if ($sales_order)
-                                    <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#print-so-modal">
-                                        <i class="fas fa-print"></i> Print Sales Order
-                                    </button>
-
                                     <div class="modal fade" id="print-so-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                         <div class="modal-dialog modal-xl" role="document">
                                             <div class="modal-content text-left">
@@ -396,8 +390,6 @@
                                     </div>
                                 @endif
 
-                                <button class="btn btn-sm btn-info font-responsive preview-receiving-copys" data-toggle="modal" data-target="#print-receiving-copy-modal" data-id="{{ $data->order_number }}"><i class="fas fa-print"></i> Print Receiving Copy</button>
-
                                 @if ($status == 'pending')
                                 <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#confirm-modal" {{ !$all_items_exists_in_erp ? 'disabled' : null }}>
                                     <i class="fas fa-check-circle"></i> Confirm Order
@@ -408,9 +400,20 @@
                                 <button class="btn btn-sm btn-info font-responsive" data-toggle="modal" data-target="#arrange-modal"><i class="fas fa-dolly-flatbed"></i> Ready to Ship</button>
                                 @endif
 
-                                @if (in_array($status, ['packed', 'ready to ship']))
-                                <button class="btn btn-sm btn-warning font-responsive" data-toggle="modal" data-target="#print-all-modal"><i class="fas fa-print"></i> Print All AWB</button>
-                                @endif
+                                <div class="btn-group">
+                                    <button type="button" class="btn btn-sm btn-info dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                        <i class="fas fa-print"></i> Print
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-right">
+                                        @if (in_array($status, ['packed', 'ready to ship']))
+                                        <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-all-modal">Print All AWB</button>
+                                        @endif
+                                        @if ($sales_order)
+                                        <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-so-modal">Print Sales Order</button>
+                                        @endif
+                                        <button class="dropdown-item preview-receiving-copys" type="button" data-toggle="modal" data-target="#print-receiving-copy-modal" data-id="{{ $data->order_number }}">Print Receiving Copy</button>
+                                    </div>
+                                </div>
 
                                 @if (!in_array($status, ['pending', 'confirmed', 'packed', 'canceled']))
                                     <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}"><i class="fa fa-map-marker"></i> Track Order</button>
