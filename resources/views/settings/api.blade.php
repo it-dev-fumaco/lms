@@ -62,46 +62,20 @@
                 </div>
             </form>
         </div>
-    
-        @if ($platform === 'lazada')
-            <div class="col-6">
-                <form action="/settings/generate_access_token/lazada" id="generate-token-form" method="post">
-                    @csrf
-                    <div class="card card-info">
-                        <div class="card-header">
-                            <h3 class="card-title">Generate Lazada Access Token</h3>
-                        </div>
-                        <div class="card-body">
-                            <label>Authentication Code</label>
-                            <input type="text" name="auth_code" class="form-control" value="" required>
-                            <small>
-                                To generate an authentication code, click this <a href="https://auth.lazada.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri={{ config($platform.'.callback_url') }}/&client_id={{ config($platform.'.app_key') }}" target="_blank">link</a>.
-                            </small>
-                        </div>
-                        <div class="card-footer">
-                            <button type="submit" class="btn btn-primary">Generate Access Token</button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        @endif
 
         @if ($platform === 'movider')
             <div class="col-6">
-                <form action="/settings/generate_access_token/lazada" id="generate-token-form" method="post">
-                    @csrf
-                    <div class="card card-info">
-                        <div class="card-header">
-                            <h3 class="card-title">Movider Balance</h3>
-                        </div>
-                        <div class="card-body">
-                            <span>Current Movider Balance: $ <span id="movider-balance"></span></span> <br>
-                            <small>
-                                <a href="#" id="get-movider-balance"><i class="fa fa-refresh"></i> Refresh</a>
-                            </small>
-                        </div>
+                <div class="card card-info">
+                    <div class="card-header">
+                        <h3 class="card-title">Movider Balance</h3>
                     </div>
-                </form>
+                    <div class="card-body">
+                        <span>Current Movider Balance: $ <span id="movider-balance"></span></span> <br>
+                        <small>
+                            <a href="#" id="get-movider-balance"><i class="fa fa-refresh"></i> Refresh</a>
+                        </small>
+                    </div>
+                </div>
             </div>
         @endif
     </div>
