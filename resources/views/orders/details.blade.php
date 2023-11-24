@@ -780,7 +780,8 @@
                                             @endif
                                             @if ($loop->first)
                                             <td class="text-center align-middle d-none d-sm-table-cell" rowspan="{{ count($order_items) }}">
-                                                <span class="badge badge-{{ $item_status }} text-uppercase">{{ $item['status'] }}</span>
+                                                <span class="badge badge-{{ $item_status }} text-uppercase">{{ $item['status'] }}</span> <br>
+                                                <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
                                                 <span class="d-block mt-2">{{ $item['sla_time_stamp'] }}</span>
                                                 <small class="text-muted m-0">SLA Expiry Date</small>
                                             </td>
@@ -1020,6 +1021,12 @@
 
         .font-weight-100{
             font-weight: 100;
+        }
+
+        .custom-badge-success{
+            background-color: #D1EEC4 !important;
+            border: 1px solid #58C266 !important;
+            color: #58C266 !important;
         }
 
         @media print{

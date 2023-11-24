@@ -157,7 +157,8 @@
                         </div>
                         <div class="col-2 text-center">
                             @if ($loop->first)
-                            <span class="badge badge-{{ $status }} text-uppercase">{{ str_replace('_', ' ', $item['status']) }}</span>
+                            <span class="badge badge-{{ $status }} text-uppercase">{{ str_replace('_', ' ', $item['status']) }}</span> <br>
+                            <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
                             <span class="d-block mt-2 font-weight-bold">{{ $item['sla_time_stamp'] }}</span>
                             <small class="text-muted m-0">SLA Expiry Date</small>
                             @endif

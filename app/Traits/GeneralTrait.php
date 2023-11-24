@@ -39,6 +39,16 @@ trait GeneralTrait
         }
     }
 
+    public function saveJson($file, $data){
+        try {
+            Storage::disk('public')->put($file, json_encode($data));
+
+            return 1;
+        } catch (\Throwable $th) {
+            return 0;
+        }
+    }
+
     public function sendMail($recipient, $subject, $template, $data = []){
         try {
             Mail::mailer('smtp')->send($template, $data, function($message) use ($recipient, $subject){

@@ -167,7 +167,7 @@ class OrderController extends Controller
 
                 $order_paginate = collect($order_data)
                     ->put('current_page', $page)
-                    ->put('last_page', ceil($total / $pageSize))
+                    ->put('last_page', ceil($total / $pageSize) > 0 ? ceil($total / $pageSize) : 1)
                     ->forget('orders')->all();
 
                 $orderItems = collect($orderItems)->groupBy('order_id');
@@ -178,6 +178,9 @@ class OrderController extends Controller
                     foreach ($items[0]->order_items as $item) {
                         $sku = $item->sku;
                         $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
+
+                        $sla_timestamp = Carbon::parse($item->sla_time_stamp);
+                        $sla_diff = $sla_timestamp->diffInHours(Carbon::now());
                     
                         if (isset($tempItems[$tracking_code][$sku])) {
                             $tempItems[$tracking_code][$sku]['qty']++;
@@ -185,7 +188,8 @@ class OrderController extends Controller
                         } else {
                             $tempItems[$tracking_code][$sku] = [
                                 'qty' => 1,
-                                'sla_time_stamp' => Carbon::parse($item->sla_time_stamp)->format('M. d, Y - h:i A'),
+                                'sla_time_stamp' => $sla_timestamp->format('M. d, Y - h:i A'),
+                                'sla_diff' => $sla_diff,
                                 'sku' => $sku,
                                 'name' => $item->name,
                                 'status' => $item->status,
@@ -314,6 +318,9 @@ class OrderController extends Controller
                 $sku = $item->sku;
 
                 $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
+
+                $sla_timestamp = Carbon::parse($item->sla_time_stamp);
+                $sla_diff = $sla_timestamp->diffInHours(Carbon::now());
             
                 if (isset($items[$tracking_code][$sku])) {
                     $items[$tracking_code][$sku]['qty']++;
@@ -322,6 +329,7 @@ class OrderController extends Controller
                     $items[$tracking_code][$sku] = [
                         'qty' => 1,
                         'sla_time_stamp' => Carbon::parse($item->sla_time_stamp)->format('M. d, Y - h:i A'),
+                        'sla_diff' => $sla_diff,
                         'sku' => $sku,
                         'name' => $item->name,
                         'status' => $item->status,

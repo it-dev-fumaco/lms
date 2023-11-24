@@ -13,6 +13,12 @@
         .letter-spacing-1px{
             letter-spacing: 1px;
         }
+
+        .custom-badge-success{
+            background-color: #D1EEC4 !important;
+            border: 1px solid #58C266 !important;
+            color: #58C266 !important;
+        }
     </style>
 @endsection
 
