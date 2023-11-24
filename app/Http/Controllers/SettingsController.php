@@ -56,14 +56,13 @@ class SettingsController extends Controller
             }
 
             $response = $this->lazGenerateAccessToken($request->code);
-
             if($response->code != 0){
-                throw new \ErrorException('An error occured. Please try again.');
+                return redirect('/settings/api/' . $platform)->with("error", $response->code . ": " . $response->message);
             }
 
-            return redirect('/settings/api/' . $platform)->back()->with("success", 'Lazada access token has been generated!');
+            return redirect('/settings/api/' . $platform)->with("success", 'Lazada access token has been generated!');
         } catch (\Throwable $th) {
-            return redirect('/settings/api/' . $platform)->back()->with("error", 'An error occured while generating Lazada access token.');
+            return redirect('/settings/api/' . $platform)->with("error", 'An error occured while generating Lazada access token.');
         }
     }
 
