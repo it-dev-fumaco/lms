@@ -132,7 +132,8 @@ class OrderController extends Controller
                 $parameters['status'] = $status;
             }
 
-            $orders = [];
+            $orders = $orderList = [];
+            $total = 0;
             if($order_id){
                 $order_data = $this->lazGetOrder($order_id);
                 $data = isset($order_data->data) ? $order_data->data : [];
@@ -144,82 +145,91 @@ class OrderController extends Controller
                 $total = $order_data['countTotal'];
             }else{
                 $order_data = $this->lazGetOrders($parameters);
-                $order_data = $order_data->data ? $order_data->data : [];
-                $orders = $order_data->orders;
-                $total = $order_data->countTotal;
+                if (isset($order_data->data)) {
+                    $order_data = $order_data->data;
+                    $orders = $order_data->orders;
+                    $total = $order_data->countTotal;
+                }
             }
 
-            $orderIds = collect($orders)->pluck('order_id')->toArray();
-            $ordersItems = $this->lazGetMultipleOrderItems($orderIds);
+            if ($order_data->code == 0) {
+                $orderIds = collect($orders)->pluck('order_id')->toArray();
+                $ordersItems = $this->lazGetMultipleOrderItems($orderIds);
+                $orderItems = isset($ordersItems->data) ? $ordersItems->data : [];
 
-            if($orders){
-                $orders = collect($orders)->map(function ($order) {
-                    $order->total_amount = ($order->price - $order->voucher) + $order->shipping_fee;
-                    $max_status = count($order->statuses) > 0 ? count($order->statuses) - 1 : 0;
-                    $order->status = Str::replace('_', ' ', $order->statuses[$max_status]);
-                    return $order;
-                });
-            }
-
-            $order_data = collect($order_data)
-                ->put('current_page', $page)
-                ->put('last_page', ceil($total / $pageSize))
-                ->forget('orders')->all();
-
-            $orderItems = collect($ordersItems->data)->groupBy('order_id');
-
-            $itemsPerOrder = [];
-            foreach ($orderItems as $order_id => $items) {
-                $tempItems = [];
-                foreach ($items[0]->order_items as $item) {
-                    $sku = $item->sku;
-                    $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
-                
-                    if (isset($tempItems[$tracking_code][$sku])) {
-                        $tempItems[$tracking_code][$sku]['qty']++;
-                        $tempItems[$tracking_code][$sku]['amount'] += $item->item_price;
-                    } else {
-                        $tempItems[$tracking_code][$sku] = [
-                            'qty' => 1,
-                            'sla_time_stamp' => Carbon::parse($item->sla_time_stamp)->format('M. d, Y - h:i A'),
-                            'sku' => $sku,
-                            'name' => $item->name,
-                            'status' => $item->status,
-                            'image' => $item->product_main_image,
-                            'item_price' => $item->item_price,
-                            'product_detail_url' => $item->product_detail_url,
-                            'variation' => $item->variation,
-                            'fulfillment_sla' => $item->fulfillment_sla,
-                            'warehouse_code' => $item->warehouse_code,
-                            'shipment_provider' => $item->shipment_provider,
-                            'tracking_code' => $item->tracking_code,
-                            'shipping_provider_type' => $item->shipping_provider_type,
-                            'amount' => $item->item_price,
-                        ];
-                    }
+                if($orders){
+                    $orders = collect($orders)->map(function ($order) {
+                        $order->total_amount = ($order->price - $order->voucher) + $order->shipping_fee;
+                        $max_status = count($order->statuses) > 0 ? count($order->statuses) - 1 : 0;
+                        $order->status = Str::replace('_', ' ', $order->statuses[$max_status]);
+                        return $order;
+                    });
                 }
 
-                $itemsPerOrder[$order_id] = $tempItems;
+                $order_data = collect($order_data)
+                    ->put('current_page', $page)
+                    ->put('last_page', ceil($total / $pageSize))
+                    ->forget('orders')->all();
+
+                $orderItems = collect($ordersItems)->groupBy('order_id');
+
+                $itemsPerOrder = [];
+                foreach ($orderItems as $order_id => $items) {
+                    $tempItems = [];
+                    foreach ($items[0]->order_items as $item) {
+                        $sku = $item->sku;
+                        $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
+                    
+                        if (isset($tempItems[$tracking_code][$sku])) {
+                            $tempItems[$tracking_code][$sku]['qty']++;
+                            $tempItems[$tracking_code][$sku]['amount'] += $item->item_price;
+                        } else {
+                            $tempItems[$tracking_code][$sku] = [
+                                'qty' => 1,
+                                'sla_time_stamp' => Carbon::parse($item->sla_time_stamp)->format('M. d, Y - h:i A'),
+                                'sku' => $sku,
+                                'name' => $item->name,
+                                'status' => $item->status,
+                                'image' => $item->product_main_image,
+                                'item_price' => $item->item_price,
+                                'product_detail_url' => $item->product_detail_url,
+                                'variation' => $item->variation,
+                                'fulfillment_sla' => $item->fulfillment_sla,
+                                'warehouse_code' => $item->warehouse_code,
+                                'shipment_provider' => $item->shipment_provider,
+                                'tracking_code' => $item->tracking_code,
+                                'shipping_provider_type' => $item->shipping_provider_type,
+                                'amount' => $item->item_price,
+                            ];
+                        }
+                    }
+
+                    $itemsPerOrder[$order_id] = $tempItems;
+                }
+
+                foreach ($orders as $order) {
+                    $max_status = count($order->statuses) > 0 ? count($order->statuses) - 1 : 0;
+                    $order_status = $order->statuses[$max_status];
+                    $order_status = str_replace('_', ' ', $order_status);
+
+                    $order_items = array_key_exists($order->order_id, $itemsPerOrder) ? $itemsPerOrder[$order->order_id] : [];
+                    $orderList[] = [
+                        'order_id' => $order->order_id,
+                        'order_items' => collect($order_items),
+                        'customer_name' => $order->customer_first_name . ' ' . $order->customer_last_name,
+                        'items_count' => $order->items_count,
+                        'order_status' => $order_status,
+                        'created_at' => Carbon::parse($order->created_at)->format('M. d, Y - h:i A')
+                    ];
+                }
             }
 
-            $orderList = [];
-            foreach ($orders as $order) {
-                $max_status = count($order->statuses) > 0 ? count($order->statuses) - 1 : 0;
-                $order_status = $order->statuses[$max_status];
-                $order_status = str_replace('_', ' ', $order_status);
+            $errorMessage = null;
+            if ($order_data->code == 'IllegalAccessToken') {
+                $errorMessage = 'The Lazada access token is invalid or expired. Please contact your System Administrator.';
+            } 
 
-                $order_items = array_key_exists($order->order_id, $itemsPerOrder) ? $itemsPerOrder[$order->order_id] : [];
-                $orderList[] = [
-                    'order_id' => $order->order_id,
-                    'order_items' => collect($order_items),
-                    'customer_name' => $order->customer_first_name . ' ' . $order->customer_last_name,
-                    'items_count' => $order->items_count,
-                    'order_status' => $order_status,
-                    'created_at' => Carbon::parse($order->created_at)->format('M. d, Y - h:i A')
-                ];
-            }
-
-            return view('orders/list', compact('order_data', 'orderList'));
+            return view('orders/list', compact('order_data', 'orderList', 'errorMessage'));
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -331,7 +341,6 @@ class OrderController extends Controller
 
             return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
         } catch (\Throwable $th) {
-            throw $th;
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }
     }
@@ -357,7 +366,7 @@ class OrderController extends Controller
              
             $order_data = $this->lazGetOrders($parameters);
 
-            return $order_data->data ? number_format($order_data->data->countTotal) : 0;
+            return isset($order_data->data) ? number_format($order_data->data->countTotal) : 0;
         } catch (\Throwable $th) {
             throw $th;
         }

@@ -6,7 +6,6 @@ use Validator;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Http;
 use App\Traits\GeneralTrait;
 use App\Traits\LazadaTrait;
 
@@ -50,21 +49,21 @@ class SettingsController extends Controller
 
     public function generateAccessToken($platform, Request $request){
         try {
-            $validator = Validator::make($request->all(), ['auth_code' => 'required']);
+            $validator = Validator::make($request->all(), ['code' => 'required']);
 
             if ($validator->fails()) {
                 throw new \ErrorException('Authentication Code is required');
             }
 
-            $response = $this->lazGenerateAccessToken($request->auth_code);
+            $response = $this->lazGenerateAccessToken($request->code);
 
             if($response->code != 0){
                 throw new \ErrorException('An error occured. Please try again.');
             }
 
-            return response()->json(['success' => 1, 'message' => 'Lazada access token has been generated!']);
+            return redirect()->back()->with("success", 'Lazada access token has been generated!');
         } catch (\Throwable $th) {
-            throw $th;
+            return redirect()->back()->with("error", 'An error occured while generating Lazada access token.');
         }
     }
 

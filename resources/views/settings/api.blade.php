@@ -25,24 +25,6 @@
 @section('content')
 <!-- Main content -->
 <section class="content">
-    @if(session()->has('success'))
-        <div class="row">
-            <div class="col">
-                <div class="alert alert-success alert-dismissible fade show text-center" role="alert">
-                    {!! session()->get('success') !!}
-                </div>
-            </div>
-        </div>
-    @endif
-    @if(session()->has('error'))
-        <div class="row">
-            <div class="col">
-                <div class="alert alert-danger alert-dismissible fade show text-center" role="alert">
-                    {!! session()->get('error') !!}
-                </div>
-            </div>
-        </div>
-    @endif
     <div class="row">
         <div class="col-md-6">
             <form action="/settings/api/{{ $platform }}" method="post">
@@ -70,7 +52,12 @@
                         </div>
                     </div>
                     <div class="card-footer">
-                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> SAVE</button>
+                        <div class="d-flex flex-row justify-content-between">
+                            <button type="submit" class="btn btn-primary mr-auto"><i class="fas fa-save"></i> SAVE</button>
+                            @if ($platform === 'lazada')
+                            <a href="https://auth.lazada.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri={{ config($platform.'.callback_url') }}/&client_id={{ config($platform.'.app_key') }}" class="btn btn-secondary"><i class="fas fa-unlock"></i> Generate Access Token</a>
+                            @endif
+                        </div>
                     </div>
                 </div>
             </form>

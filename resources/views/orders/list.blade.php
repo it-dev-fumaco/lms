@@ -1,3 +1,8 @@
+@if ($errorMessage)
+<div class="callout callout-danger">
+    <p class="lead text-center">{{ $errorMessage }}</p>
+  </div>
+@else
 @forelse ($orderList as $order)
 <div class="card mt-1 mb-2">
     <div class="row border rounded mr-0 ml-0">
@@ -31,8 +36,6 @@
                                 @if (in_array($order['order_status'], ['packed', 'ready_to_ship']))
                                     <a class="dropdown-item" href="#" data-toggle="modal" data-target="#print-{{ $order['order_id'] }}">Print AWB</a>
                                 @endif
-                                {{-- <a class="dropdown-item" href="#">Confirm Order</a>
-                                <a class="dropdown-item" href="#">Ready to Ship</a> --}}
                                 @if (!in_array($order['order_status'], ['pending', 'confirmed', 'packed', 'canceled']))
                                     <a class="dropdown-item track-order" href="#" data-id="{{ $order['order_id'] }}">Track Order</a>
                                 @else
@@ -228,3 +231,4 @@
         </div>
     </div>
 </div>
+@endif

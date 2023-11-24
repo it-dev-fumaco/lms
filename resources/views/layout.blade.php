@@ -222,12 +222,12 @@
 
             @if(session()->has('success'))
                 <div class="callout callout-success font-responsive text-center pr-1 pl-1 pb-3 pt-3 m-2 font-size-10pt">
-                    {{ session()->get('success') }}
+                    <h6 class="m-0 p-0 text-muted font-weight-bold">{{ session()->get('success') }}</h6>
                 </div>
             @endif
             @if(session()->has('error'))
                 <div class="callout callout-danger font-responsive text-center pr-1 pl-1 pb-3 pt-3 m-2 font-size-10pt">
-                    {{ session()->get('error') }}
+                    <h6 class="m-0 p-0 text-muted font-weight-bold">{{ session()->get('error') }}</h6>
                 </div>
             @endif
 
