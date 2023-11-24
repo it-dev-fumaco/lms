@@ -61,9 +61,9 @@ class SettingsController extends Controller
                 throw new \ErrorException('An error occured. Please try again.');
             }
 
-            return redirect()->back()->with("success", 'Lazada access token has been generated!');
+            return redirect('/settings/api/' . $platform)->back()->with("success", 'Lazada access token has been generated!');
         } catch (\Throwable $th) {
-            return redirect()->back()->with("error", 'An error occured while generating Lazada access token.');
+            return redirect('/settings/api/' . $platform)->back()->with("error", 'An error occured while generating Lazada access token.');
         }
     }
 
