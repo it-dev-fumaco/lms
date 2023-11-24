@@ -396,7 +396,7 @@
                                     </div>
                                 @endif
 
-                                <button class="btn btn-sm btn-info font-responsive preview-receiving-copy" data-id="{{ $data->order_number }}"><i class="fas fa-print"></i> Print Receiving Copy</button>
+                                <button class="btn btn-sm btn-info font-responsive preview-receiving-copys" data-toggle="modal" data-target="#print-receiving-copy-modal" data-id="{{ $data->order_number }}"><i class="fas fa-print"></i> Print Receiving Copy</button>
 
                                 @if ($status == 'pending')
                                 <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#confirm-modal" {{ !$all_items_exists_in_erp ? 'disabled' : null }}>
@@ -417,7 +417,7 @@
                                 @endif
 
                                 <div class="modal fade" id="print-receiving-copy-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                    <div class="modal-dialog" role="document">
+                                    <div class="modal-dialog modal-xl" role="document">
                                         <div class="modal-content">
                                             <div class="modal-header bg-info">
                                                 <h5 class="modal-title" id="exampleModalLabel">Print Receiving Copy</h5>
@@ -425,8 +425,64 @@
                                                     <span aria-hidden="true">&times;</span>
                                                 </button>
                                             </div>
-                                            <div class="modal-body">
-                                                <div id="receiving-copy"></div>
+                                            <div class="modal-body text-left">
+                                                {{-- <div id="receiving-copy"></div> --}}
+                                                <div id="receiving-copy" class="col-12 p-0 height-11in">
+                                                    <div class="row">
+                                                        <div class="col-3 border-top-solid-30px-84D195"></div> 
+                                                        <div class="col-3 border-top-solid-30px-DAA3DB"></div> 
+                                                        <div class="col-6 row p-0" >
+                                                            <div class="col-11 h-100 border-top-solid-30px-A1B6DB"></div> 
+                                                            <div class="col-1 h-100 border-top-solid-30px-EDA2A4"></div> 
+                                                        </div>
+    
+                                                        <div class="col-12">
+                                                            <span class="receiving_copy__header_text text-uppercase">
+                                                                <b>Seller</b><span class="font-weight-100">Center</span>
+                                                            </span> <br>
+                                                            <b class="receiving_copy__merchant" >Merchant name: Fumaco, Inc.</b>
+                                                            <br>
+                                                            <br>
+                                                            <p class="receiving_copy__header_date">Carrier manifest printed on: {{ Carbon\Carbon::now()->format('d M Y h:i') }}</p>
+                                                            <br>
+                                                            <br>
+                                                            <table class="table">
+                                                                <tr>
+                                                                    <th class="p-2 receiving_copy__font_size border border-dark">Order Number</th>
+                                                                    <th class="p-2 receiving_copy__font_size border border-dark">Parcel Tracking Number</th>
+                                                                    <th class="p-2 receiving_copy__font_size border border-dark">Number of Pieces in Parcel</th>
+                                                                </tr>
+                                                                @foreach ($items as $tracking_code => $order_items)
+                                                                    @php
+                                                                        $total_qty_in_parcel = 0;
+                                                                        foreach ($order_items as $item_code => $item){
+                                                                            $total_qty_in_parcel += $item['qty'];
+                                                                        }
+                                                                    @endphp
+                                                                    <tr>
+                                                                        <td class="p-2 receiving_copy__font_size border border-dark">{{ $data->order_number }}</th>
+                                                                        <td class="p-2 receiving_copy__font_size border border-dark">{{ $tracking_code }}</th>
+                                                                        <td class="p-2 receiving_copy__font_size border border-dark">{{ $total_qty_in_parcel }}</th>
+                                                                    </tr>
+                                                                @endforeach
+                                                            </table>
+                                                            <br>
+                                                            <div class="border p-2 col-6 receiving_copy__font_size">
+                                                                Total Number of Parcels: {{ count($items) }}
+                                                            </div>
+                                                            <br>
+                                                            <div class="border col-6 receiving_copy__font_size height-121px">
+                                                                Date: {{ Carbon\Carbon::now()->format('d M Y h:i') }}
+                                                            </div>
+                                                            <div class="border col-6 receiving_copy__font_size height-121px">
+                                                                Signature of LEX Driver
+                                                            </div>
+                                                            <div class="border col-6 receiving_copy__font_size height-121px">
+                                                                Signature of Authorized Seller Personnel
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                             <div class="modal-footer">
                                                 <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
@@ -919,6 +975,50 @@
             display: none;
         }
 
+        .receiving_copy__header_text{
+            font-size: 42pt;
+        }
+
+        .receiving_copy__merchant{
+            font-size: 13pt;
+        }
+
+        .border-top-solid-30px-84D195{
+            border-top: solid 30px #84D195;
+        }
+
+        .border-top-solid-30px-DAA3DB{
+            border-top: solid 30px #DAA3DB;
+        }
+
+        .border-top-solid-30px-A1B6DB{
+            border-top: solid 30px #A1B6DB;
+        }
+
+        .border-top-solid-30px-EDA2A4{
+            border-top: solid 30px #EDA2A4;
+        }
+
+        .receiving_copy__header_date{
+            border-top: 8px solid #F2F2F2
+        }
+
+        #receiving-copy table{
+            margin-top: 5px;
+        }
+
+        .height-11in{
+            height: 11in;
+        }
+
+        .height-121px{
+            height: 121px;
+        }
+
+        .font-weight-100{
+            font-weight: 100;
+        }
+
         @media print{
             #sales-order-print-container{
                 font-size: 14pt !important;
@@ -926,6 +1026,18 @@
 
             #sales-order-print-container table{
                 font-size: 11pt !important
+            }
+
+            .receiving_copy__header_text{
+                font-size: 52pt !important;
+            }
+
+            .receiving_copy__merchant, .receiving_copy__header_date{
+                font-size: 15pt !important;
+            }
+
+            .receiving_copy__font_size{
+                font-size: 14pt !important;
             }
         }
     </style>
