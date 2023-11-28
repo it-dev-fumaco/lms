@@ -76,4 +76,23 @@ class SettingsController extends Controller
             throw $th;
         }
     }
+
+    public function emailForm(){
+        return view('settings.email');
+    }
+
+    public function saveEmail(Request $request){
+        try {
+            $values = $request->except('_token');
+
+            foreach($values as $key => $value){
+                $this->saveConfig($key, $value);
+            }
+
+            return redirect()->back()->with("success", "Email Setup Updated!");
+        } catch (\Throwable $th) {
+            throw $th;
+            return redirect()->back()->with("error", "An error occured. Please try again!");
+        }
+    }
 }

@@ -44,6 +44,9 @@ Route::group(['middleware' => ['throttle:global']], function(){
             Route::get('/api/{platform}', 'SettingsController@viewForm');
             Route::post('/api/{platform}', 'SettingsController@saveForm');
             Route::get('/api/movider/balance', 'SettingsController@getMoviderBalance');
+
+            Route::get('/email/setup', 'SettingsController@emailForm');
+            Route::post('/email/setup', 'SettingsController@saveEmail');
         });
         
         Route::get('/generate_access_token/{platform}', 'SettingsController@generateAccessToken');

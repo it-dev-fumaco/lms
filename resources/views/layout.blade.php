@@ -193,7 +193,7 @@
                         <li class="nav-header">SETTINGS</li>
                         <li class="nav-item {{ in_array($activePage, collect($apis)->pluck('name')->toArray()) ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link {{ in_array($activePage, collect($apis)->pluck('name')->toArray()) ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-tachometer-alt"></i>
+                                <i class="nav-icon fas fa-cogs"></i>
                                 <p>
                                     API Configuration
                                     <i class="right fas fa-angle-left"></i>
@@ -208,6 +208,23 @@
                                         </a>
                                     </li>
                                 @endforeach
+                            </ul>
+                        </li>
+                        <li class="nav-item {{ in_array($activePage, ['email']) ? 'menu-open' : null }}">
+                            <a href="#" class="nav-link {{ in_array($activePage, ['email']) ? 'active' : null }}">
+                                <i class="nav-icon fas fa-cogs"></i>
+                                <p>
+                                    Email Settings
+                                    <i class="right fas fa-angle-left"></i>
+                                </p>
+                            </a>
+                            <ul class="nav nav-treeview">
+                                <li class="nav-item">
+                                    <a href="/settings/email/setup" class="nav-link {{ $activePage == 'email' ? 'active' : null }}">
+                                        <i class="far fa-circle nav-icon"></i>
+                                        <p>Email Setup</p>
+                                    </a>
+                                </li>
                             </ul>
                         </li>
                     @endif
