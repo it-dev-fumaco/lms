@@ -99,7 +99,7 @@ class LoginController extends Controller
                             ->withInput($request->except('password'));
                     }
     
-                    $sms = $this->sendOTP($mobile);
+                    $sms = $this->sendOTP("$username@fumaco.com");
                     if(!$sms){
                         return redirect()->back()->withErrors('An error occured while sending OTP. Please try again.')
                             ->withInput($request->except('password'));
@@ -159,19 +159,11 @@ class LoginController extends Controller
         }
     }
 
-    public function sendOTP($number){
+    public function sendOTP($recipient){
         try {
             $otp = rand(11111, 99999);
 
-            $msg = "TWO-FACTOR AUTHENTICATION: Your OTP is $otp to login in LMS Admin, valid only within 10 mins. For any help, please contact us at it@fumaco.local";
-
-            $data = [
-                'from' => 'FUMACO',
-                'to' => $number,
-                'text' => $msg
-            ];
-
-            $this->moviderOP('sms', $data);
+            $mail = $this->sendMail($recipient, 'LMS - TWO-FACTOR AUTHENTICATION', 'mail_templates/otp', compact('otp'));
 
             Cache::put("OTP", $otp, now()->addMinutes(10));
 

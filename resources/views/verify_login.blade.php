@@ -1,5 +1,9 @@
 @extends('login_layout')
-
+@php
+    $username = Session::get('logged_user.username');
+    $username = str_replace('local', 'com', $username);
+    // $mobile = Session::get('logged_user.mobile');
+@endphp
 @section('content')
     <form action="/login/verify" method="post">
         @csrf
@@ -25,10 +29,10 @@
             </div>
             <!-- /.col -->
         </div>
-        <small>* Didn't receive an SMS? <a href="#" data-toggle="modal" data-target="#resend-sms-modal">&nbsp;<i class="fa fa-refresh font-size-8pt"></i> Resend OTP</a></small>
+        <small>* Didn't receive an email? <a href="#" data-toggle="modal" data-target="#resend-otp-modal">&nbsp;<i class="fa fa-refresh font-size-8pt"></i> Resend OTP</a></small> <br>
     </form>
 
-    <div class="modal fade" id="resend-sms-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal fade" id="resend-otp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <div class="modal-header">
@@ -42,11 +46,19 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-primary" id="resend-sms">Resend</button>
+                    <button type="button" class="btn btn-primary send-otp" data-recipient="{{ $username }}">Resend</button>
                 </div>
             </div>
         </div>
     </div>
+@endsection
+
+@section('style')
+    <style>
+        a{
+            cursor: pointer;
+        }
+    </style>
 @endsection
 
 @section('script')
@@ -66,13 +78,11 @@
                     }
                 })
             }
-            
-            $(document).on('click', '#resend-sms', function (e){
-                e.preventDefault()
-                const mobile = '{{ Session::has("logged_user") ? Session::get("logged_user.mobile") : 0 }}'
+
+            const sendOTP = (recipient) => {
                 $.ajax({
                     type: 'get',
-                    url: `/login/send_otp/${mobile}`, // REMOVE THE NUMBER BEFORE COMMIT !!!
+                    url: `/login/send_otp/${recipient}`,
                     success: (response) => {
                         $('.modal').modal('hide')
                         showNotification("success", 'OTP sent!.', "fa fa-info")
@@ -81,6 +91,12 @@
                         showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
                     }
                 })
+            }
+            
+            $(document).on('click', '.send-otp', function (e){
+                e.preventDefault()
+                const recipient = $(this).data('recipient')
+                sendOTP(recipient)
             })
         })
     </script>
