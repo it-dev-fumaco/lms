@@ -184,10 +184,6 @@
                                     'name' => 'lazada_api',
                                     'title' => 'Lazada'
                                 ], 
-                                [
-                                    'name' => 'movider_api',
-                                    'title' => 'Movider'
-                                ]
                             ];
                         @endphp
                         <li class="nav-header">SETTINGS</li>
@@ -204,7 +200,7 @@
                                     <li class="nav-item">
                                         <a href="/settings/api/{{ strtolower($api['title']) }}" class="nav-link {{ $activePage == $api['name'] ? 'active' : '' }}">
                                             <i class="far fa-circle nav-icon"></i>
-                                            <p>{{ $api['title'] == 'Movider' ? 'Movider (SMS)' : $api['title'] }}</p>
+                                            <p>{{ $api['title'] }}</p>
                                         </a>
                                     </li>
                                 @endforeach

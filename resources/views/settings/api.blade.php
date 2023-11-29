@@ -62,22 +62,6 @@
                 </div>
             </form>
         </div>
-
-        @if ($platform === 'movider')
-            <div class="col-6">
-                <div class="card card-info">
-                    <div class="card-header">
-                        <h3 class="card-title">Movider Balance</h3>
-                    </div>
-                    <div class="card-body">
-                        <span>Current Movider Balance: $ <span id="movider-balance"></span></span> <br>
-                        <small>
-                            <a href="#" id="get-movider-balance"><i class="fa fa-refresh"></i> Refresh</a>
-                        </small>
-                    </div>
-                </div>
-            </div>
-        @endif
     </div>
 </section>
 @endsection
@@ -117,28 +101,6 @@
                 }
             });
         })
-
-        @if ($platform === 'movider')
-            const getMoviderBalance = () => {
-                $.ajax({
-                    type: 'get',
-                    url: '/settings/api/movider/balance',
-                    success: (response) => {
-                        $('#movider-balance').text(response.amount)
-                        $('#movider-balance-last-check').text(response.date)
-                    },
-                    error: (error, xhr, e) => {
-                        showNotification("danger", error.responseJSON.message, "fa fa-info")
-                    }
-                });
-            }
-
-            getMoviderBalance()
-            $(document).on('click', '#get-movider-balance', function (e) {
-                e.preventDefault()
-                getMoviderBalance()
-            })
-        @endif
     })
 </script>
     

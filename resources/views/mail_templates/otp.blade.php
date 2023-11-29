@@ -36,16 +36,12 @@
         display: block;
     }
 
-    .line-height-15px{
-        line-height: 15px;
-    }
-
     .font-size-40pt{
         font-size: 40pt !important;
     }
     
     .font-size-14pt{
-        font-size: 16px;
+        font-size: 14px;
     }
 
     .margin-left-10prcnt{
