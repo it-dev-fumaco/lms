@@ -66,17 +66,6 @@ class SettingsController extends Controller
         }
     }
 
-    public function getMoviderBalance(){
-        try {
-            $sms = $this->moviderOP('balance');
-            $sms['date'] = Carbon::now()->format('M. d, Y - h:i A');
-
-            return response()->json($sms);
-        } catch (\Throwable $th) {
-            throw $th;
-        }
-    }
-
     public function emailForm(){
         return view('settings.email');
     }
@@ -91,7 +80,6 @@ class SettingsController extends Controller
 
             return redirect()->back()->with("success", "Email Setup Updated!");
         } catch (\Throwable $th) {
-            throw $th;
             return redirect()->back()->with("error", "An error occured. Please try again!");
         }
     }

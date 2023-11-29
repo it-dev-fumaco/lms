@@ -3,6 +3,9 @@
 @section('content')
     <form action="/login" method="post">
         @csrf
+        @if(session('error'))
+        <small class="text-danger">* {{ session('error') }}</small>
+        @endif
         <div class="input-group mb-3">
             <input type="text" name="email" class="form-control" placeholder="Email" required>
             <div class="input-group-append">

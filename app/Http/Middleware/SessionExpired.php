@@ -20,6 +20,8 @@ class SessionExpired {
             $this->session->forget('lastActivityTime');
             $this->session->flush();
             auth()->logout();
+
+            return redirect('/login')->with('error', 'Session Expired! Please login again.');
         }
         
         $isLoggedIn ? $this->session->put('lastActivityTime', time()) : $this->session->forget('lastActivityTime');

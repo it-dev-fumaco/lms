@@ -93,7 +93,7 @@
                     url: `/login/send_otp/${recipient}`,
                     success: (response) => {
                         $('.modal').modal('hide')
-                        showNotification("success", 'OTP sent!.', "fa fa-info")
+                        showNotification("success", 'OTP has been sent. Please check your email.', "fa fa-info")
                     },
                     error: (error, xhr, e) => {
                         showNotification("danger", 'An error occured. Please try again.', "fa fa-info")

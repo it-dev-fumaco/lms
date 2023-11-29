@@ -99,7 +99,7 @@ class LoginController extends Controller
                             ->withInput($request->except('password'));
                     }
     
-                    $sms = $this->sendOTP("$username@fumaco.com");
+                    $sms = $this->sendOTP($username);
                     if(!$sms){
                         return redirect()->back()->withErrors('An error occured while sending OTP. Please try again.')
                             ->withInput($request->except('password'));
@@ -163,13 +163,12 @@ class LoginController extends Controller
         try {
             $otp = rand(11111, 99999);
 
-            $mail = $this->sendMail($recipient, 'LMS - TWO-FACTOR AUTHENTICATION', 'mail_templates/otp', compact('otp'));
+            $mail = $this->sendMail("$recipient@fumaco.com", 'LMS - TWO-FACTOR AUTHENTICATION', 'mail_templates/otp', compact('otp'));
 
             Cache::put("OTP", $otp, now()->addMinutes(10));
 
             return 1;
         } catch (\Throwable $th) {
-            // throw $th;
             return 0;
         }
     }
