@@ -2,13 +2,19 @@
 @php
     $username = Session::get('logged_user.username');
     $username = str_replace('local', 'com', $username);
-    // $mobile = Session::get('logged_user.mobile');
+    // Split the email address into username and domain
+    list($username, $domain) = explode('@', $username);
+    // Replace the middle part of the username with asterisks
+    $maskedUsername = substr_replace($username, str_repeat('*', strlen($username) - 2), 1, -1);
+    // Concatenate the masked username and the domain to get the masked email address
+    $maskedEmail = $maskedUsername . '@' . $domain;
 @endphp
 @section('content')
     <form action="/login/verify" method="post">
         @csrf
+        <h5 class="font-weight-bold text-center mb-3">OTP Verification</h5>
+        <p class="text-center d-block mb-3">Please enter the code that was sent to <b>{{ $maskedEmail }}</b></p>
         <div class="input-group mb-3">
-            <label class="text-center">An OTP has been sent to your mobile number</label>
             <input type="text" name="otp" class="form-control" placeholder="OTP" required>
             <div class="input-group-append">
                 <div class="input-group-text">
@@ -25,11 +31,13 @@
         @endif
         <div class="row">
             <div class="col-12">
-                <button type="submit" class="btn btn-primary btn-block">Verify</button>
+                <button type="submit" class="btn btn-primary btn-block text-uppercase">Verify</button>
+                <div class="d-block text-center mt-2 mb-1">
+                    <a href="#" class="font-weight-bold" data-toggle="modal" data-target="#resend-otp-modal">Resend OTP <i class="fas fa-caret-right"></i></a>
+                </div>
             </div>
             <!-- /.col -->
         </div>
-        <small>* Didn't receive an email? <a href="#" data-toggle="modal" data-target="#resend-otp-modal">&nbsp;<i class="fa fa-refresh font-size-8pt"></i> Resend OTP</a></small> <br>
     </form>
 
     <div class="modal fade" id="resend-otp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -42,7 +50,7 @@
                     </button>
                 </div>
                 <div class="modal-body text-center">
-                    <span>Resend OTP?</span>
+                    <span>Resend OTP to <b>{{ $maskedEmail }}</b>?</span>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>

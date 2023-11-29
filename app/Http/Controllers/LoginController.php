@@ -184,7 +184,7 @@ class LoginController extends Controller
 
     public function verify(Request $request){
         if(!Cache::has('OTP')){
-            return redirect('/login')->withErrors('OTP has expired. Please try again');
+            return redirect('/login')->withErrors('OTP has expired. Please login again.');
         }
 
         $otp = Cache::get('OTP');

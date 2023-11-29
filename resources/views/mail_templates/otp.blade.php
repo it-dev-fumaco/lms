@@ -7,7 +7,7 @@
             </h1>
             <br>
             <p class="d-block line-height-15px font-size-14pt">
-                Here is your one-time password to verify your acount, use this code to continue logging into your account.
+                Here is your one-time password to verify your account, use this code to continue logging into your account.
             </p>
             <p class="d-block line-height-15px font-size-14pt">
                 This code is only valid for 10 minutes only. If you did not initiate this request, please inform the system administrator.
@@ -45,7 +45,7 @@
     }
     
     .font-size-14pt{
-        font-size: 14pt;
+        font-size: 16px;
     }
 
     .margin-left-10prcnt{
