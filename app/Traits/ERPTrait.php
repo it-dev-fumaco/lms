@@ -113,6 +113,7 @@ trait ERPTrait
                 'sales_type' => "Sales DR",
                 'sales_person' => $this->branch,
                 'company' => "FUMACO Inc.",
+                'status' => "To Deliver and Bill",
                 'transaction_date' => $currentDate->format('Y-m-d'),
                 'delivery_date' => $currentDate->format('Y-m-d'),
                 'po_no' => $orderDetails->data->order_number,
