@@ -223,6 +223,12 @@
                                 </li>
                             </ul>
                         </li>
+                        <li class="nav-item {{ in_array($activePage, ['system']) ? 'menu-open' : null }}">
+                            <a href="/settings/system" class="nav-link {{ $activePage == 'system' ? 'active' : null }}">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>System Settings</p>
+                            </a>
+                        </li>
                     @endif
                 </ul>
                 <!-- /.sidebar-menu -->

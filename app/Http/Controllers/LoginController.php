@@ -130,20 +130,20 @@ class LoginController extends Controller
                 }
 
                 $attempts = Cache::increment($lockoutKey.'_attempts', 1);
-                $locked_out = 0;
+                // $locked_out = 0;
 
                 $log = [
                     'username' => $request->email,
                     'ip' => $request->ip(),
                     'timestamp' => Carbon::now()->toDateTimeString(),
-                    'attempts' => $attempts,
-                    'locked_out' => $locked_out
+                    'attempts' => $attempts
+                    // 'locked_out' => $locked_out
                 ];
 
                 if ($attempts >= 3) {
                     Cache::put($lockoutKey, true, Carbon::now()->addMinutes(45));
                     Cache::put($lockoutKey.'_timestamp', Carbon::now()->toDateTimeString(), Carbon::now()->addMinutes(45));
-                    $locked_out = 1;
+                    // $locked_out = 1;
     
                     $error = 'Too many failed attempts. Please try again later.';
                     $this->sendMail('it@fumaco.com', 'LMS - A User has been locked out', 'mail_templates/lockout', $log);
@@ -208,22 +208,18 @@ class LoginController extends Controller
     }
 
     public function failedLogin($data){
-        $log_data = $this->getJson('logs.json');
-        $failed_logins = isset($log_data['failed_login']) ? $log_data['failed_login'] : [];
+        $ip = str_replace('.', '-', $data['ip']);
+        $lockedout_arr = Cache::has('lockedout_users') ? Cache::get('lockedout_users') : [];
 
-        $log_index = collect($failed_logins)->search(function ($log) use ($data) {
-            $logDate = Carbon::parse($log['timestamp'])->toDateString();
-            return $logDate == Carbon::now()->toDateString() && $data['ip'] === $log['ip'] && $data['username'] === $log['username'];
-        });
-
-        if($log_index !== false){
-            $log_data['failed_login'][$log_index]['attempts'] = $log_data['failed_login'][$log_index]['attempts'] + 1;
-            $log_data['failed_login'][$log_index]['timestamp'] = Carbon::now()->toDateTimeString();
-            $log_data['failed_login'][$log_index]['locked_out'] = $data['locked_out'];
+        if(isset($lockedout_arr[$ip])){
+            $attempts = $lockedout_arr[$ip]['attempts'] + 1;
+            $lockedout_arr[$ip]['attempts'] = $attempts;
+            $lockedout_arr[$ip]['timestamp'] = Carbon::now()->toDateTimeString();
         }else{
-            $log_data['failed_login'][] = $data;
+            $lockedout_arr[$ip] = $data;
         }
-        Storage::disk('public')->put('logs.json', json_encode($log_data));
+
+        Cache::put('lockedout_users', $lockedout_arr, Carbon::now()->addMinutes(45));
 
         return 1;
     }
