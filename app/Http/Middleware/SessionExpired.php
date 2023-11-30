@@ -21,6 +21,10 @@ class SessionExpired {
             $this->session->flush();
             auth()->logout();
 
+            if($request->ajax()){
+                return response()->json(['message' => 'Session Expired! Please login again.'], 401);
+            }
+
             return redirect('/login')->with('error', 'Session Expired! Please login again.');
         }
         

@@ -317,6 +317,12 @@
                 })
             }
 
+            $(document).on('ajaxError', function(event, xhr, settings, thrownError) {
+				if(typeof xhr.status !== 'undefined' && xhr.status == 401){
+                    window.location.href = '/login'
+				}
+			})
+
             $(document).on('click', '.track-order', function(e){
                 e.preventDefault()
                 const id = $(this).data('id')
