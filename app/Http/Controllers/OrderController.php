@@ -35,9 +35,9 @@ class OrderController extends Controller
 
             info(json_encode($lazResponse));
 
-            return response()->json([ 'message' => 'Order Confirmed.' ], 200);
+            return redirect()->with('success', 'Order Confirmed!');
         } catch (\Throwable $th) {
-            return response()->json([ 'message' => 'An error occured while updating order.' ], 500);
+            return redirect()->with('error', 'An error occured while updating order.');
         }
     }
 
@@ -59,9 +59,9 @@ class OrderController extends Controller
 
             info(json_encode($lazResponse));
 
-            return response()->json([ 'message' => 'Ready to Ship.' ], 200);
+            return redirect()->with('success', 'Ready to Ship.');
         } catch (\Throwable $th) {
-            return response()->json([ 'message' => 'An error occured while updating order.' ], 500);
+            return redirect()->with('error', 'An error occured while updating order.');
         }
     }
 
