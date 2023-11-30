@@ -87,6 +87,10 @@ class MainController extends Controller
                 throw new \ErrorException('An error occured. Please try again.');
             }
 
+            $salesOrderNo = $response['data']['name'];
+
+            $this->erpCreateDeliveryNote($salesOrderNo);
+
             return redirect()->back()->with('success', 'Sales Order Created!');
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', $th->getMessage());
