@@ -1,18 +1,18 @@
 <table class="table table-bordered table-striped font-size-10pt">
     <tr>
-        <th class="p-2">IP Address</th>
-        <th class="p-2">Username</th>
-        <th class="p-2">No. of Attempts</th>
-        <th class="p-2">Last Login</th>
-        <th class="p-2">Action</th>
+        <th class="p-2 text-center">IP Address</th>
+        <th class="p-2 text-center">Username</th>
+        <th class="p-2 text-center">No. of Attempts</th>
+        <th class="p-2 text-center">Last Login</th>
+        <th class="p-2 text-center">Action</th>
     </tr>
     @forelse ($locked_users as $key => $user)
         <tr>
-            <td class="p-2">{{ $user['ip'] }}</td>
-            <td class="p-2">{{ $user['username'] }}</td>
-            <td class="p-2">{{ number_format($user['attempts']) }}</td>
-            <td class="p-2">{{ Carbon\Carbon::parse($user['timestamp'])->format('M. d, Y - h:i A') }}</td>
-            <td class="p-2">
+            <td class="p-2 text-center">{{ $user['ip'] }}</td>
+            <td class="p-2 text-center">{{ $user['username'] }}</td>
+            <td class="p-2 text-center">{{ number_format($user['attempts']) }}</td>
+            <td class="p-2 text-center">{{ Carbon\Carbon::parse($user['timestamp'])->format('M. d, Y - h:i A') }}</td>
+            <td class="p-2 text-center">
                 <a href="#" data-toggle='modal' data-target="#unlock-{{ $key }}-modal"><i class="fa fa-unlock-alt"></i> Unlock Account</a>
 
                 <div class="modal" id="unlock-{{ $key }}-modal" tabindex="-1" role="dialog">
