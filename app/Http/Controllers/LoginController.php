@@ -92,15 +92,8 @@ class LoginController extends Controller
                 $isAllowed = count($allowedUserGroups) > 0 ? true : false;
     
                 if ($isAllowed) {
-                    $mobile = $user->getFirstAttribute('mobile');
-    
-                    if (!$mobile) {
-                        return redirect()->back()->withErrors('Unable to send OTP, please set user mobile.')
-                            ->withInput($request->except('password'));
-                    }
-    
-                    $sms = $this->sendOTP($username);
-                    if(!$sms){
+                    $otp = $this->sendOTP($username);
+                    if(!$otp){
                         return redirect()->back()->withErrors('An error occured while sending OTP. Please try again.')
                             ->withInput($request->except('password'));
                     }
@@ -109,7 +102,6 @@ class LoginController extends Controller
                         'username' => $full_username,
                         'last_login' => Carbon::now()->toDateTimeString(),
                         'user_group' => collect($allowedUserGroups)->first(),
-                        'mobile' => $mobile,
                         'verified' => 0
                     ];
             
