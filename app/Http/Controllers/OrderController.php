@@ -357,6 +357,8 @@ class OrderController extends Controller
             foreach ($item_data as $item) {
                 $sku = $item->sku;
 
+                $item_code = $tempItems[$sku]['item_code'];
+
                 $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
 
                 $sla_timestamp = Carbon::parse($item->sla_time_stamp);
@@ -383,7 +385,7 @@ class OrderController extends Controller
                         'tracking_code' => $item->tracking_code,
                         'shipping_provider_type' => $item->shipping_provider_type,
                         'amount' => $item->item_price,
-                        'erp_status' => isset($packing_slip_items[$sku]) ? $packing_slip_items[$sku][0]['status'] : '-'
+                        'erp_status' => isset($packing_slip_items[$item_code]) ? $packing_slip_items[$item_code][0]['status'] : '-',
                     ];
                 }
             }
