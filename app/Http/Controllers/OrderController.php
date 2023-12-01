@@ -28,7 +28,11 @@ class OrderController extends Controller
 
                 $salesOrderNo = $erpResponse['data']['name'];
 
-                $this->erpCreateDeliveryNote($salesOrderNo);
+                $drRes = $this->erpCreateDeliveryNote($salesOrderNo);
+
+                info(json_encode($erpResponse));
+                info(json_encode($drRes));
+                info($salesOrderNo);
             } else {
                 throw new \Exception($lazResponse->message);
             }
