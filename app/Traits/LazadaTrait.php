@@ -206,7 +206,7 @@ trait LazadaTrait
             $lazOp = $this->createLazopClient();
             $lazRequest = new LazopRequest('/order/package/rts', 'POST');
         
-            $lazRequest->addApiParam('readyToShipReq', $readyToShipReq);
+            $lazRequest->addApiParam('readyToShipReq', json_encode($readyToShipReq));
         
             return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
         } catch (\Throwable $th) {
