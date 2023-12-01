@@ -98,7 +98,6 @@ class SettingsController extends Controller
                 $last_login = Carbon::parse($q['timestamp']);
                 $check_expiry = $last_login->diffInMinutes($now);
 
-                return $last_login->toDateString() === $now->toDateString() && $check_expiry < 45;
                 return $last_login->toDateString() === $now->toDateString() && $check_expiry < 45 && $q['attempts'] >= 3;
             })->values()->all();
 

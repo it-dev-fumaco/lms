@@ -94,7 +94,7 @@ class OrderController extends Controller
         }
     }
 
-    public function printManifest($orderId){
+    public function printManifest($orderId){ // This will be used for printing receiving copy once the data has been unmasked
         try {
             $lazResponse = $this->lazaPrintAll($orderId, 'carrierManifest');
             
@@ -113,6 +113,55 @@ class OrderController extends Controller
         } catch (\Throwable $th) {
             return response()->json([ 'message' => 'An error occured while printing the receiving copy.' ], 500);
         }
+    }
+
+    public function printManifestManual($order_number){
+        $item_data = $this->lazGetOrderItems($order_number);
+        $item_data = $item_data ? $item_data->data : [];
+
+        $tempItems = [];
+        foreach ($item_data as $item) {
+            $sku = $item->sku;
+        
+            if (!array_key_exists($sku, $tempItems)) {
+                $tempItems[$sku] = [
+                    'name' => $item->name,
+                    'status' => $item->status,
+                    'image' => $item->product_main_image,
+                ];
+            }
+        }
+
+        $items = [];
+        foreach ($item_data as $item) {
+            $sku = $item->sku;
+
+            $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
+
+            if (isset($items[$tracking_code][$sku])) {
+                $items[$tracking_code][$sku]['qty']++;
+                $items[$tracking_code][$sku]['amount'] += $item->item_price;
+            } else {
+                $items[$tracking_code][$sku] = [
+                    'qty' => 1,
+                    'sku' => $sku,
+                    'name' => $item->name,
+                    'status' => $item->status,
+                    'image' => $item->product_main_image,
+                    'item_price' => $item->item_price,
+                    'product_detail_url' => $item->product_detail_url,
+                    'variation' => $item->variation,
+                    'fulfillment_sla' => $item->fulfillment_sla,
+                    'warehouse_code' => $item->warehouse_code,
+                    'shipment_provider' => $item->shipment_provider,
+                    'tracking_code' => $item->tracking_code,
+                    'shipping_provider_type' => $item->shipping_provider_type,
+                    'amount' => $item->item_price,
+                ];
+            }
+        }
+
+        return view('orders.print-formats.manifest', compact('items', 'order_number'));
     }
 
     public function getLazadaOrders(Request $request){
