@@ -538,6 +538,7 @@
                                                 <div class="modal-body">
                                                     <p class="text-center">Set Order <b>{{ $data->order_id }}</b>  as "<b>Ready to Ship</b>"?</p>
                                                     <input type="hidden" name="drNoteId" required value="{{ $delivery_note ? $delivery_note['name'] : '' }}">
+                                                    <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
