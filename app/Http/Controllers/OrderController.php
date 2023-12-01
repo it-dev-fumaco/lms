@@ -123,19 +123,6 @@ class OrderController extends Controller
         $item_data = $this->lazGetOrderItems($order_number);
         $item_data = $item_data ? $item_data->data : [];
 
-        $tempItems = [];
-        foreach ($item_data as $item) {
-            $sku = $item->sku;
-        
-            if (!array_key_exists($sku, $tempItems)) {
-                $tempItems[$sku] = [
-                    'name' => $item->name,
-                    'status' => $item->status,
-                    'image' => $item->product_main_image,
-                ];
-            }
-        }
-
         $items = [];
         foreach ($item_data as $item) {
             $sku = $item->sku;
