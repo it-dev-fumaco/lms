@@ -326,6 +326,12 @@
                                                                         {!! $sales_order['shipping_address'] !!}
                                                                     </div>
                                                                 </div>
+                                                                <div class="row">
+                                                                    <div class="col-3">Order Number:</div>
+                                                                    <div class="col-9 font-weight-bold">
+                                                                        {{ $data->order_number }}
+                                                                    </div>
+                                                                </div>
                                                             </div>
                                                             <div class="col-4">
                                                                 <div class="row">
@@ -1025,11 +1031,11 @@
 
         @media print{
             #sales-order-print-container{
-                font-size: 14pt !important;
+                font-size: 18pt !important;
             }
 
             #sales-order-print-container table{
-                font-size: 11pt !important
+                font-size: 15pt !important
             }
 
             .receiving_copy__header_text{
