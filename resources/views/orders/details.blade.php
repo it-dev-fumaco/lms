@@ -411,7 +411,7 @@
                                         @if ($sales_order)
                                         <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-so-modal">Print Sales Order</button>
                                         @endif
-                                        <button class="dropdown-item preview-receiving-copys" type="button" data-toggle="modal" data-target="#print-receiving-copy-modal" data-id="{{ $data->order_number }}">Print Receiving Copy</button>
+                                        <a href="/orders/lazada/utils/print-manifest/{{ $data->order_number }}" class="dropdown-item preview-receiving-copys" type="button" data-id="{{ $data->order_number }}" target="_blank">Print Receiving Copy</a>
                                     </div>
                                 </div>
 
@@ -419,7 +419,7 @@
                                     <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
 
-                                <div class="modal fade" id="print-receiving-copy-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                {{-- <div class="modal fade" id="print-receiving-copy-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <div class="modal-dialog modal-xl" role="document">
                                         <div class="modal-content">
                                             <div class="modal-header bg-info">
@@ -429,7 +429,6 @@
                                                 </button>
                                             </div>
                                             <div class="modal-body text-left">
-                                                {{-- <div id="receiving-copy"></div> --}}
                                                 <div id="receiving-copy" class="col-12 p-0 height-11in">
                                                     <div class="row">
                                                         <div class="col-3 border-top-solid-30px-84D195"></div> 
@@ -493,7 +492,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+                                </div> --}}
                             
                                 <div class="modal fade" id="confirm-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <form action="/confirm_order" method="POST">
@@ -668,8 +667,6 @@
                                                     break;
                                                 case 'delivered':
                                                 case 'shipped_back_success':
-                                                    $item_status = 'success';
-                                                    break;
                                                 case 'shipped':
                                                     $item_status = 'success';
                                                     break;
@@ -684,9 +681,6 @@
                                                     break;
                                                 case 'Issued':
                                                     $erp_status = 'primary';
-                                                    break;
-                                                case 'Pending':
-                                                    $erp_status = 'secondary';
                                                     break;
                                                 default:
                                                     $erp_status = 'secondary';
