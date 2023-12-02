@@ -756,7 +756,7 @@
                                                                 {{ $item['variation'] }}
                                                             </span>
                                                             <div class="text-left font-size-12pt">
-                                                                <span class="badge badge-{{ $item_status }} text-capitalize">{{ $item['status'] }}</span>
+                                                                <span class="badge badge-{{ $item_status }} text-capitalize">{{ str_replace('_', ' ', $item['status']) }}</span>
                                                                 <span class="badge badge-{{ $erp_status }} text-capitalize">{{ $item['erp_status'] }}</span>
                                                             </div>
                                                         </div>
@@ -781,7 +781,7 @@
                                             @endif
                                             @if ($loop->first)
                                             <td class="text-center align-middle d-none d-sm-table-cell" rowspan="{{ count($order_items) }}">
-                                                <span class="badge badge-{{ $item_status }} text-uppercase">{{ $item['status'] }}</span> <br>
+                                                <span class="badge badge-{{ $item_status }} text-uppercase">{{ str_replace('_', ' ', $item['status']) }}</span> <br>
                                                 <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
                                                 <span class="d-block mt-2">{{ $item['sla_time_stamp'] }}</span>
                                                 <small class="text-muted m-0">SLA Expiry Date</small>
