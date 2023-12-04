@@ -65,6 +65,7 @@ class OrderController extends Controller
 
             return redirect()->back()->with('success', 'Ready to Ship.');
         } catch (\Throwable $th) {
+            throw $th;
             return redirect()->back()->with('error', 'An error occured while updating order.');
         }
     }
@@ -191,7 +192,11 @@ class OrderController extends Controller
                 }
             }
 
-            if ($order_data->code == 0) {
+
+            $code = isset($order_data->code) ? $order_data->code : 1;
+            $code = isset($order_data['code']) ? $order_data['code'] : $code;
+
+            if ($code == 0) {
                 $orderIds = collect($orders)->pluck('order_id')->toArray();
                 $ordersItems = $this->lazGetMultipleOrderItems($orderIds);
                 $orderItems = isset($ordersItems->data) ? $ordersItems->data : [];
@@ -268,7 +273,7 @@ class OrderController extends Controller
             }
 
             $errorMessage = null;
-            if ($order_data->code == 'IllegalAccessToken') {
+            if ($code == 'IllegalAccessToken') {
                 $errorMessage = 'The Lazada access token is invalid or expired. Please contact your System Administrator.';
             } 
 
