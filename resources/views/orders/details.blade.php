@@ -270,6 +270,9 @@
                                                     <div class="modal-body text-center">
                                                         <p>Complete <b>Order {{ $data->order_number }}</b>?</p>
                                                         <input type="hidden" name="salesOrderId" value="{{ $sales_order['name'] }}">
+                                                        <div class="callout callout-info">
+                                                            <small><b>* Note: Completing this order will automatically generate a submitted Sales Invoice</b></small>
+                                                        </div>
                                                     </div>
                                                     <div class="modal-footer">
                                                         <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
@@ -511,15 +514,17 @@
                                                         <span aria-hidden="true">&times;</span>
                                                     </button>
                                                 </div>
-                                                <div class="modal-body">
-                                                    <p class="text-center">Confirm Order <b>{{ $data->order_id }}</b> ?</p>
+                                                <div class="modal-body text-center">
+                                                    <p>Confirm Order <b>{{ $data->order_id }}</b> ?</p>
                                                     <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
+                                                    <div class="callout callout-info">
+                                                        <small><b>* Note: Confirming this order will automatically generate<br/>an approved Sales Order and a Draft Delivery Receipt</b></small>
+                                                    </div>
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
                                                     <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Confirm</button>
                                                 </div>
-                                            
                                             </div>
                                         </div>
                                     </form>
@@ -535,10 +540,13 @@
                                                     <span aria-hidden="true">&times;</span>
                                                     </button>
                                                 </div>
-                                                <div class="modal-body">
-                                                    <p class="text-center">Set Order <b>{{ $data->order_id }}</b>  as "<b>Ready to Ship</b>"?</p>
+                                                <div class="modal-body text-center">
+                                                    <p>Set Order <b>{{ $data->order_id }}</b>  as "<b>Ready to Ship</b>"?</p>
                                                     <input type="hidden" name="drNoteId" required value="{{ $delivery_note ? $delivery_note['name'] : '' }}">
                                                     <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
+                                                    <div class="callout callout-info">
+                                                        <small><b>* Note: Updating this order will automatically submit its Delivery Receipt</b></small>
+                                                    </div>
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
@@ -566,7 +574,7 @@
                                                             <b>Item</b>
                                                         </div>
                                                         <div class="col-6 col-md-4 p-2 border">
-                                                            <b>Barcode</b>
+                                                            <b>Lazada SKU</b>
                                                         </div>
                                                         <div class="col-6 col-md-4 p-2 border">
                                                             <b>ERP Item Code</b>

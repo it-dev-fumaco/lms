@@ -54,32 +54,39 @@
     <div class="container-fluid">
         <div class="p-2">
             <div class="pt-0 pb-2 d-none d-md-block mt-1 mb-2">
-                <ul class="nav nav-pills" id="orders-tablist" role="tablist">
-                    <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="">
-                        <a class="nav-link border font-weight-bold" id="all-tab" data-toggle="pill" href="#custom-all" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">All</a>
-                    </li>
-                    @foreach ($order_statuses as $status => $statusName)
-                    <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="{{ $status }}">
-                        <a class="nav-link border font-weight-bold {{ $loop->first ? 'active' : '' }}" id="{{ $status }}-tab" data-toggle="pill" href="#custom-{{ $status }}" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">{{ $statusName }} <span class="badge badge-warning d-none" id="count-orders-{{ $status }}">0</span></a>
-                    </li>
-                    @endforeach
-                </ul>
-                <div class="tab-content">
-                    @foreach ($order_statuses as $status => $statusName)
-                    <div class="tab-pane fade {{ $loop->first ? ' show active' : '' }}" id="custom-{{ $status }}" role="tabpanel" aria-labelledby="{{ $status }}-tab">
+                <input type="hidden" name="lazada_status" value="pending">
+                <div class="row">
+                    <div class="col-9">
+                        <ul class="nav nav-pills" id="orders-tablist" role="tablist">
+                            <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="">
+                                <a class="nav-link border font-weight-bold" id="all-tab" data-toggle="pill" href="#custom-all" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">All</a>
+                            </li>
+                            @foreach ($order_statuses as $status => $statusName)
+                            <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="{{ $status }}">
+                                <a class="nav-link border font-weight-bold {{ $loop->first ? 'active' : '' }}" id="{{ $status }}-tab" data-toggle="pill" href="#custom-{{ $status }}" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">{{ $statusName }} <span class="badge badge-warning d-none" id="count-orders-{{ $status }}">0</span></a>
+                            </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    <div class="col-3">
                         <div class="row mb-2">
-                            <div class="col-4 offset-8 margin-top--45px">
+                            <div class="w-100">
                                 <div class="d-flex flex-row">
                                     <div class="input-group">
-                                        <input type="text" name="search_{{ $status }}" class="form-control" placeholder="Search Order Number...">
+                                        <input type="text" name="search" class="form-control" placeholder="Search Order Number...">
                                         <div class="input-group-append">
-                                            <button class="btn btn-info search-order-button" data-status="{{ $status }}" type="button"><i class="fas fa-search"></i></button>
+                                            <button class="btn btn-info search-order-button" data-status="" type="button"><i class="fas fa-search"></i></button>
                                         </div>
                                     </div>
-                                    <button class="btn btn-secondary refresh-order-button ml-2" data-status="{{ $status }}" type="button"><i class="fas fa-sync-alt"></i></button>
+                                    <button class="btn btn-secondary refresh-order-button ml-2" data-status="" type="button"><i class="fas fa-sync-alt"></i></button>
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+                <div class="tab-content">
+                    @foreach ($order_statuses as $status => $statusName)
+                    <div class="tab-pane fade {{ $loop->first ? ' show active' : '' }}" id="custom-{{ $status }}" role="tabpanel" aria-labelledby="{{ $status }}-tab">
                         <div class="card pt-2 pb-2 d-none d-md-block mt-1 mb-2 card-info card-outline">
                             <div class="d-flex flex-row text-uppercase font-weight-bold">
                                 <div class="col-4 text-center">Product Description</div>
@@ -98,19 +105,6 @@
                     </div>
                     @endforeach
                     <div class="tab-pane fade" id="custom-all" role="tabpanel" aria-labelledby="all-tab">
-                        <div class="row mb-2 margin-top--45px">
-                            <div class="col-4 offset-8">
-                                <div class="d-flex flex-row">
-                                    <div class="input-group">
-                                        <input type="text" name="search_all" class="form-control" placeholder="Search Order Number...">
-                                        <div class="input-group-append">
-                                            <button class="btn btn-info search-order-button" data-status="" type="button"><i class="fas fa-search"></i></button>
-                                        </div>
-                                    </div>
-                                    <button class="btn btn-secondary refresh-order-button ml-2" data-status="" type="button"><i class="fas fa-sync-alt"></i></button>
-                                </div>
-                            </div>
-                        </div>
                         <div class="card pt-2 pb-2 d-none d-md-block mt-1 mb-2 card-info card-outline">
                             <div class="d-flex flex-row text-uppercase font-weight-bold">
                                 <div class="col-4 text-center">Product Description</div>
@@ -155,7 +149,7 @@
             const $preloader = $("#custom-preloader" + status)
 
             $preloader.fadeIn();
-            const order_number = $('input[name="search_' + status + '"]').val()
+            const order_number = $('input[name="search"]').val()
             $.ajax({
                 type: 'GET',
                 url: '/orders/lazada',
@@ -208,13 +202,17 @@
 
         $(document).on('click', '#orders-tablist li', function (e){
             e.preventDefault()
-            loadLazOrders($(this).data('status'))
+            const status = $(this).data('status')
+
+            $('input[name="lazada_status"]').val(status)
+            loadLazOrders(status)
         })
 
         $(document).on('click', '.search-order-button', function (e){
             e.preventDefault()
+            const status = $('input[name="lazada_status"]').val()
 
-            loadLazOrders($(this).data('status'))
+            loadLazOrders(status)
         })
 
         const countOrders = (status = '') => {
