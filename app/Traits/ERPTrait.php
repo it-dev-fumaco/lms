@@ -143,6 +143,7 @@ trait ERPTrait
                     'rate' => $soItem['rate'],
                     'against_sales_order' => $soItem['parent'],
                     'so_detail' => $soItem['name'],
+                    'warehouse' => 'R Warehouse P2 - FI'
                 ];
             }
 
