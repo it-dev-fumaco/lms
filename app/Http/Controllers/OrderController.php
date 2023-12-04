@@ -120,7 +120,7 @@ class OrderController extends Controller
         }
     }
 
-    public function printManifestManual($order_number){
+    public function printManifestManual($order_number, $tracking_number){
         $item_data = $this->lazGetOrderItems($order_number);
         $item_data = $item_data ? $item_data->data : [];
 
@@ -129,6 +129,10 @@ class OrderController extends Controller
             $sku = $item->sku;
 
             $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
+
+            if($tracking_code != $tracking_number){
+                continue;
+            }
 
             if (isset($items[$tracking_code][$sku])) {
                 $items[$tracking_code][$sku]['qty']++;

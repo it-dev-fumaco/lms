@@ -420,7 +420,6 @@
                                         @if ($sales_order)
                                         <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-so-modal">Print Sales Order</button>
                                         @endif
-                                        <a href="/orders/lazada/utils/print-manifest/{{ $data->order_number }}" class="dropdown-item preview-receiving-copys" type="button" data-id="{{ $data->order_number }}" target="_blank">Print Receiving Copy</a>
                                     </div>
                                 </div>
 
@@ -665,8 +664,8 @@
                                         <th class="text-center align-middle d-none d-sm-table-cell width-8">Amount</th>
                                         <th class="text-center align-middle d-none d-sm-table-cell width-13">Delivery</th>
                                         <th class="text-center align-middle d-none d-sm-table-cell width-12">Status</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell width-10">Picking Status</th>
-                                        <th class="text-center align-middle d-none d-sm-table-cell width-5">Action</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell width-8">Picking Status</th>
+                                        <th class="text-center align-middle d-none d-sm-table-cell width-7">Action</th>
                                     </thead>
                                     <tbody>
                                         @foreach ($items as $tracking_code => $order_items)
@@ -800,9 +799,14 @@
                                             </td>
                                             @if ($loop->first)
                                             <td class="text-center align-middle d-none d-sm-table-cell" rowspan="{{ count($order_items) }}">
-                                                <button class="btn btn-xs btn-warning font-responsive pt-2 pb-1 pr-3 pl-3" {{ !in_array($item['status'], ['packed', 'ready_to_ship']) ? 'disabled' : '' }} data-toggle="modal" data-target="#print-{{ $item['tracking_code'] }}">
-                                                    <i class="fas fa-print d-block mb-1 font-size-16pt"></i> AWB
+                                                <button class="btn btn-xs w-100 btn-warning font-responsive pt-2 pb-1 pr-2 pl-2" {{ !in_array($item['status'], ['packed', 'ready_to_ship']) ? 'disabled' : '' }} data-toggle="modal" data-target="#print-{{ $item['tracking_code'] }}">
+                                                    <i class="fas fa-print mb-1 font-size-9pt"></i> AWB
                                                 </button>
+
+                                                <a href="/orders/lazada/utils/print-manifest/{{ $data->order_number }}/{{ $tracking_code }}" class="btn btn-xs w-100 btn-info font-responsive pt-2 pb-1 pr-2 pl-2 mt-2" {{ !in_array($item['status'], ['packed', 'ready_to_ship']) ? 'disabled' : '' }} target="_blank">
+                                                    <i class="fas fa-print mb-1 font-size-9pt"></i> Manifest
+                                                </a>
+
                                                 <div class="modal fade" id="print-{{ $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                                     <div class="modal-dialog" role="document">
                                                         <div class="modal-content">

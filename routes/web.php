@@ -37,7 +37,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
             Route::get('/lazada/{id}', 'OrderController@getLazadaOrder');
             Route::post('/lazada/utils/print', 'OrderController@printAWB');
             Route::post('/lazada/utils/print-manifest/{id}', 'OrderController@printManifest');
-            Route::get('/lazada/utils/print-manifest/{id}', 'OrderController@printManifestManual');
+            Route::get('/lazada/utils/print-manifest/{id}/{tracking_number}', 'OrderController@printManifestManual');
             Route::get('/track/{id}', 'OrderController@trackOrder');
         });
         
