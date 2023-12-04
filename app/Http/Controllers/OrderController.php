@@ -184,17 +184,17 @@ class OrderController extends Controller
                     $orders = collect($orders)->push($order_data['data']);
                 }
                 $total = $order_data['countTotal'];
+
+                $code = $order_data['code'];
             }else{
                 $order_data = $this->lazGetOrders($parameters);
                 if (isset($order_data->data)) {
                     $orders = $order_data->data->orders;
                     $total = $order_data->data->countTotal;
                 }
+
+                $code = $order_data->code;
             }
-
-
-            $code = isset($order_data->code) ? $order_data->code : 1;
-            $code = isset($order_data['code']) ? $order_data['code'] : $code;
 
             if ($code == 0) {
                 $orderIds = collect($orders)->pluck('order_id')->toArray();
