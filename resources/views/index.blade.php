@@ -238,7 +238,7 @@
         $(document).on('click', '.refresh-order-button', function(e) {
             e.preventDefault()
 
-            const status = $(this).data('status')
+            const status = $('input[name="lazada_status"]').val()
             countOrders(status)
             loadLazOrders(status)
         })
