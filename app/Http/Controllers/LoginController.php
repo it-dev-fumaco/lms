@@ -45,7 +45,7 @@ class LoginController extends Controller
 
     public function login(Request $request){
         try {
-            $lockoutKey = 'lockout_' . $request->ip();
+            $lockoutKey = 'lockout_' . $request->email;
 
             if(Cache::get($lockoutKey)){
                 $log = [
