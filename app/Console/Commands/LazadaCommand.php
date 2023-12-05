@@ -52,6 +52,7 @@ class LazadaCommand extends Command
 
             if ($diffInSeconds <= 1800) {
                 $this->lazRefreshAccessToken(config('lazada.refresh_token'));
+                info('Lazada Refresh Token');
             }
         } else {
             $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');

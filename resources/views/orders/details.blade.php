@@ -406,11 +406,11 @@
                                 @endif
                                 
                                 @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && $isPickingSlipSubmitted)
-                                <button class="btn btn-sm btn-info font-responsive" data-toggle="modal" data-target="#arrange-modal"><i class="fas fa-dolly-flatbed"></i> Ready to Ship</button>
+                                <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#arrange-modal"><i class="fas fa-dolly-flatbed"></i> Ready to Ship</button>
                                 @endif
 
                                 <div class="btn-group">
-                                    <button type="button" class="btn btn-sm btn-info dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    <button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                         <i class="fas fa-print"></i> Print
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-right">
@@ -696,7 +696,7 @@
                                                     $erp_status = 'warning';
                                                     break;
                                                 case 'Issued':
-                                                    $erp_status = 'primary';
+                                                    $erp_status = 'success';
                                                     break;
                                                 default:
                                                     $erp_status = 'secondary';

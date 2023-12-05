@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Document</title>
+    <title>LMS | Print Sales Order</title>
 
     <link rel="stylesheet" href="{{asset('/styles.css')}}"> {{-- ✔ CSP --}}
     <!-- Google Font: Source Sans Pro -->
@@ -199,6 +199,10 @@
     <script nonce="{{ csp_nonce() }}">
         $(document).ready(function (){
             window.print()
+            window.onafterprint = function () {
+                // Close the current tab or window
+                window.close();
+            };
         });
     </script>
 </body>
