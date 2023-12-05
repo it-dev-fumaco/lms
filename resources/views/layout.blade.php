@@ -106,6 +106,7 @@
             if(Session::has('logged_user')){
                 $user_data = Session::get("logged_user");
                 $user = $user_data['name'];
+                $group = $user_data['user_group'];
             }
         @endphp
         <!-- Preloader -->
