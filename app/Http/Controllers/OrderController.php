@@ -24,10 +24,68 @@ class OrderController extends Controller
                 }
                 
                 info('erpCreateSalesOrder ' . $orderId);
-                $erpResponse = $this->erpCreateSalesOrder($orderId);
+                $erpResponse = $this->erpCreateSalesOrder(747015264087376);
 
-                $salesOrderNo = $erpResponse['data']['name'];
+                $sales_order_data = $erpResponse['data'];
+                $salesOrderNo = $sales_order_data['name'];
 
+                $items_arr = collect($erpResponse['data']['items'])->groupBy('item_note');
+
+                $custom_remarks = null;
+                foreach($items_arr as $tracking_number => $items){
+                    $no = 0;
+                    $delivery_date = $sales_order_data['reschedule_delivery'] ? $sales_order_data['rescheduled_delivery_date'] : $sales_order_data['delivery_date'];
+                    $customer = $sales_order_data['customer'];
+                    $now = Carbon::now()->format('d-F-Y');
+        
+                    $custom_remarks .= "<hr style='border-top: 1px solid #000; width: 100%;'>
+                    <table style='width:100%;' class='tbl2'>
+                        <tr>
+                            <td style='width:25%;'>Sales Order No.:</td>
+                            <td style='width:40%;'><b>$salesOrderNo</b></td>
+                            <td style='width:15%;'>Date:</td>
+                            <td style='width:20%;'>$now</td>
+                        </tr>
+                        <tr>
+                            <td>Customer:</td>
+                            <td><b>$customer</b></td>
+                            <td>Delivery Date:</td>
+                            <td>$now</td>
+                        </tr>
+                        <tr>
+                            <td>Tracking Number:</td>
+                            <td><b>$tracking_number</b></td>
+                        </tr>
+                    </table>
+                    <table class='table table-bordered w-100'>
+                        <thead class='text-dark text-uppercase text-dark'>
+                            <tr>
+                                <th style='text-align: center'>No</th>
+                                <th style='text-align: center'>Product Description</th>
+                                <th style='text-align: center'>Qty</th>
+                                <th style='text-align: center'>Unit</th>
+                                <th style='text-align: center'>Delivery Date</th>
+                            </tr>
+                        </thead>
+                        <tbody class='text-dark text-uppercase text-dark'>";
+                        foreach ($items as $item) {
+                            $no++;
+                            $item_code = strip_tags($item['item_code']);
+                            $description = strip_tags($item['description']);
+                            $qty = $item['qty'];
+                            $uom = $item['uom'];
+                            $custom_remarks .= "<tr>
+                                <td style='text-align: center'>$no</td>
+                                <td style='text-align: justify'><b>$item_code</b> - $description</td>
+                                <td style='text-align: center'>$qty</td>
+                                <td style='text-align: center'>$uom</td>
+                                <td style='text-align: center'>$delivery_date</td>
+                            </tr>";
+                        }
+                    $custom_remarks .= '</tbody></table>';
+                }
+
+                $this->erpOperation('put', 'Sales Order', compact('custom_remarks'), $salesOrderNo);
                 $drRes = $this->erpCreateDeliveryNote($salesOrderNo);
 
                 info(json_encode($erpResponse));
