@@ -105,9 +105,7 @@
             $allowed_groups = $ldap_groups ? explode(',', $ldap_groups) : [];
             if(Session::has('logged_user')){
                 $user_data = Session::get("logged_user");
-                $user = str_replace('@fumaco.local', null, $user_data['username']);
-                $user = str_replace('.', ' ', $user);
-                $group = $user_data['user_group'];
+                $user = $user_data['name'];
             }
         @endphp
         <!-- Preloader -->
@@ -153,7 +151,7 @@
                             <img src="/dist/img/avatar5.png" class="img-circle elevation-2" alt="User Image"> 
                         </div>
                         <div class="info">
-                            <a href="#" class="d-block text-capitalize">{{ $user.' - '.$group }}</a>
+                            <a href="#" class="d-block text-capitalize">{{ $user }}</a>
                         </div>
                     </div>
                     <li class="nav-item {{ in_array($activePage, ['dashboard']) ? 'menu-open' : '' }}">

@@ -81,6 +81,9 @@ class LoginController extends Controller
                 $this->clearLockout($lockoutKey);
 
                 $user = User::findBy('samaccountname', $username);
+
+                $name = ucwords(str_replace('.', ' ', $username));
+                $name = isset($user->cn[0]) ? $user->cn[0] : $name;
                 $groups = $user->groups()->get();
     
                 $userGroups = [];
@@ -99,6 +102,7 @@ class LoginController extends Controller
                     }
 
                     $user_arr = [
+                        'name' => $name,
                         'username' => $full_username,
                         'last_login' => Carbon::now()->toDateTimeString(),
                         'user_group' => collect($allowedUserGroups)->first(),
