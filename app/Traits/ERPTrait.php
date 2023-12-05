@@ -101,7 +101,6 @@ trait ERPTrait
                         'item_code' => $item_code,
                         'delivery_date' => $currentDate->format('Y-m-d'),
                         'owner' => $current_user,
-                        'item_note' => $item->tracking_code
                     ];
                 }
             }

@@ -190,7 +190,7 @@ trait LazadaTrait
     public function lazReadyToShip($orderId) {
         try {
             $orderItems = $this->lazGetOrderItems($orderId);
-            $order_item_list = collect($orderItems->data)->pluck('package_id');
+            $order_item_list = collect($orderItems->data)->pluck('package_id')->unique();
 
             $packages = [];
             foreach($order_item_list as $package_id) {
