@@ -87,7 +87,13 @@ class MainController extends Controller
                 throw new \ErrorException('An error occured. Please try again.');
             }
 
-            $salesOrderNo = $response['data']['name'];
+            $ordered_items = $this->lazGetOrderItems($request->order_number);
+            $ordered_items = $ordered_items->data;
+
+            $sales_order_data = $response['data'];
+            $salesOrderNo = $sales_order_data['name'];
+
+            $this->custom_format_so_per_tracking_code($sales_order_data, $ordered_items);
 
             $this->erpCreateDeliveryNote($salesOrderNo);
 
