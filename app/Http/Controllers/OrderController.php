@@ -7,6 +7,7 @@ use App\Traits\LazadaTrait;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Session;
 
 class OrderController extends Controller
 {
@@ -216,6 +217,20 @@ class OrderController extends Controller
         }
 
         return view('orders.print-formats.manifest', compact('items', 'order_number'));
+    }
+
+    public function printSalesOrder($id){
+        $sales_order = $this->erpOperation('get', 'Sales Order', [], $id);
+        $sales_order = isset($sales_order['data']) ? $sales_order['data'] : [];
+
+        $user = null;
+        if(Session::has('logged_user')){
+            $user_data = Session::get("logged_user");
+            $user = str_replace('@fumaco.local', null, $user_data['username']);
+            $user = str_replace('.', ' ', $user);
+        }
+
+        return view('orders.print-formats.sales_order', compact('sales_order', 'user'));
     }
 
     public function getLazadaOrders(Request $request){

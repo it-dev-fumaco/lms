@@ -418,7 +418,8 @@
                                         <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-all-modal">Print All AWB</button>
                                         @endif
                                         @if ($sales_order)
-                                        <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-so-modal">Print Sales Order</button>
+                                        {{-- <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-so-modal">Print Sales Order</button> --}}
+                                        <a href="/orders/lazada/utils/print/sales_order/{{ $sales_order['name'] }}" target="_blank" class="dropdown-item">Print Sales Order</a>
                                         @endif
                                     </div>
                                 </div>
@@ -799,13 +800,17 @@
                                             </td>
                                             @if ($loop->first)
                                             <td class="text-center align-middle d-none d-sm-table-cell" rowspan="{{ count($order_items) }}">
-                                                <button class="btn btn-xs w-100 btn-warning font-responsive pt-2 pb-1 pr-2 pl-2" {{ !in_array($item['status'], ['packed', 'ready_to_ship']) ? 'disabled' : '' }} data-toggle="modal" data-target="#print-{{ $item['tracking_code'] }}">
-                                                    <i class="fas fa-print mb-1 font-size-9pt"></i> AWB
-                                                </button>
-
-                                                <a href="/orders/lazada/utils/print-manifest/{{ $data->order_number }}/{{ $tracking_code }}" class="btn btn-xs w-100 btn-info font-responsive pt-2 pb-1 pr-2 pl-2 mt-2" {{ !in_array($item['status'], ['packed', 'ready_to_ship']) ? 'disabled' : '' }} target="_blank">
-                                                    <i class="fas fa-print mb-1 font-size-9pt"></i> Manifest
-                                                </a>
+                                                @if (in_array($status, ['packed', 'ready to ship']))
+                                                    <div class="btn-group">
+                                                        <button type="button" class="btn btn-sm btn-warning dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                                            <i class="fas fa-print"></i> Print
+                                                        </button>
+                                                        <div class="dropdown-menu dropdown-menu-right">
+                                                            <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-{{ $item['tracking_code'] }}">AWB</button>
+                                                            <a class="dropdown-item" href="/orders/lazada/utils/print/manifest/{{ $data->order_number }}/{{ $tracking_code }}" target="_blank">Receiving Copy</a>
+                                                        </div>
+                                                    </div>
+                                                @endif
 
                                                 <div class="modal fade" id="print-{{ $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                                     <div class="modal-dialog" role="document">
@@ -897,7 +902,7 @@
                 orderId = btn.data('id')
                 $.ajax({
                     type: 'POST',
-                    url: `/orders/lazada/utils/print-manifest/${orderId}`,
+                    url: `/orders/lazada/utils/print/manifest/${orderId}`,
                     data: { _token: '{{ csrf_token() }}'},
                     success: (response) => {
                         $('#receiving-copy').html(response.html)
