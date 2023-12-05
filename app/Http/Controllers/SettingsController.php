@@ -104,24 +104,30 @@ class SettingsController extends Controller
             Cache::forget('lockedout_users');
             Cache::put('lockedout_users', $locked_users);
 
-            // Get current page form url e.x. &page=1
-            $currentPage = LengthAwarePaginator::resolveCurrentPage();
-            // Create a new Laravel collection from the array data
-            $itemCollection = collect($locked_users);
-            // Define how many items we want to be visible in each page
-            $perPage = 10;
-            // Slice the collection to get the items to display in current page
-            $currentPageItems = $itemCollection->slice(($currentPage * $perPage) - $perPage, $perPage)->all();
-            // Create our paginator and pass it to the view
-            $paginatedItems= new LengthAwarePaginator($currentPageItems , count($itemCollection), $perPage);
-            // set url path for generted links
-            $paginatedItems->setPath($request->url());
-            $locked_users = $paginatedItems;
+            $locked_users = $this->paginateCollection($locked_users, 20);
 
             return view('settings.locked_users', compact('locked_users'));
         } catch (\Throwable $th) {
             throw $th;
             // return response()->json(['success' => 0, 'message' => 'An error occured. Please try again.']);
+        }
+    }
+
+    public function loginLogs(Request $request){
+        try {
+            $logs = $this->getJson('logs.json');
+            $logs = isset($logs['login']) ? $logs['login'] : [];
+
+            $logs = collect($logs)->map(function ($q){
+                $q['last_login'] = Carbon::parse($q['last_login'])->format('F d, Y h:i A');
+                return $q;
+            })->sortBy('last_login')->values()->all();
+
+            $logs = $this->paginateCollection($logs, 5);
+
+            return view('settings.login_logs', compact('logs'));
+        } catch (\Throwable $th) {
+            throw $th;
         }
     }
 

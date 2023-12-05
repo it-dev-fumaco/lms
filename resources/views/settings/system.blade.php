@@ -27,11 +27,23 @@
     <div class="row">
         <div class="col-6">
             <div class="container">
+                <div class="card card-outline card-success">
+                    <div class="card-header">
+                        <label>Login Logs</label>
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="login-logs" class="container-fluid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="container">
                 <div class="card card-outline card-primary">
                     <div class="card-header">
                         <label>Locked Users</label>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body p-0">
                         <div id="locked-users" class="container-fluid"></div>
                     </div>
                 </div>
@@ -72,7 +84,33 @@
                 })
             }
 
+            const getLoginLogs = (page = 1) => {
+                $.ajax({
+                    type: 'get',
+                    url: `/settings/system/login-logs?page=${page}`,
+                    success: (response) => {
+                        $('#login-logs').html(response)
+                    },
+                    error: (error, xhr, e) => {
+                        showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                    }
+                })
+            }
+
+            getLoginLogs()
             getLockedUsers()
+
+            $(document).on('click', '#login-logs-pagination a', function(e){
+				e.preventDefault();
+				const page = $(this).attr('href').split('page=')[1];
+				getLoginLogs(page);
+			});
+
+            $(document).on('click', '#locked-users-pagination a', function(e){
+				e.preventDefault();
+				const page = $(this).attr('href').split('page=')[1];
+				getLockedUsers(page);
+			});
 
             $(document).on('submit', '.lockout-form', function (e){
                 e.preventDefault()

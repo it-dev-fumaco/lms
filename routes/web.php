@@ -51,6 +51,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
             Route::post('/email/setup', 'SettingsController@saveEmail');
 
             Route::get('/system', 'SettingsController@systemSettings');
+            Route::get('/system/login-logs', 'SettingsController@loginLogs');
             Route::get('/system/locked-users', 'SettingsController@lockedUsers');
             Route::post('/system/unlock-account', 'SettingsController@unlockAccount');
         });

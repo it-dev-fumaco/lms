@@ -49,6 +49,6 @@
         </tr>
     @endforelse
 </table>
-<div class="float-right mt-4">
+<div id="locked-users-pagination" class="float-right mt-4">
     {{ $locked_users->withQueryString()->links('pagination::bootstrap-4') }}
 </div>

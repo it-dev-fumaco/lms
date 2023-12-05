@@ -3,8 +3,8 @@
 namespace App\Traits;
 
 use Mail;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 trait GeneralTrait
 {
@@ -24,6 +24,21 @@ trait GeneralTrait
         }
 
         file_put_contents($envFile, $currentContent);
+    }
+
+    public function paginateCollection($collection, $perPage = 10){
+        // Get current page form url e.x. &page=1
+        $currentPage = LengthAwarePaginator::resolveCurrentPage();
+        // Create a new Laravel collection from the array data
+        $itemCollection = collect($collection);
+        // Slice the collection to get the items to display in current page
+        $currentPageItems = $itemCollection->slice(($currentPage * $perPage) - $perPage, $perPage)->all();
+        // Create our paginator and pass it to the view
+        $paginatedItems= new LengthAwarePaginator($currentPageItems , count($itemCollection), $perPage);
+        // set url path for generted links
+        $paginatedItems->setPath(request()->url());
+
+        return $paginatedItems;
     }
 
     public function getJson($file){

@@ -200,15 +200,15 @@ class LoginController extends Controller
     }
 
     public function failedLogin($data){
-        $ip = str_replace('.', '-', $data['ip']);
+        $username = str_replace('.', '-', $data['username']);
         $lockedout_arr = Cache::has('lockedout_users') ? Cache::get('lockedout_users') : [];
 
-        if(isset($lockedout_arr[$ip])){
-            $attempts = $lockedout_arr[$ip]['attempts'] + 1;
-            $lockedout_arr[$ip]['attempts'] = $attempts;
-            $lockedout_arr[$ip]['timestamp'] = Carbon::now()->toDateTimeString();
+        if(isset($lockedout_arr[$username])){
+            $attempts = $lockedout_arr[$username]['attempts'] + 1;
+            $lockedout_arr[$username]['attempts'] = $attempts;
+            $lockedout_arr[$username]['timestamp'] = Carbon::now()->toDateTimeString();
         }else{
-            $lockedout_arr[$ip] = $data;
+            $lockedout_arr[$username] = $data;
         }
 
         Cache::put('lockedout_users', $lockedout_arr, Carbon::now()->addMinutes(45));
