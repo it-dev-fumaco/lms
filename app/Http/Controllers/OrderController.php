@@ -25,7 +25,7 @@ class OrderController extends Controller
                 }
                 
                 info('erpCreateSalesOrder ' . $orderId);
-                $erpResponse = $this->erpCreateSalesOrder(747015264087376);
+                $erpResponse = $this->erpCreateSalesOrder($orderId);
 
                 $sales_order_data = $erpResponse['data'];
                 $salesOrderNo = $sales_order_data['name'];
