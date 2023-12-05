@@ -237,11 +237,13 @@ class OrderController extends Controller
         try {
             $page = $request->page ? $request->page : 1;
             $status = $request->status ? $request->status : null;
+            $sort_dir = $request->sort_dir ? $request->sort_dir : 'DESC';
             $order_id = $request->order_number ? $request->order_number : null;
             $pageSize = 20;
+
             $parameters = [
                 'sort_by' => 'created_at',
-                'sort_direction' => 'DESC',
+                'sort_direction' => $sort_dir,
                 'offset' => ($page - 1) * $pageSize,
                 'limit' => $pageSize
             ];

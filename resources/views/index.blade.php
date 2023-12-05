@@ -56,29 +56,39 @@
             <div class="pt-0 pb-2 d-none d-md-block mt-1 mb-2">
                 <input type="hidden" name="lazada_status" value="pending">
                 <div class="row">
-                    <div class="col-9">
+                    <div class="col-9 col-lg-8">
                         <ul class="nav nav-pills" id="orders-tablist" role="tablist">
                             <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="">
                                 <a class="nav-link border font-weight-bold" id="all-tab" data-toggle="pill" href="#custom-all" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">All</a>
                             </li>
                             @foreach ($order_statuses as $status => $statusName)
                             <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="{{ $status }}">
-                                <a class="nav-link border font-weight-bold {{ $loop->first ? 'active' : '' }}" id="{{ $status }}-tab" data-toggle="pill" href="#custom-{{ $status }}" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">{{ $statusName }} <span class="badge badge-warning d-none" id="count-orders-{{ $status }}">0</span></a>
+                                <a class="nav-link border font-weight-bold {{ $loop->first ? 'active' : '' }} p-2" id="{{ $status }}-tab" data-toggle="pill" href="#custom-{{ $status }}" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">{{ $statusName }} <span class="badge badge-warning d-none" id="count-orders-{{ $status }}">0</span></a>
                             </li>
                             @endforeach
                         </ul>
                     </div>
-                    <div class="col-3">
+                    <div class="col-3 col-lg-4">
                         <div class="row mb-2">
                             <div class="w-100">
                                 <div class="d-flex flex-row">
-                                    <div class="input-group">
-                                        <input type="text" name="search" class="form-control" placeholder="Search Order Number...">
-                                        <div class="input-group-append">
-                                            <button class="btn btn-info search-order-button" data-status="" type="button"><i class="fas fa-search"></i></button>
+                                    <div class="col-8">
+                                        <div class="input-group">
+                                            <input type="text" name="search" class="form-control" placeholder="Search Order Number...">
+                                            <div class="input-group-append">
+                                                <button class="btn btn-info search-order-button" data-status="" type="button"><i class="fas fa-search"></i></button>
+                                            </div>
                                         </div>
                                     </div>
-                                    <button class="btn btn-secondary refresh-order-button ml-2" data-status="" type="button"><i class="fas fa-sync-alt"></i></button>
+                                    <div class="col-3">
+                                        <select name="sort_dir" class="form-control">
+                                            <option value="DESC">Newest</option>
+                                            <option value="ASC">Oldest</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-1 p-0">
+                                        <button class="btn btn-secondary refresh-order-button" data-status="" type="button"><i class="fas fa-sync-alt"></i></button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -150,11 +160,12 @@
 
             $preloader.fadeIn();
             const order_number = $('input[name="search"]').val()
+            const sort_dir = $('select[name="sort_dir"]').val()
             $.ajax({
                 type: 'GET',
                 url: '/orders/lazada',
                 data: {
-                    page, status, order_number
+                    page, status, order_number, sort_dir
                 },
                 success: function(response){
                     $preloader.fadeOut();
@@ -236,6 +247,14 @@
         }
 
         $(document).on('click', '.refresh-order-button', function(e) {
+            e.preventDefault()
+
+            const status = $('input[name="lazada_status"]').val()
+            countOrders(status)
+            loadLazOrders(status)
+        })
+
+        $(document).on('change', 'select[name="sort_dir"]', function (e){
             e.preventDefault()
 
             const status = $('input[name="lazada_status"]').val()
