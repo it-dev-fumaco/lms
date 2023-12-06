@@ -44,7 +44,7 @@
                         <small class="text-muted d-block mt-1">Customer Phone</small>
                         <span class="d-block">+{{ $shipping_address->phone }}</span>
                     </div>
-                    <div class="col-12 col-md-6 pt-4 pt-md-0">
+                    <div class="col-12 col-md-5 pt-4 pt-md-0">
                         <h5 class="font-weight-bold border-bottom pb-1">Shipping Information</b></h5>
                         <small class="text-muted d-block mt-1">Detailed Address</small>
                         <span class="d-block">{{ $shipping_address->address1 }}, {{ $shipping_address->address2 }}, {{ $shipping_address->address3 }}, {{ $shipping_address->address4 }}, </span>
@@ -52,7 +52,7 @@
                         <small class="text-muted d-block mt-1">Receiver Name</small>
                         <span class="d-block">{{ $shipping_address->first_name }} {{ $shipping_address->last_name }} (+{{ $shipping_address->phone }})</span>
                     </div>
-                    <div class="col-12 col-md-2 pt-4 pt-md-0 text-center">
+                    <div class="col-12 col-md-3 pt-4 pt-md-0 text-center">
                         <h5 class="font-weight-bold pb-1 border-bottom">Grand Total</b></h5>
                         <h3 class="font-weight-bolder">₱ {{ number_format($data->price, 2) }}</h3>
                         <small class="d-block mt-3 text-muted">Payment Method</small>
@@ -65,11 +65,12 @@
         @php
             $max_status = count($data->statuses) > 0 ? count($data->statuses) - 1 : 0;
             $status = $data->statuses[$max_status];
+            $status = $status == 'delivered' && $sales_invoice ? 'Completed' : $status;
             $status = str_replace('_', ' ', $status);
 
             $all_items_exists_in_erp = collect($exists_in_erp)->min();
 
-            switch ($data->statuses[$max_status]) {
+            switch ($status) {
                 case 'confirmed':
                     $badge = 'primary';
                     break;
@@ -80,6 +81,9 @@
                 case 'shipped_back_success':
                 case 'delivered':
                     $badge = 'success';
+                    break;
+                case 'Completed':
+                    $badge = 'orange';
                     break;
                 case 'shipped':
                     $badge = 'info';

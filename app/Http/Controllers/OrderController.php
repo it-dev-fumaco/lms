@@ -289,6 +289,16 @@ class OrderController extends Controller
                     $order_status = $order->statuses[$max_status];
                     $order_status = str_replace('_', ' ', $order_status);
 
+                    if($status == 'delivered'){
+                        $parameters = [
+                            ['po_no', '=', $order->order_id]
+                        ];
+
+                        $parameters = json_encode($parameters);
+                        $sales_invoice_data = $this->erpOperation('get', 'Sales Invoice', [], "?filters={$parameters}");
+                        $order_status = isset($sales_invoice_data['data'][0]['name']) ? 'Completed' : $order_status;
+                    }
+
                     $order_items = array_key_exists($order->order_id, $itemsPerOrder) ? $itemsPerOrder[$order->order_id] : [];
                     $orderList[] = [
                         'order_id' => $order->order_id,
@@ -334,7 +344,7 @@ class OrderController extends Controller
                 $sales_order = isset($sales_order['data']) ? $sales_order['data'] : [];
 
                 $dr_filters = [
-                    ['sales_order', '=', $sales_order_number],
+                    ['sales_order', '=', $sales_order_number]
                 ];
                 
                 $dr_filters_json = json_encode($dr_filters);
@@ -349,7 +359,7 @@ class OrderController extends Controller
                 $packing_slip_number = isset($packing_slip_data['data']) && count($packing_slip_data['data']) > 0 ? $packing_slip_data['data'][0]['name'] : null;
 
                 $si_filters = [
-                    ['sales_invoice_reference_no', '=', $sales_order_number],
+                    ['po_no', '=', $order_id]
                 ];
                 
                 $si_filters_json = json_encode($si_filters);

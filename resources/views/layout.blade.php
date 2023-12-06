@@ -93,6 +93,11 @@
             height: auto;
         }
 
+        .badge-orange{
+            background-color: #FE662A;
+            color: #fff;
+        }
+
     </style>
     @yield('style')
 </head>
