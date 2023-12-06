@@ -43,12 +43,16 @@
                             <input type="text" name="CALLBACK_URL" class="form-control" value="{{ config($platform.'.callback_url') }}">
                         </div>
                         <div class="form-group">
+                            <label for="inputProjectLeader">Client ID</label>
+                            <input type="text" name="CLIENT_ID" class="form-control" value="{{ config($platform.'.client_id') }}">
+                        </div>
+                        <div class="form-group">
                             <label for="inputProjectLeader">API Key</label>
                             <input type="text" name="API_KEY" class="form-control" value="{{ config($platform.'.app_key') }}">
                         </div>
                         <div class="form-group">
                             <label for="inputProjectLeader">Secret Key</label>
-                            <input type="password" name="CLIENT_ID" class="form-control" value="{{ config($platform.'.secret_key') }}">
+                            <input type="password" name="SECRET_KEY" class="form-control" value="{{ config($platform.'.secret_key') }}">
                         </div>
                     </div>
                     <div class="card-footer">
