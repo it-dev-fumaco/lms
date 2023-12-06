@@ -77,6 +77,7 @@
                     $badge = 'primary';
                     break;
                 case 'ready_to_ship':
+                case 'ready to ship':
                 case 'packed':
                     $badge = 'warning';
                     break;

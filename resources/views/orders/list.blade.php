@@ -81,6 +81,7 @@
                                 $status = 'primary';
                                 break;
                             case 'ready_to_ship':
+                            case 'ready to ship':
                             case 'packed':
                                 $status = 'warning';
                                 break;
