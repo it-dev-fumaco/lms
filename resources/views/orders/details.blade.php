@@ -582,6 +582,9 @@
                                                         </div>
                                                     </div>
                                                     @foreach ($tempItems as $sku => $item)
+                                                        @if ($item['item_code'])
+                                                            @continue
+                                                        @endif
                                                         <div class="row pl-2 pr-2">
                                                             <div class=" col-md-4 p-2 border d-none d-md-block">
                                                                 <div class="row">
@@ -592,7 +595,10 @@
                                                                         <span class="font-weight-bold text-left">
                                                                             {{ $sku }}
                                                                         </span> <br>
-                                                                        {{ $item['name'] }}
+                                                                        {{ $item['variation'] }} <br>
+                                                                        <small class="text-muted">
+                                                                            {{ $item['name'] }}
+                                                                        </small>
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -722,8 +728,8 @@
                                                                     &nbsp;<span class="badge badge-primary">{{ $erp_item_code }}</span>
                                                                 @endif
                                                             </span>
-                                                            <small class="text-justify d-block">{{ $item['name'] }}</small>
-                                                            <small class="text-muted text-left d-block">{{ $item['variation'] }}</small>
+                                                            <small class="text-justify d-block">{{ $item['variation'] }}</small>
+                                                            <small class="text-muted text-left d-block">{{ substr($item['name'], 0, 90) }}...</small>
                                                         </div>
                                                     </div>
                                                 </div>

@@ -379,7 +379,8 @@ class OrderController extends Controller
                         'name' => $item->name,
                         'status' => $item->status,
                         'image' => $item->product_main_image,
-                        'item_code' => $item_code
+                        'item_code' => $item_code,
+                        'variation' => $item->variation
                     ];
                 }
             }
