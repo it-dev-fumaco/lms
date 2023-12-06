@@ -76,6 +76,8 @@
                     @php
                         switch ($order['order_status']) {
                             case 'confirmed':
+                            case 'shipped_back_success':
+                            case 'shipped':
                                 $status = 'primary';
                                 break;
                             case 'ready_to_ship':
@@ -83,14 +85,10 @@
                                 $status = 'warning';
                                 break;
                             case 'delivered':
-                            case 'shipped_back_success':
-                                $status = 'success';
-                                break;
-                            case 'shipped':
-                                $status = 'success';
+                                $status = 'info';
                                 break;
                             case 'Completed':
-                                $status = 'orange';
+                                $status = 'success';
                                 break;
                             case 'canceled':
                                 $status = 'danger';

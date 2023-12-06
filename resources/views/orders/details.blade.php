@@ -72,22 +72,23 @@
 
             switch ($status) {
                 case 'confirmed':
+                case 'shipped_back_success':
+                case 'shipped':
                     $badge = 'primary';
                     break;
                 case 'ready_to_ship':
                 case 'packed':
                     $badge = 'warning';
                     break;
-                case 'shipped_back_success':
                 case 'delivered':
-                    $badge = 'success';
-                    break;
-                case 'Completed':
-                    $badge = 'orange';
-                    break;
-                case 'shipped':
                     $badge = 'info';
                     break;
+                case 'Completed':
+                    $badge = 'success';
+                    break;
+                case 'canceled':
+                    $badge = 'danger';
+                    break;  
                 default:
                     $badge = 'secondary';
                     break;
