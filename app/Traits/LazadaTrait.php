@@ -202,7 +202,7 @@ trait LazadaTrait
 
             foreach($chunked as $package){
                 $readyToShipReq = [
-                    'packages' => array_values($package)
+                    'packages' => $package
                 ];
                 
                 $lazOp = $this->createLazopClient();
