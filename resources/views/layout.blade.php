@@ -188,7 +188,11 @@
                                 [
                                     'name' => 'lazada_api',
                                     'title' => 'Lazada'
-                                ], 
+                                ],
+                                [
+                                    'name' => 'shopee_api',
+                                    'title' => 'Shopee'
+                                ] 
                             ];
                         @endphp
                         <li class="nav-header">SETTINGS</li>
