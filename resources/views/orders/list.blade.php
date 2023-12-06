@@ -173,7 +173,7 @@
                                         <i class="fas fa-print"></i> Print
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-right">
-                                        @if (!in_array($item['status'], ['packed', 'ready_to_ship']))
+                                        @if (in_array($item['status'], ['packed', 'ready_to_ship']))
                                             <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-{{ $order['order_id'] . $item['tracking_code'] }}">AWB</button>
                                             <a class="dropdown-item" href="/orders/lazada/utils/print/manifest/{{ $order['order_id'] }}/{{ $item['tracking_code'] }}" target="_blank">Receiving Copy</a>
                                         @else
