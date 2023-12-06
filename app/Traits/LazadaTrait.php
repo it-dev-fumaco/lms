@@ -164,7 +164,6 @@ trait LazadaTrait
             // Process API 
             return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
         } catch (\Throwable $th) {
-            throw $th;
             throw new \Exception('An error occured while printing Lazada AWB.', 500);
         }
     }
@@ -203,7 +202,7 @@ trait LazadaTrait
 
             foreach($chunked as $package){
                 $readyToShipReq = [
-                    'packages' => $package
+                    'packages' => array_values($package)
                 ];
                 
                 $lazOp = $this->createLazopClient();

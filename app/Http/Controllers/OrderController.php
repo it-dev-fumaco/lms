@@ -71,7 +71,6 @@ class OrderController extends Controller
 
             return redirect()->back()->with('success', 'Ready to Ship.');
         } catch (\Throwable $th) {
-            throw $th;
             return redirect()->back()->with('error', 'An error occured while updating order.');
         }
     }
