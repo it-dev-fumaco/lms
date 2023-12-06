@@ -199,16 +199,22 @@ trait LazadaTrait
                 ];
             }
 
-            $readyToShipReq = [
-                'packages' => $packages
-            ];
+            $chunked = collect($packages)->chunk(20);
 
-            $lazOp = $this->createLazopClient();
-            $lazRequest = new LazopRequest('/order/package/rts', 'POST');
+            foreach($chunked as $package){
+                $readyToShipReq = [
+                    'packages' => $package
+                ];
+                
+                $lazOp = $this->createLazopClient();
+                $lazRequest = new LazopRequest('/order/package/rts', 'POST');
+            
+                $lazRequest->addApiParam('readyToShipReq', json_encode($readyToShipReq));
+
+                $laz_execute = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+            }
         
-            $lazRequest->addApiParam('readyToShipReq', json_encode($readyToShipReq));
-        
-            return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+            return $laz_execute;
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while updating Lazada Order as "Ready to Ship".', 500);
         }
