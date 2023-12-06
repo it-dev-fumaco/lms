@@ -251,7 +251,10 @@ class OrderController extends Controller
                         $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
 
                         $sla_timestamp = Carbon::parse($item->sla_time_stamp);
-                        $sla_diff = $sla_timestamp->diffInHours(Carbon::now());
+                        $sla_diff = 0;
+                        if(Carbon::parse($sla_timestamp) > Carbon::now()){
+                            $sla_diff = $sla_timestamp->diffInHours(Carbon::now());
+                        }
                     
                         if (isset($tempItems[$tracking_code][$sku])) {
                             $tempItems[$tracking_code][$sku]['qty']++;
