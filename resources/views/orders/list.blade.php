@@ -163,37 +163,49 @@
                             <small class="text-muted m-0">SLA Expiry Date</small>
                             @endif
                         </div>
-                        <div class="col-1 text-center">
+                        <div class="col-1 d-flex justify-content-center align-items-center text-center">
                             @if ($loop->first)
-                            <button class="btn btn-xs btn-warning font-responsive pt-2 pb-1 pr-3 pl-3" {{ !in_array($item['status'], ['packed', 'ready_to_ship']) ? 'disabled' : '' }} data-toggle="modal" data-target="#print-{{ $order['order_id'] . $item['tracking_code'] }}">
-                                <i class="fas fa-print d-block mb-1 font-size-16pt"></i> AWB
-                            </button>
-                            <div class="modal fade" id="print-{{ $order['order_id'] . $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                <div class="modal-dialog" role="document">
-                                    <div class="modal-content">
-                                        <form action="/orders/lazada/utils/print" class="print-form" method="post">
-                                            @csrf
-                                            <div class="modal-header bg-warning">
-                                                <h5 class="modal-title font-weight-bold">Print AWB</h5>
-                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                    <span aria-hidden="true">&times;</span>
-                                                </button>
-                                            </div>
-                                            <div class="modal-body">
-                                                <p class="text-center">Print AWB for Order <b>{{ $order['order_id'] }}</b> ?</p>
-                                                <input type="hidden" name="orderId" required value="{{ $order['order_id'] }}">
-                                                @if ($item['tracking_code'])
-                                                <input type="hidden" name="trackingNumber" value="{{ $item['tracking_code'] }}">
-                                                @endif
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Print</button>
-                                            </div>
-                                        </form>
+                                <div class="btn-group">
+                                    <button type="button" class="btn btn-sm btn-warning dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                        <i class="fas fa-print"></i> Print
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-right">
+                                        @if (!in_array($item['status'], ['packed', 'ready_to_ship']))
+                                            <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-{{ $order['order_id'] . $item['tracking_code'] }}">AWB</button>
+                                            <a class="dropdown-item" href="/orders/lazada/utils/print/manifest/{{ $order['order_id'] }}/{{ $item['tracking_code'] }}" target="_blank">Receiving Copy</a>
+                                        @else
+                                            <button class="dropdown-item" type="button" disabled>AWB</button>
+                                            <button class="dropdown-item" type="button" disabled>Receiving Copy</button>
+                                        @endif
                                     </div>
                                 </div>
-                            </div>
+
+                                <div class="modal fade" id="print-{{ $order['order_id'] . $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog" role="document">
+                                        <div class="modal-content">
+                                            <form action="/orders/lazada/utils/print" class="print-form" method="post">
+                                                @csrf
+                                                <div class="modal-header bg-warning">
+                                                    <h5 class="modal-title font-weight-bold">Print AWB</h5>
+                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                        <span aria-hidden="true">&times;</span>
+                                                    </button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p class="text-center">Print AWB for Order <b>{{ $order['order_id'] }}</b> ?</p>
+                                                    <input type="hidden" name="orderId" required value="{{ $order['order_id'] }}">
+                                                    @if ($item['tracking_code'])
+                                                    <input type="hidden" name="trackingNumber" value="{{ $item['tracking_code'] }}">
+                                                    @endif
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Print</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
                             @endif
                         </div>
                     </div>
