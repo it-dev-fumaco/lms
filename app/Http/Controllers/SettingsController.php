@@ -24,24 +24,19 @@ class SettingsController extends Controller
             $values = $request->except('_token');
             $filePath = config_path("$platform.php");
 
-            File::put($filePath, '<?php' . PHP_EOL . PHP_EOL . 'return [' . PHP_EOL);
             foreach($values as $key => $value){
                 $this->saveConfig(strtoupper($platform."_".$key), $value);
-                switch (strtolower($key)) {
-                    case 'api_key':
-                        $config_key = 'app_key';
-                        break;
-                    case 'client_id':
-                        $config_key = 'secret_key';
-                        break;
-                    default:
-                        $config_key = strtolower($key);
-                        break;
-                }
-
-                File::append($filePath, '    "'.$config_key.'" => env(\''.strtoupper($platform."_".$key).'\', \'\'),' . PHP_EOL);
             }
-            File::append($filePath, '];' . PHP_EOL);
+
+            if(!File::exists($filePath)){
+                File::put($filePath, '<?php' . PHP_EOL . PHP_EOL . 'return [' . PHP_EOL);
+                foreach($values as $key => $value){
+                    $config_key = strtolower($key) == 'api_key' ? 'app_key' : strtolower($key);
+    
+                    File::append($filePath, '    "'.$config_key.'" => env(\''.strtoupper($platform."_".$key).'\', \'\'),' . PHP_EOL);
+                }
+                File::append($filePath, '];' . PHP_EOL);
+            }
 
             return redirect()->back()->with("success", "API Configuration Updated!");
         } catch (\Throwable $th) {
