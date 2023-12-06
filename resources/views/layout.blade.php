@@ -110,7 +110,8 @@
             $allowed_groups = $ldap_groups ? explode(',', $ldap_groups) : [];
             if(Session::has('logged_user')){
                 $user_data = Session::get("logged_user");
-                $user = isset($user_data['name']) ? $user_data['name'] : null;
+                $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
+                $user = isset($user_data['name']) ? $user_data['name'] : $username;
                 $group = $user_data['user_group'];
             }
         @endphp
