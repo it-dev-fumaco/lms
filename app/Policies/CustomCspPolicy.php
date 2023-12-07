@@ -24,8 +24,8 @@ class CustomCspPolicy extends Basic
 
         foreach ($allowed_resources as $resource) {
             $this->addDirective(Directive::DEFAULT, ["'self'", $resource]);
-            $this->addDirective(Directive::SCRIPT, ["'self'", $resource]);
-            $this->addDirective(Directive::STYLE, ["'self'", $resource]);
+            $this->addDirective(Directive::SCRIPT, ["'self'", "'unsafe-hashes'", $resource]);
+            $this->addDirective(Directive::STYLE, ["'self'", "'unsafe-hashes'", $resource]);
             $this->addDirective(Directive::IMG, ["'self'", $resource]);
         }
     }
