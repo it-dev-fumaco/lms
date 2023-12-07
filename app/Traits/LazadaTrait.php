@@ -139,9 +139,9 @@ trait LazadaTrait
         try {
             $orderItems = $this->lazGetOrderItems($orderId);
             if ($trackingNumber) {
-                $order_item_list = isset($orderItems->data) ? collect($orderItems->data)->where('tracking_code', $trackingNumber)->pluck('package_id') : [];
+                $order_item_list = isset($orderItems->data) ? collect($orderItems->data)->where('tracking_code', $trackingNumber)->pluck('package_id')->unique() : [];
             } else {
-                $order_item_list = isset($orderItems->data) ? collect($orderItems->data)->pluck('package_id') : [];
+                $order_item_list = isset($orderItems->data) ? collect($orderItems->data)->pluck('package_id')->unique() : [];
             }
 
             $packages = [];
