@@ -8,7 +8,7 @@
         <tr>
             <td class="p-2 text-center">{{ $log['username'] }}</td>
             <td class="p-2 text-center">{{ $log['user_group'] }}</td>
-            <td class="p-2 text-center">{{ $log['last_login'] }}</td>
+            <td class="p-2 text-center">{{ Carbon\Carbon::parse($log['last_login'])->format('M. d, Y - h:i A') }}</td>
         </tr>
     @empty
         <tr>

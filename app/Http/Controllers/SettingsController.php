@@ -114,11 +114,11 @@ class SettingsController extends Controller
             $logs = isset($logs['login']) ? $logs['login'] : [];
 
             $logs = collect($logs)->map(function ($q){
-                $q['last_login'] = Carbon::parse($q['last_login'])->format('F d, Y h:i A');
+                $q['last_login'] = Carbon::parse($q['last_login'])->toDateString();
                 return $q;
-            })->sortBy('last_login')->values()->all();
+            })->sortByDesc('last_login')->values()->all();
 
-            $logs = $this->paginateCollection($logs, 5);
+            $logs = $this->paginateCollection($logs, 10);
 
             return view('settings.login_logs', compact('logs'));
         } catch (\Throwable $th) {
