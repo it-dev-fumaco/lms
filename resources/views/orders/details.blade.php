@@ -496,7 +496,7 @@
                                     </div>
                                 @endif
 
-                                @if (!in_array($status, ['pending', 'confirmed', 'packed', 'canceled']))
+                                @if (!in_array($status, ['pending', 'packed', 'canceled']))
                                     <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
 

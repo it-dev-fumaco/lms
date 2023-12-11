@@ -238,13 +238,13 @@ trait LazadaTrait
                         $timestampInSeconds = $timestamp / 1000;
 
                         $date = Carbon::createFromTimestamp($timestampInSeconds);
-                        $formatted_date = $date->format('M d, Y - h:i A');
+                        $formatted_date = $date->toDateTimeString();
                     } catch (\Throwable $th) {}
 
                     $log->event_time = $formatted_date;
 
                     return $log;
-                })->sortByDesc('event_time');
+                })->sortByDesc('event_time')->values()->all();
             }
 
             return $logs;

@@ -7,7 +7,7 @@
             $detail_type = isset($log->detail_type) ? $log->detail_type : null;
         @endphp
         <li class="feed-item">
-            <time class="date">{{ $log->event_time }}</time>
+            <time class="date">{{ Carbon\Carbon::parse($log->event_time)->format('M d, Y - h:i A') }}</time>
             <span class="font-weight-bold">{{ $title ? $title : $package_location }}</span> <br>
             <small style="text-transform: capitalize">{!! $description ? $description : $detail_type !!}</small>
         </li>

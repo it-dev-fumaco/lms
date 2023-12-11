@@ -98,6 +98,10 @@
             color: #fff;
         }
 
+        #tracker{
+            max-height: 80vh;
+            overflow: auto;
+        }
     </style>
     @yield('style')
 </head>
