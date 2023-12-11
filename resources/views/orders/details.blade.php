@@ -3,12 +3,15 @@
     'activePage' => 'dashboard'
 ])
 @php
-    $user = null;
+    $user = $group = null;
     if(Session::has('logged_user')){
         $user_data = Session::get("logged_user");
-        $user = str_replace('@fumaco.local', null, $user_data['username']);
-        $user = str_replace('.', ' ', $user);
+        $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
+        $user = isset($user_data['name']) ? $user_data['name'] : $username;
+        $group = $user_data['user_group'];
     }
+
+    $is_production = Session::has('is_production') ? Session::get('is_production') : false;
 @endphp
 @section('page-header')
 <div class="content-header pb-2">
@@ -52,12 +55,14 @@
                         <small class="text-muted d-block mt-1">Receiver Name</small>
                         <span class="d-block">{{ $shipping_address->first_name }} {{ $shipping_address->last_name }} (+{{ $shipping_address->phone }})</span>
                     </div>
-                    <div class="col-12 col-md-3 pt-4 pt-md-0 text-center">
-                        <h5 class="font-weight-bold pb-1 border-bottom">Grand Total</b></h5>
-                        <h3 class="font-weight-bolder">₱ {{ number_format($data->price, 2) }}</h3>
-                        <small class="d-block mt-3 text-muted">Payment Method</small>
-                        <span class="d-block font-weight-bold">{{ $data->payment_method }}</span>
-                    </div>
+                    @if (!$is_production)
+                        <div class="col-12 col-md-3 pt-4 pt-md-0 text-center">
+                            <h5 class="font-weight-bold pb-1 border-bottom">Grand Total</b></h5>
+                            <h3 class="font-weight-bolder">₱ {{ number_format($data->price, 2) }}</h3>
+                            <small class="d-block mt-3 text-muted">Payment Method</small>
+                            <span class="d-block font-weight-bold">{{ $data->payment_method }}</span>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -141,7 +146,7 @@
                             <small>{{ Carbon\Carbon::parse($sales_order['creation'])->format('M. d, Y - h:i A') }}</small>
                         </div>
                     @else
-                        @if (in_array($status, ['packed', 'delivered']) && $all_items_exists_in_erp)
+                        @if (in_array($status, ['packed', 'delivered']) && $all_items_exists_in_erp && !$is_production)
                         <div class="col-12 text-center">
                             <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
                                 <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Sales Order</small>
@@ -256,39 +261,125 @@
                                 <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
                             </div>
                             <div class="col-12 col-md-6 text-md-right">
-                                @if (in_array($status, ['delivered']) && $sales_order && !$sales_invoice)
-                                    <button class="btn btn-sm btn-success font-responsive" data-toggle="modal" data-target="#create-si-modal">
-                                        <i class="fas fa-check"></i> Complete Order
-                                    </button>
+                                @if (!$is_production)
+                                    @if ($status == 'pending')
+                                        <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#confirm-modal" {{ !$all_items_exists_in_erp ? 'disabled' : null }}>
+                                            <i class="fas fa-check-circle"></i> Confirm Order
+                                        </button>
 
-                                    <div class="modal fade" id="create-si-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                        <div class="modal-dialog" role="document">
-                                            <div class="modal-content text-left">
-                                                <form action="/create/sales_invoice" method="post">
-                                                    @csrf
-
-                                                    <div class="modal-header bg-success">
-                                                        <h5 class="modal-title" id="exampleModalLabel">Complete Order</h5>
-                                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                            <span aria-hidden="true">&times;</span>
-                                                        </button>
-                                                    </div>
-                                                    <div class="modal-body text-center">
-                                                        <p>Complete <b>Order {{ $data->order_number }}</b>?</p>
-                                                        <input type="hidden" name="salesOrderId" value="{{ $sales_order['name'] }}">
-                                                        <div class="callout callout-info">
-                                                            <small><b>* Note: Completing this order will automatically generate a submitted Sales Invoice</b></small>
+                                        <div class="modal fade" id="confirm-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                            <form action="/confirm_order" method="POST">
+                                                @csrf
+                                                <div class="modal-dialog" role="document">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header bg-primary">
+                                                            <h5 class="modal-title" id="exampleModalLabel">Confirm Order</h5>
+                                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                                <span aria-hidden="true">&times;</span>
+                                                            </button>
+                                                        </div>
+                                                        <div class="modal-body text-center">
+                                                            <p>Confirm Order <b>{{ $data->order_id }}</b> ?</p>
+                                                            <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
+                                                            <div class="callout callout-info">
+                                                                <small><b>* Note: Confirming this order will automatically generate<br/>an approved Sales Order and a Draft Delivery Receipt</b></small>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                            <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Confirm</button>
                                                         </div>
                                                     </div>
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                        <button type="submit" class="btn btn-success"><i class="fas fa-check"></i> Submit</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    @endif
+                                    
+                                    @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && $isPickingSlipSubmitted)
+                                        <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#arrange-modal">
+                                            <i class="fas fa-dolly-flatbed"></i> Ready to Ship
+                                        </button>
+
+                                        <div class="modal fade" id="arrange-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                            <div class="modal-dialog" role="document">
+                                                <form action="/ready_to_ship" method="POST">
+                                                    @csrf
+                                                    <div class="modal-content">
+                                                        <div class="modal-header bg-info">
+                                                            <h5 class="modal-title">Ready to Ship</h5>
+                                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                            <span aria-hidden="true">&times;</span>
+                                                            </button>
+                                                        </div>
+                                                        <div class="modal-body text-center">
+                                                            <p>Set Order <b>{{ $data->order_id }}</b>  as "<b>Ready to Ship</b>"?</p>
+                                                            <input type="hidden" name="drNoteId" required value="{{ $delivery_note ? $delivery_note['name'] : '' }}">
+                                                            <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
+                                                            <div class="callout callout-info">
+                                                                <small><b>* Note: Updating this order will automatically submit its Delivery Receipt</b></small>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                            <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Submit</button>
+                                                        </div>
                                                     </div>
                                                 </form>
                                             </div>
                                         </div>
-                                    </div>
+                                    @endif 
+
+                                    @if (in_array($status, ['delivered']) && $sales_order && !$sales_invoice)
+                                        <button class="btn btn-sm btn-success font-responsive" data-toggle="modal" data-target="#create-si-modal">
+                                            <i class="fas fa-check"></i> Complete Order
+                                        </button>
+
+                                        <div class="modal fade" id="create-si-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                            <div class="modal-dialog" role="document">
+                                                <div class="modal-content text-left">
+                                                    <form action="/create/sales_invoice" method="post">
+                                                        @csrf
+
+                                                        <div class="modal-header bg-success">
+                                                            <h5 class="modal-title" id="exampleModalLabel">Complete Order</h5>
+                                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                                <span aria-hidden="true">&times;</span>
+                                                            </button>
+                                                        </div>
+                                                        <div class="modal-body text-center">
+                                                            <p>Complete <b>Order {{ $data->order_number }}</b>?</p>
+                                                            <input type="hidden" name="salesOrderId" value="{{ $sales_order['name'] }}">
+                                                            <div class="callout callout-info">
+                                                                <small><b>* Note: Completing this order will automatically generate a submitted Sales Invoice</b></small>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                            <button type="submit" class="btn btn-success"><i class="fas fa-check"></i> Submit</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endif
                                 @endif
+
+                                <div class="btn-group">
+                                    <button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                        <i class="fas fa-print"></i> Print
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-right">
+                                        @if (in_array($status, ['packed', 'ready to ship']))
+                                        <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-all-modal">Print All AWB</button>
+                                        @endif
+                                        @if ($sales_order)
+                                            <a href="/orders/lazada/utils/print/sales_order/{{ $sales_order['name'] }}" target="_blank" class="dropdown-item">Print Sales Order</a>
+                                        @else
+                                            <button class="dropdown-item" type="button" disabled>Print Sales Order</button>
+                                        @endif
+                                    </div>
+                                </div>
+
                                 @if ($sales_order)
                                     <div class="modal fade" id="print-so-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                         <div class="modal-dialog modal-xl" role="document">
@@ -405,32 +496,6 @@
                                     </div>
                                 @endif
 
-                                @if ($status == 'pending')
-                                <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#confirm-modal" {{ !$all_items_exists_in_erp ? 'disabled' : null }}>
-                                    <i class="fas fa-check-circle"></i> Confirm Order
-                                </button>
-                                @endif
-                                
-                                @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && $isPickingSlipSubmitted)
-                                <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#arrange-modal"><i class="fas fa-dolly-flatbed"></i> Ready to Ship</button>
-                                @endif
-
-                                <div class="btn-group">
-                                    <button type="button" class="btn btn-sm btn-secondary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                        <i class="fas fa-print"></i> Print
-                                    </button>
-                                    <div class="dropdown-menu dropdown-menu-right">
-                                        @if (in_array($status, ['packed', 'ready to ship']))
-                                        <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-all-modal">Print All AWB</button>
-                                        @endif
-                                        @if ($sales_order)
-                                            <a href="/orders/lazada/utils/print/sales_order/{{ $sales_order['name'] }}" target="_blank" class="dropdown-item">Print Sales Order</a>
-                                        @else
-                                            <button class="dropdown-item" type="button" disabled>Print Sales Order</button>
-                                        @endif
-                                    </div>
-                                </div>
-
                                 @if (!in_array($status, ['pending', 'confirmed', 'packed', 'canceled']))
                                     <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
@@ -509,136 +574,7 @@
                                         </div>
                                     </div>
                                 </div> --}}
-                            
-                                <div class="modal fade" id="confirm-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                    <form action="/confirm_order" method="POST">
-                                        @csrf
-                                        <div class="modal-dialog" role="document">
-                                            <div class="modal-content">
-                                                <div class="modal-header bg-primary">
-                                                    <h5 class="modal-title" id="exampleModalLabel">Confirm Order</h5>
-                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                        <span aria-hidden="true">&times;</span>
-                                                    </button>
-                                                </div>
-                                                <div class="modal-body text-center">
-                                                    <p>Confirm Order <b>{{ $data->order_id }}</b> ?</p>
-                                                    <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
-                                                    <div class="callout callout-info">
-                                                        <small><b>* Note: Confirming this order will automatically generate<br/>an approved Sales Order and a Draft Delivery Receipt</b></small>
-                                                    </div>
-                                                </div>
-                                                <div class="modal-footer">
-                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Confirm</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </form>
-                                </div>
-                                <div class="modal fade" id="arrange-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                    <div class="modal-dialog" role="document">
-                                        <form action="/ready_to_ship" method="POST">
-                                            @csrf
-                                            <div class="modal-content">
-                                                <div class="modal-header bg-info">
-                                                    <h5 class="modal-title">Ready to Ship</h5>
-                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                    <span aria-hidden="true">&times;</span>
-                                                    </button>
-                                                </div>
-                                                <div class="modal-body text-center">
-                                                    <p>Set Order <b>{{ $data->order_id }}</b>  as "<b>Ready to Ship</b>"?</p>
-                                                    <input type="hidden" name="drNoteId" required value="{{ $delivery_note ? $delivery_note['name'] : '' }}">
-                                                    <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
-                                                    <div class="callout callout-info">
-                                                        <small><b>* Note: Updating this order will automatically submit its Delivery Receipt</b></small>
-                                                    </div>
-                                                </div>
-                                                <div class="modal-footer">
-                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Submit</button>
-                                                </div>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
  
-                                <div class="modal fade text-left" id="register-barcodes-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                    <div class="modal-dialog modal-xl" role="document">
-                                        <div class="modal-content">
-                                            <form action="/save_barcodes" method="post">
-                                                @csrf
-                                                <div class="modal-header bg-warning">
-                                                    <h5 class="modal-title font-weight-bold">Register SKU's in ERP</h5>
-                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                        <span aria-hidden="true">&times;</span>
-                                                    </button>
-                                                </div>
-                                                <div class="modal-body">
-                                                    <div class="row pl-2 pr-2">
-                                                        <div class="col-md-4 p-2 border d-none d-md-block">
-                                                            <b>Item</b>
-                                                        </div>
-                                                        <div class="col-6 col-md-4 p-2 border">
-                                                            <b>Lazada SKU</b>
-                                                        </div>
-                                                        <div class="col-6 col-md-4 p-2 border">
-                                                            <b>ERP Item Code</b>
-                                                        </div>
-                                                    </div>
-                                                    @foreach ($tempItems as $sku => $item)
-                                                        @if ($item['item_code'])
-                                                            @continue
-                                                        @endif
-                                                        <div class="row pl-2 pr-2">
-                                                            <div class=" col-md-4 p-2 border d-none d-md-block">
-                                                                <div class="row">
-                                                                    <div class="col-md-2">
-                                                                        <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
-                                                                    </div>
-                                                                    <div class="col-md-10">
-                                                                        <span class="font-weight-bold text-left">
-                                                                            {{ $sku }}
-                                                                        </span> <br>
-                                                                        {{ $item['variation'] }} <br>
-                                                                        <small class="text-muted">
-                                                                            {{ $item['name'] }}
-                                                                        </small>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                            <div class="col-6 col-md-4 p-2 border font-responsive">
-                                                                <input type="text" class="form-control font-responsive" name="barcodes[{{ $sku }}]" value="{{ $sku }}" required>
-                                                            </div>
-                                                            <div class="col-6 col-md-4 p-2 border">
-                                                                <select name="item[{{ $sku }}]" class="items-selection width-100" required></select>
-                                                            </div>
-                                                            <div class="col-12 p-2 border d-md-none font-responsive">
-                                                                <div class="row">
-                                                                    <div class="col-2">
-                                                                        <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
-                                                                    </div>
-                                                                    <div class="col-10">
-                                                                        <span class="font-weight-bold text-left d-block">
-                                                                            {{ $sku }}
-                                                                        </span>
-                                                                        {{ $item['name'] }}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    @endforeach
-                                                </div>
-                                                <div class="modal-footer">
-                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Save</button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-
                                 <div class="modal fade" id="print-all-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <div class="modal-content">
@@ -664,11 +600,86 @@
                                 </div>
                             </div>
                             <div class="col-12 p-1">
-                                @if (!$all_items_exists_in_erp)
+                                @if (!$all_items_exists_in_erp && !$is_production)
                                     <div class="alert alert-warning p-2 text-center">
                                         <span class="font-weight-bold font-responsive">
                                             There are Item SKU's not assigned to any Item in ERP. <a href="#" data-toggle="modal" data-target="#register-barcodes-modal">Click here</a> to assign Item SKU's
                                         </span>
+                                    </div>
+
+                                    <div class="modal fade text-left" id="register-barcodes-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                        <div class="modal-dialog modal-xl" role="document">
+                                            <div class="modal-content">
+                                                <form action="/save_barcodes" method="post">
+                                                    @csrf
+                                                    <div class="modal-header bg-warning">
+                                                        <h5 class="modal-title font-weight-bold">Register SKU's in ERP</h5>
+                                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                            <span aria-hidden="true">&times;</span>
+                                                        </button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <div class="row pl-2 pr-2">
+                                                            <div class="col-md-4 p-2 border d-none d-md-block">
+                                                                <b>Item</b>
+                                                            </div>
+                                                            <div class="col-6 col-md-4 p-2 border">
+                                                                <b>Lazada SKU</b>
+                                                            </div>
+                                                            <div class="col-6 col-md-4 p-2 border">
+                                                                <b>ERP Item Code</b>
+                                                            </div>
+                                                        </div>
+                                                        @foreach ($tempItems as $sku => $item)
+                                                            @if ($item['item_code'])
+                                                                @continue
+                                                            @endif
+                                                            <div class="row pl-2 pr-2">
+                                                                <div class=" col-md-4 p-2 border d-none d-md-block">
+                                                                    <div class="row">
+                                                                        <div class="col-md-2">
+                                                                            <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
+                                                                        </div>
+                                                                        <div class="col-md-10">
+                                                                            <span class="font-weight-bold text-left">
+                                                                                {{ $sku }}
+                                                                            </span> <br>
+                                                                            {{ $item['variation'] }} <br>
+                                                                            <small class="text-muted">
+                                                                                {{ $item['name'] }}
+                                                                            </small>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="col-6 col-md-4 p-2 border font-responsive">
+                                                                    <input type="text" class="form-control font-responsive" name="barcodes[{{ $sku }}]" value="{{ $sku }}" required>
+                                                                </div>
+                                                                <div class="col-6 col-md-4 p-2 border">
+                                                                    <select name="item[{{ $sku }}]" class="items-selection width-100" required></select>
+                                                                </div>
+                                                                <div class="col-12 p-2 border d-md-none font-responsive">
+                                                                    <div class="row">
+                                                                        <div class="col-2">
+                                                                            <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
+                                                                        </div>
+                                                                        <div class="col-10">
+                                                                            <span class="font-weight-bold text-left d-block">
+                                                                                {{ $sku }}
+                                                                            </span>
+                                                                            {{ $item['name'] }}
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        @endforeach
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                        <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Save</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
                                     </div>
                                 @endif
                                 <table id="items" class="table table-bordered w-100">
@@ -785,11 +796,13 @@
                                                 </div>
                                             </td>
                                             <td class="text-center align-middle d-none d-sm-table-cell">
-                                                <span class="d-block text-muted">₱ {{ number_format($item['item_price'], 2) }}</span>
+                                                @if (!$is_production)
+                                                    <span class="d-block text-muted">₱ {{ number_format($item['item_price'], 2) }}</span>
+                                                @endif
                                                 <h5 class="d-block font-weight-bold">x {{ number_format($item['qty']) }}</h5>
                                             </td>
                                             <td class="text-center align-middle d-none d-sm-table-cell">
-                                                <span class="d-block font-weight-bold">₱ {{ number_format($item['amount'], 2) }}</span>
+                                                <span class="d-block font-weight-bold">{{ !$is_production ? '₱ '.number_format($item['amount'], 2) : '-' }}</span>
                                             </td>
                                             @if ($loop->first)
                                             <td class="text-center align-middle d-none d-sm-table-cell" rowspan="{{ count($order_items) }}">

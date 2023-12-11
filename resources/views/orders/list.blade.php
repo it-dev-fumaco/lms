@@ -1,3 +1,13 @@
+@php
+    $group = null;
+    if(Session::has('logged_user')){
+        $user_data = Session::get("logged_user");
+        $group = $user_data['user_group'];
+    }
+
+    $is_production = Session::has('is_production') ? Session::get('is_production') : false;
+@endphp
+
 @if ($errorMessage)
 <div class="callout callout-danger">
     <p class="lead text-center">{{ $errorMessage }}</p>
@@ -10,7 +20,7 @@
             <div class="d-flex flex-row justify-content-between align-items-center">
                 <div class="col-8 col-md-3">
                     <h6 class="m-0">
-                        <span class="text-muted">Order Number: </span>
+                        <span class="text-muted">Order Number:</span>
                         <a href="/orders/lazada/{{ $order['order_id'] }}" data-id="{{ $order['order_id'] }}" class="font-weight-bold m-0 p-0">
                             {{ $order['order_id'] }}
                         </a>
@@ -142,11 +152,11 @@
                             </div> 
                         </div>
                         <div class="col-2 text-center">
-                            <span class="d-block text-muted">₱ {{ number_format($item['item_price'], 2) }}</span>
+                            <span class="d-block text-muted">{{ !$is_production ? '₱ '.number_format($item['item_price'], 2) : '-' }}</span>
                             <h5 class="d-block font-weight-bold">x {{ number_format($item['qty']) }}</h5>
                         </div>
                         <div class="col-1 text-center">
-                            <span class="d-block font-weight-bold">₱ {{ number_format($item['amount'], 2) }}</span>
+                            <span class="d-block font-weight-bold">{{ !$is_production ? '₱ '.number_format($item['amount'], 2) : '-' }}</span>
                         </div>
                         <div class="col-2 text-center">
                             @if ($loop->first)

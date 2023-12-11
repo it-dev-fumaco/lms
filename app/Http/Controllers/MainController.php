@@ -4,13 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Traits\ERPTrait;
 use Illuminate\Http\Request;
+use Session;
 
 class MainController extends Controller
 {
     use ERPTrait;
 
     public function index(){
-        return view('index');
+        $user = $group = null;
+        $ldap_groups = env('LDAP_GROUPS', '');
+        $allowed_groups = $ldap_groups ? explode(',', $ldap_groups) : [];
+        if(Session::has('logged_user')){
+            $user_data = Session::get("logged_user");
+            $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
+            $user = isset($user_data['name']) ? $user_data['name'] : $username;
+            $group = $user_data['user_group'];
+        }
+
+        return view('index', compact('user', 'group', 'allowed_groups', 'username'));
     }
 
     public function getItems(Request $request){

@@ -311,8 +311,8 @@ class OrderController extends Controller
             }
 
             $errorMessage = null;
-            if ($code == 'IllegalAccessToken') {
-                $errorMessage = 'The Lazada access token is invalid or expired. Please contact your System Administrator.';
+            if ($code) {
+                $errorMessage = $code == 'IllegalAccessToken' ? 'The Lazada access token is invalid or expired. Please contact your System Administrator.' : 'An error occured. Please contact your system administrator.';
             } 
 
             return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
