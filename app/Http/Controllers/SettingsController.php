@@ -114,7 +114,7 @@ class SettingsController extends Controller
             $logs = isset($logs['login']) ? $logs['login'] : [];
 
             $logs = collect($logs)->map(function ($q){
-                $q['last_login'] = Carbon::parse($q['last_login'])->toDateString();
+                $q['last_login'] = Carbon::parse($q['last_login'])->toDateTimeString();
                 return $q;
             })->sortByDesc('last_login')->values()->all();
 
