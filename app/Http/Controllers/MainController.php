@@ -92,13 +92,26 @@ class MainController extends Controller
 
     public function createSalesOrder(Request $request){
         try {
-            $response = $this->erpCreateSalesOrder($request->order_number);
+            $orderId = $request->order_number;
+            $parameters = [
+                ['po_no', '=', $orderId],
+                ['docstatus', '=', 1]
+            ];
+    
+            $parameters = json_encode($parameters);
+            $checker = $this->erpOperation('get', 'Sales Order', [], '?fields=["name", "po_no", "docstatus"]&filters='.$parameters);
+    
+            if(isset($checker['data']) && count($checker['data']) > 0){
+                throw new \Exception("Sales Order for Order Number $orderId already exists.");
+            }
+
+            $response = $this->erpCreateSalesOrder($orderId);
 
             if (!isset($response['data']) || !$response['data']) {
                 throw new \ErrorException('An error occured. Please try again.');
             }
 
-            $ordered_items = $this->lazGetOrderItems($request->order_number);
+            $ordered_items = $this->lazGetOrderItems($orderId);
             $ordered_items = $ordered_items->data;
 
             $sales_order_data = $response['data'];
