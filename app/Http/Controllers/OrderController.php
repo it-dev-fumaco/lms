@@ -27,8 +27,10 @@ class OrderController extends Controller
             $checker = $this->erpOperation('get', 'Sales Order', [], '?fields=["name", "po_no", "docstatus"]&filters='.$parameters);
     
             if(isset($checker['data']) && count($checker['data']) > 0){
-                throw new \Exception("Sales Order for Order Number $orderId already exists.");
-            }
+                $existing_so = $checker['data'][0]['name'];
+                $url = config('erp.base_url')."/app/sales-order/$existing_so";
+                throw new \Exception("Sales Order for Order Number $orderId already exists. <br/> See <a href='$url' target='_blank'>$existing_so</a> for your reference.");
+             }
             
             $lazResponse = $this->lazPack($orderId);
             if ($lazResponse->code == 0) {
