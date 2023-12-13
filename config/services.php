@@ -30,4 +30,7 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'ga4' => [
+        'measurementId' => env('GA_MEASUREMENT_ID'),
+    ]
 ];

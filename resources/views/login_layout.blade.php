@@ -16,6 +16,8 @@
     <!-- Theme style -->
     <link rel="stylesheet" href="{{asset('dist/css/adminlte.min.css')}}">
 
+    @include('includes.gtag')
+
     <style nonce="{{ csp_nonce() }}">
         .font-size-8pt{
             font-size: 8pt;
