@@ -19,7 +19,9 @@ class CustomCspPolicy extends Basic
             'https://cdn.jsdelivr.net',
             'https://fonts.gstatic.com',
             'https://ph-live.slatic.net',
-            'https://laravel.com'
+            'https://laravel.com',
+            'https://*.google-analytics.com',
+            'https://*.googletagmanager.com'
         ];
 
         foreach ($allowed_resources as $resource) {
@@ -27,6 +29,7 @@ class CustomCspPolicy extends Basic
             $this->addDirective(Directive::SCRIPT, ["'self'", "'unsafe-hashes'", $resource]);
             $this->addDirective(Directive::STYLE, ["'self'", "'unsafe-hashes'", $resource]);
             $this->addDirective(Directive::IMG, ["'self'", $resource]);
+            $this->addDirective(Directive::CONNECT, ["'self'", $resource]);
         }
     }
 }
