@@ -53,7 +53,6 @@ trait LazadaTrait
             throw new \Exception('An error occured while retrieving Lazada Order.', 500);
         }
     }
-
     public function lazGetOrderItems($orderId) {
         try {
             $lazOp = $this->createLazopClient();
@@ -78,6 +77,10 @@ trait LazadaTrait
             // Process API 
             $response = json_decode($lazOp->execute($lazRequest));
 
+            if($response->code != 0){
+                throw new \ErrorException($response->message);
+            }
+
             $this->saveConfig('LAZADA_ACCESS_TOKEN', $response->access_token);
             $this->saveConfig('LAZADA_REFRESH_TOKEN', $response->refresh_token);
             $this->saveConfig('LAZADA_TOKEN_EXPIRY', $response->refresh_expires_in);
@@ -97,7 +100,11 @@ trait LazadaTrait
         
             $lazRequest->addApiParam('refresh_token', $refreshToken);
 
-            $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+            $response = json_decode($lazOp->execute($lazRequest));
+
+            if($response->code != 0){
+                throw new \ErrorException($response->message);
+            }
 
             $this->saveConfig('LAZADA_ACCESS_TOKEN', $response->access_token);
             $this->saveConfig('LAZADA_REFRESH_TOKEN', $response->refresh_token);
