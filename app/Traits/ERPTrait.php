@@ -42,7 +42,8 @@ trait ERPTrait
         }else if($response->status() === 404){
             return [];
         } else {
-            throw new \Exception($response, 500);
+            return $response;
+            throw new \Exception($response->getMessage(), 500);
         }
     }
 
@@ -74,6 +75,20 @@ trait ERPTrait
         $currentDate = Carbon::now();
         try {
             $current_user = Session::get('logged_user')['username'];
+
+            $parameters = [
+                ['po_no', '=', $orderId],
+                ['docstatus', '=', 1]
+            ];
+    
+            $parameters = json_encode($parameters);
+            $checker = $this->erpOperation('get', 'Sales Order', [], '?filters='.$parameters);
+    
+            if(isset($checker['data']) && count($checker['data']) > 0){
+                $existing_so = $checker['data'][0]['name'];
+                $url = config('erp.base_url')."/app/sales-order/$existing_so";
+                throw new \Exception("Sales Order for Order Number $orderId already exists. <br/> See <a href='$url' target='_blank'>$existing_so</a> for your reference.");
+            }
 
             $orderDetails = $this->lazGetOrder($orderId);
             
