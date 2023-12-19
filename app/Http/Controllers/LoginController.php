@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Traits\GeneralTrait;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Session;
+use Validator;
+use LdapRecord\Models\ActiveDirectory\User;
+use LdapRecord\Container;
+class LoginController extends Controller
+{
+    use GeneralTrait;
+    public function loginForm(Request $request){
+        $user = Session::get('logged_user');
+        $verified = isset($user['verified']) ? $user['verified'] : 0;
+        if($user && $verified){
+            return redirect('/');
+        }
+
+        if(Cache::has('OTP')){
+            return redirect('/login/verify');
+        }
+
+        return view('login');
+    }
+
+    public function checkLockout($lockoutKey){
+        $locked_out = $remaining_time = 0;
+        if (Cache::has($lockoutKey)) {
+            $locked_out = 1;
+            $last_attempt = Cache::get($lockoutKey.'_timestamp');
+
+            $currentTime = Carbon::now();
+            $targetTime = Carbon::parse($last_attempt)->addMinutes(45);
+
+            $remaining_time = max(0, $targetTime->diffInSeconds($currentTime));
+        }
+
+        return compact('locked_out', 'remaining_time');
+    }
+
+    public function login(Request $request){
+        try {
+            $lockoutKey = 'lockout_' . $request->email;
+
+            if(Cache::get($lockoutKey)){
+                $log = [
+                    'username' => $request->email,
+                    'ip' => $request->ip(),
+                    'timestamp' => Carbon::now()->toDateTimeString(),
+                    'attempts' => 1,
+                    'locked_out' => 1
+                ];
+
+                $this->failedLogin($log);
+
+                return redirect()->back()->withErrors('Too many failed attempts. Please try again later.')->withInput($request->except('password'));
+            }
+
+            $rules = array(
+                'email' => 'required'
+            );
+
+            $validator = Validator::make($request->all(), $rules);
+
+            if ($validator->fails()) {
+                return redirect()->back()->withErrors($validator)->withInput($request->except('password'));
+            }
+
+            $username = str_replace('@fumaco.local', null, $request->email);
+            $full_username = $username . '@fumaco.local';
+
+            $ldap_groups = env('LDAP_GROUPS', '');
+            $allowedGroups = $ldap_groups ? explode(',', $ldap_groups) : [];
+            $connection = Container::getDefaultConnection();
+            if ($connection->auth()->attempt($full_username, $request->password, true)) {
+                $this->clearLockout($lockoutKey);
+
+                $user = User::findBy('samaccountname', $username);
+
+                $name = ucwords(str_replace('.', ' ', $username));
+                $name = isset($user->cn[0]) ? $user->cn[0] : $name;
+                $groups = $user->groups()->get();
+    
+                $userGroups = [];
+                foreach ($groups as $group) {
+                    array_push($userGroups, $group->getName());
+                }
+
+                $allowedUserGroups = array_intersect($allowedGroups, $userGroups);    
+                $isAllowed = count($allowedUserGroups) > 0 ? true : false;
+    
+                if ($isAllowed) {
+                    $otp = $this->sendOTP($username);
+                    if(!$otp){
+                        return redirect()->back()->withErrors('An error occured while sending OTP. Please try again.')
+                            ->withInput($request->except('password'));
+                    }
+
+                    $user_arr = [
+                        'name' => $name,
+                        'username' => $full_username,
+                        'last_login' => Carbon::now()->toDateTimeString(),
+                        'user_group' => collect($allowedUserGroups)->first(),
+                        'verified' => 0
+                    ];
+            
+                    Session::put('logged_user', $user_arr);
+    
+                    return redirect('/login/verify');
+                } else {
+                    return redirect()->back()->withErrors('User not allowed.')
+                        ->withInput($request->except('password'));
+                }
+            } else {
+                Session::forget('logged_user');
+
+                $error = 'Invalid username and/or password.';
+
+                if(!Cache::has($lockoutKey.'_attempts')){
+                    Cache::add($lockoutKey.'_attempts', 0, Carbon::now()->addMinutes(45));
+                }
+
+                $attempts = Cache::increment($lockoutKey.'_attempts', 1);
+                // $locked_out = 0;
+
+                $log = [
+                    'username' => $request->email,
+                    'ip' => $request->ip(),
+                    'timestamp' => Carbon::now()->toDateTimeString(),
+                    'attempts' => $attempts
+                    // 'locked_out' => $locked_out
+                ];
+
+                if ($attempts >= 3) {
+                    Cache::put($lockoutKey, true, Carbon::now()->addMinutes(45));
+                    Cache::put($lockoutKey.'_timestamp', Carbon::now()->toDateTimeString(), Carbon::now()->addMinutes(45));
+                    // $locked_out = 1;
+    
+                    $error = 'Too many failed attempts. Please try again later.';
+                    $this->sendMail('it@fumaco.com', 'LMS - A User has been locked out', 'mail_templates/lockout', $log);
+                }
+
+                $this->failedLogin($log);
+
+                return redirect()->back()->withErrors($error)->withInput($request->except('password'));
+            }
+        } catch (\Throwable $th) {
+            Session::forget('logged_user');
+            return redirect()->back()->withErrors('An error occured. Please try again')->withInput($request->except('password'));
+        }
+    }
+
+    public function sendOTP($recipient){
+        try {
+            $otp = rand(11111, 99999);
+
+            $mail = $this->sendMail("$recipient@fumaco.com", 'LMS - TWO-FACTOR AUTHENTICATION', 'mail_templates/otp', compact('otp'));
+
+            Cache::put("OTP", $otp, now()->addMinutes(10));
+
+            return 1;
+        } catch (\Throwable $th) {
+            return 0;
+        }
+    }
+
+    public function verifyForm(){
+        if(!Cache::has('OTP')){
+            return redirect('/login');
+        }
+
+        return view('verify_login');
+    }
+
+    public function verify(Request $request){
+        if(!Cache::has('OTP')){
+            return redirect('/login')->withErrors('OTP has expired. Please login again.');
+        }
+
+        $otp = Cache::get('OTP');
+        if($otp != $request->otp){
+            return redirect()->back()->withErrors('Incorrect OTP. Please try again');
+        }
+
+        Cache::forget('OTP');
+        Session::put('logged_user.verified', 1);
+        $user_arr = Session::get('logged_user');
+
+        $log_data = $this->getJson('logs.json');
+        $log_data = isset($log_data['login']) ? $log_data['login'] : [];
+
+        $log_data = collect($log_data)->merge([$user_arr]);
+
+        $log['login'] = $log_data;
+
+        Storage::disk('public')->put('logs.json', json_encode($log));
+
+        return redirect('/');
+    }
+
+    public function failedLogin($data){
+        $username = str_replace('.', '-', $data['username']);
+        $lockedout_arr = Cache::has('lockedout_users') ? Cache::get('lockedout_users') : [];
+
+        if(isset($lockedout_arr[$username])){
+            $attempts = $lockedout_arr[$username]['attempts'] + 1;
+            $lockedout_arr[$username]['attempts'] = $attempts;
+            $lockedout_arr[$username]['timestamp'] = Carbon::now()->toDateTimeString();
+        }else{
+            $lockedout_arr[$username] = $data;
+        }
+
+        Cache::put('lockedout_users', $lockedout_arr, Carbon::now()->addMinutes(45));
+
+        return 1;
+    }
+
+    public function clearLockout($lockoutKey){
+        Cache::forget($lockoutKey);
+        Cache::forget($lockoutKey.'_timestamp');
+        Cache::forget($lockoutKey.'_attempts');
+
+        return 1;
+    }
+
+    public function logout(){
+        Cache::forget('OTP');
+        Session::forget('logged_user');
+        Session::flush();
+
+        return redirect('/login');
+    }
+}

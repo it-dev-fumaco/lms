@@ -1,0 +1,348 @@
+<?php
+
+namespace App\Traits;
+
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Http;
+use Session;
+
+use App\Traits\LazadaTrait;
+trait ERPTrait
+{
+    use LazadaTrait;
+
+    protected $lazCustomer = "LAZADA E-SERVICES PHILIPPINES, INC.";
+    protected $branch =  "Plant 2";
+    protected $lazTinName = "LAZADA ONLINE STORE-Main";
+    protected $lazTinNo = "008-220-457-000";
+    public function erpOperation($method, $doctype, $body = [], $params = null)
+    {
+        if (!env('ERP_API_URL')) {
+            throw new \Exception('ERP API not configured.');
+        }
+
+        $headers = [
+            'Authorization' => 'token ' . env('ERP_API_KEY') . ':' . env('ERP_API_SECRET'),
+            'Content-Type' => 'application/json',
+            'Accept' => 'application/json',
+            'Accept-Language' => 'en',
+        ];
+        
+        $url = env('ERP_API_URL') . "/api/resource/$doctype/$params";
+        $url = rtrim($url, "/");
+      
+        if (isset($body) && $body) {
+            $response = Http::withHeaders($headers)->$method($url, $body);
+        } else {
+            $response = Http::withHeaders($headers)->$method($url);
+        }
+
+        if ($response->successful()) {
+            return $response->json();
+        }else if($response->status() === 404){
+            return [];
+        } else {
+            throw new \Exception($response->getMessage(), 500);
+        }
+    }
+
+    public function getItemCode($sku){
+        $checker = $this->erpOperation('get', 'Item', [], $sku);
+        $exists_in_erp = isset($checker['data']) ? 1 : 0;
+
+        if($exists_in_erp){
+            return $sku;
+        }
+
+        $parameters = [
+            ['customer', '=', 'LAZADA E-SERVICES PHILIPPINES, INC.'],
+            ['barcode', '=', $sku]
+        ];
+
+        $parameters = json_encode($parameters);
+        $check_sku = $this->erpOperation('get', 'Item Barcode', [], '?parent=Item&fields=["parent", "customer"]&filters='.$parameters);
+
+        $item_code = null;
+        if($check_sku['data']){
+            $item_code = $check_sku['data'][0]['parent'];
+        }
+
+        return $item_code;
+    }
+
+    public function erpCreateSalesOrder($orderId) {
+        $currentDate = Carbon::now();
+        try {
+            $current_user = Session::get('logged_user')['username'];
+
+            $parameters = [
+                ['po_no', '=', $orderId],
+                ['docstatus', '=', 1]
+            ];
+    
+            $parameters = json_encode($parameters);
+            $checker = $this->erpOperation('get', 'Sales Order', [], '?filters='.$parameters);
+    
+            if(isset($checker['data']) && count($checker['data']) > 0){
+                $existing_so = $checker['data'][0]['name'];
+                $url = config('erp.base_url')."/app/sales-order/$existing_so";
+                throw new \Exception("Sales Order for Order Number $orderId already exists. <br/> See <a href='$url' target='_blank'>$existing_so</a> for your reference.");
+            }
+
+            $orderDetails = $this->lazGetOrder($orderId);
+            
+            if ($orderDetails->code > 0) {
+                return response()->json([ 'message' => 'Order ID not found.'], 400);
+            }
+
+            $orderItems = $this->lazGetOrderItems($orderId);
+
+            $items = [];
+            foreach ($orderItems->data as $item) {
+                $sku = $item->sku;
+                $item_code = $this->getItemCode($sku);
+
+                if(!$item_code){
+                    throw new \ErrorException("Item SKU $sku is not to any Item in ERP");
+                }
+
+                if (array_key_exists($sku, $items)) {
+                    $items[$sku]['qty']++;
+                } else {
+                    $items[$sku] = [
+                        'qty' => 1,
+                        'rate' => $item->item_price,
+                        'item_code' => $item_code,
+                        'delivery_date' => $currentDate->format('Y-m-d'),
+                        'owner' => $current_user,
+                    ];
+                }
+            }
+
+            $body = [
+                'docstatus' => 1,
+                'owner' => $current_user,
+                'customer' => $this->lazCustomer,
+                'order_type' => "Shopping Cart",
+                'sales_type' => "Sales DR",
+                'sales_person' => $this->branch,
+                'company' => "FUMACO Inc.",
+                'status' => "To Deliver and Bill",
+                'transaction_date' => $currentDate->format('Y-m-d'),
+                'delivery_date' => $currentDate->format('Y-m-d'),
+                'po_no' => $orderDetails->data->order_number,
+                'order_type_1' => "DR Only",
+                'po_date' => Carbon::parse($orderDetails->data->created_at)->format('Y-m-d'),
+                'tc_name' => "Cash",
+                'items' => array_values($items),
+            ];
+
+            return $this->erpOperation('POST', 'Sales Order', $body);
+        } catch (\Throwable $th) {
+            throw new \Exception($th->getMessage(), 500);
+        }
+    }
+
+    public function custom_format_so_per_tracking_code($sales_order_data, $ordered_items){
+        try {
+            $salesOrderNo = $sales_order_data['name'];
+
+            $item_details = collect($sales_order_data['items'])->groupBy('item_code');
+
+            $grouped_by_tn = collect($ordered_items)->groupBy('tracking_code');
+
+            $grouped_by_tn = $grouped_by_tn->map(function ($group) {
+                return $group->groupBy('sku')->map(function ($skuGroup) {
+                    $firstItem = $skuGroup->first();
+            
+                    return [
+                        'sku' => $firstItem->sku,
+                        'qty' => $skuGroup->count(),
+                    ];
+                });
+            });
+
+            $custom_remarks = null;
+            foreach($grouped_by_tn as $tracking_number => $items){
+                $no = 0;
+                $order_no = $sales_order_data['po_no'];
+                $delivery_date = $sales_order_data['reschedule_delivery'] ? $sales_order_data['rescheduled_delivery_date'] : $sales_order_data['delivery_date'];
+                $customer = $sales_order_data['customer'];
+                $now = Carbon::now()->format('d-F-Y');
+
+                $custom_remarks .= "<hr style='border-top: 1px solid #000; width: 100%;'>
+                <table style='width:100%;' class='tbl2'>
+                    <tr>
+                        <td style='width:25%;'>Sales Order No.:</td>
+                        <td style='width:40%;'><b>$salesOrderNo</b></td>
+                        <td style='width:15%;'>Date:</td>
+                        <td style='width:20%;'>$now</td>
+                    </tr>
+                    <tr>
+                        <td>Customer:</td>
+                        <td><b>$customer</b></td>
+                        <td>Delivery Date:</td>
+                        <td>$now</td>
+                    </tr>
+                    <tr>
+                        <td>Order Number:</td>
+                        <td><b>$order_no</b></td>
+                    </tr>
+                    <tr>
+                        <td>Tracking Number:</td>
+                        <td><b>$tracking_number</b></td>
+                    </tr>
+                </table>
+                <table class='table table-bordered w-100'>
+                    <thead class='text-dark text-uppercase text-dark'>
+                        <tr>
+                            <th style='text-align: center'>No</th>
+                            <th style='text-align: center'>Product Description</th>
+                            <th style='text-align: center'>Qty</th>
+                            <th style='text-align: center'>Unit</th>
+                        </tr>
+                    </thead>
+                    <tbody class='text-dark text-dark'>";
+                    foreach ($items as $item) {
+                        $no++;
+                        $item_code = $this->getItemCode($item['sku']);
+                        $description = $uom = null;
+                        if(isset($item_details[$item_code])){
+                            $description = $item_details[$item_code][0]['description'];
+                            $description = strip_tags($description);
+
+                            $uom = $item_details[$item_code][0]['uom'];
+                        }
+                        $qty = $item['qty'];
+                        $custom_remarks .= "<tr>
+                            <td style='text-align: center'>$no</td>
+                            <td style='text-align: justify'><b>$item_code</b> - $description</td>
+                            <td style='text-align: center'>$qty</td>
+                            <td style='text-align: center'>$uom</td>
+                        </tr>";
+                    }
+                $custom_remarks .= '</tbody></table>';
+            }
+
+            $this->erpOperation('put', 'Sales Order', compact('custom_remarks'), $salesOrderNo);
+
+            return 1;
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function erpCreateDeliveryNote($salesOrderId) {
+        try {
+            $current_user = Session::get('logged_user')['username'];
+
+            $soData = $this->erpOperation('GET', 'Sales Order', [], $salesOrderId);
+
+            $drItems = [];
+            foreach ($soData['data']['items'] as $soItem) {
+                $drItems[] = [
+                    'item_code' => $soItem['item_code'],
+                    'qty' => $soItem['qty'],
+                    'rate' => $soItem['rate'],
+                    'against_sales_order' => $soItem['parent'],
+                    'so_detail' => $soItem['name'],
+                    'warehouse' => 'R Warehouse P2 - FI'
+                ];
+            }
+
+            $drBody = [
+                'naming_series' => "DRO-",
+                'customer' => $soData['data']['customer'],
+                'sales_order' => $soData['data']['name'],
+                'sales_type' => $soData['data']['sales_type'],
+                'sales_person' => $soData['data']['sales_person'],
+                'company' => $soData['data']['company'],
+                'po_no' => $soData['data']['po_no'],
+                'po_date' => $soData['data']['po_date'],
+                'items' => $drItems,
+                'docstatus' => 0,
+                'owner' => $current_user,
+            ];
+
+            $drData = $this->erpOperation('POST', 'Delivery Note', $drBody);
+
+            $psItems = [];
+            foreach ($drData['data']['items'] as $psItem) {
+                $psItems[] = [
+                    'item_code' => $psItem['item_code'],
+                    'qty' => $psItem['qty']
+                ];
+            }
+
+            $psBody = [
+                'delivery_note' => $drData['data']['name'],
+                'sales_order' => $drData['data']['sales_order'],
+                'from_case_no' => 1,
+                'to_case_no' => 1,
+                'items' => $psItems,
+                'docstatus' => 0,
+                'owner' => $current_user,
+            ];
+
+            return $this->erpOperation('POST', 'Packing Slip', $psBody);
+        } catch (\Throwable $th) {
+            throw new \Exception('An error occured while creating Delivery Receipt. Please contact your system administrator.', 500);
+        }
+    }
+
+    public function erpSubmitDeliveryNote($drNoteId) {
+        try {
+            $current_user = Session::get('logged_user')['username'];
+
+            $drBody = [
+                'docstatus' => 1,
+                'modified_by' => $current_user,
+            ];
+
+            return $this->erpOperation('PUT', 'Delivery Note', $drBody, $drNoteId);
+        } catch (\Throwable $th) {
+            throw new \Exception('An error occured while submitting Delivery Receipt. Please contact your system administrator.', 500);
+        }
+    }
+
+    public function erpCreateSalesInvoice($salesOrderId) {
+        try {
+            $current_user = Session::get('logged_user')['username'];
+
+            $soData = $this->erpOperation('GET', 'Sales Order', [], $salesOrderId);
+
+            $items = [];
+            foreach ($soData['data']['items'] as $soItem) {
+                $items[] = [
+                    'item_code' => $soItem['item_code'],
+                    'qty' => $soItem['qty'],
+                    'rate' => $soItem['rate'],
+                    'sales_order' => $soItem['parent'],
+                    'so_detail' => $soItem['name'],
+                ];
+            }
+
+            $body = [
+                'customer' => $soData['data']['customer'],
+                'reference' => $soData['data']['name'],
+                'sales_type' => $soData['data']['sales_type'],
+                'order_type_1' => $soData['data']['order_type_1'],
+                'sales_person' => $soData['data']['sales_person'],
+                'company' => $soData['data']['company'],
+                'po_no' => $soData['data']['po_no'],
+                'po_date' => $soData['data']['po_date'],
+                'items' => $items,
+                'docstatus' => 1,
+                'owner' => $current_user,
+                'sales_invoice_reference_no' => $soData['data']['name'],
+                'branch' => $this->branch,
+                'customer_tin_no' => $this->lazTinName,
+                'tin_no' => $this->lazTinNo,
+            ];
+
+            return $this->erpOperation('POST', 'Sales Invoice', $body);
+        } catch (\Throwable $th) {
+            throw new \Exception('An error occured while creating Sales Invoice. Please contact your system administrator.', 500);
+        }
+    }
+}

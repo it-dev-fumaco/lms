@@ -12,40 +12,53 @@ use Illuminate\Support\Facades\Route;
 | contains the "web" middleware group. Now create something great!
 |
 */
+Route::group(['middleware' => ['throttle:global']], function(){
+    Route::prefix('login')->group(function () {
+        Route::get('/', 'LoginController@loginForm');
+        Route::post('/', 'LoginController@login');
+        Route::get('/verify', 'LoginController@verifyForm');
+        Route::post('/verify', 'LoginController@verify');
+        Route::get('/send_otp/{number}', 'LoginController@sendOTP');
+    });
 
-use Lazada\LazopClient;
-use Lazada\LazopRequest;
+    Route::get('/logout', 'LoginController@logout');
+    Route::get('/get_lockout_remaining_time/{lockoutKey}', 'LoginController@checkLockout');
+    Route::get('/clear_lockout/{lockoutKey}', 'LoginController@clearLockout');
 
-Route::get('/', function () {
-    $lazadaUrl = "https://api.lazada.com.ph/rest";
-    $apiKey = "126861";
-    $apiSecret = "3J56yjLUsKbFlQTh6QTbgUNk2Y9DVWFb";
+    Route::group(['middleware' => ['session_auth']], function(){
+        Route::get('/', 'MainController@index');
+        Route::get('/get_items', 'MainController@getItems');
+        Route::post('/save_barcodes', 'MainController@saveBarcodes');
+        Route::post('/create/sales_order', 'MainController@createSalesOrder');
+        Route::post('/create/sales_invoice', 'OrderController@setOrderAsCompleted');
 
-    $lazOp = new LazopClient($lazadaUrl, $apiKey, $apiSecret);
-    $lazRequest = new LazopRequest('/order/fulfill/pack', 'POST');
+        Route::prefix('orders')->group(function () {
+            Route::get('/lazada', 'OrderController@getLazadaOrders');
+            Route::get('/lazada/{id}', 'OrderController@getLazadaOrder');
+            Route::post('/lazada/utils/print', 'OrderController@printAWB');
+            Route::post('/lazada/utils/print-manifest/{id}', 'OrderController@printManifest');
+            Route::get('/lazada/utils/print/manifest/{id}/{tracking_number}', 'OrderController@printManifestManual');
+            Route::get('/lazada/utils/print/sales_order/{so}', 'OrderController@printSalesOrder');
+            Route::get('/track/{id}', 'OrderController@trackOrder');
+        });
+        
+        Route::prefix('settings')->group(function () {
+            Route::get('/api/{platform}', 'SettingsController@viewForm');
+            Route::post('/api/{platform}', 'SettingsController@saveForm');
+            Route::get('/api/movider/balance', 'SettingsController@getMoviderBalance');
 
-// $orderList = [
-//     [
-//         "order_item_list" => ["[]", "[]"],
-//         "order_id" => "23423423"
-//     ],
-// ];
+            Route::get('/email/setup', 'SettingsController@emailForm');
+            Route::post('/email/setup', 'SettingsController@saveEmail');
 
-$packReq = [
-    "pack_order_list" => [
-        [ 'order_item_list' => [560694402292001], 'order_id' => 1 ]
-     ],
-    "delivery_type" => "dropship",
-    "shipment_provider_code" => "FM49",
-    "shipping_allocate_type" => "TFS"
-];
-
-$lazRequest->addApiParam('packReq', json_encode($packReq));
-
-
-    // // Request Params
-    // $lazRequest->addApiParam('packReq','{\"pack_order_list\":[{\"order_item_list\":[\"[]\",\"[]\"],\"order_id\":\"23423423\"},{\"order_item_list\":[\"[]\",\"[]\"],\"order_id\":\"23423423\"}],\"delivery_type\":\"dropship\",\"shipment_provider_code\":\"FM49\",\"shipping_allocate_type\":\"TFS\"}');
-
-    // Process API 
-    return $response = $lazOp->execute($lazRequest, '50000901407cVHjueKt1754a4e8aWujdGdx6suxGfHOLxHQxmhYHOoCLpygXzYwB');
+            Route::get('/system', 'SettingsController@systemSettings');
+            Route::get('/system/login-logs', 'SettingsController@loginLogs');
+            Route::get('/system/locked-users', 'SettingsController@lockedUsers');
+            Route::post('/system/unlock-account', 'SettingsController@unlockAccount');
+        });
+        
+        Route::get('/generate_access_token/{platform}', 'SettingsController@generateAccessToken');
+        Route::post('/confirm_order', 'OrderController@confirmOrder');
+        Route::post('/ready_to_ship', 'OrderController@readyToShip');
+        Route::get('/count_orders/{status?}', 'OrderController@countOrders');
+    });
 });
