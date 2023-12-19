@@ -50,6 +50,8 @@ class LazadaCommand extends Command
 
             $diffInSeconds = $expiryDate->diffInSeconds($now);
 
+            info('execute lazada refresh token: ' . $diffInSeconds);
+
             if ($diffInSeconds <= 1800) {
                 $this->lazRefreshAccessToken(config('lazada.refresh_token'));
                 info('Lazada Refresh Token');
