@@ -48,9 +48,7 @@ class LazadaCommand extends Command
             $tokenLastUpdate = Carbon::parse(config('lazada.last_updated'));
             $expiryDate = Carbon::parse($tokenLastUpdate)->addSeconds(config('lazada.refresh_expires_in'));
 
-            $diffInSeconds = $expiryDate->diffInSeconds($now);
-
-            info('execute lazada refresh token: ' . $diffInSeconds);
+            $diffInSeconds = $now->diffInSeconds($expiryDate, false);
 
             if ($diffInSeconds <= 1800) {
                 $this->lazRefreshAccessToken(config('lazada.refresh_token'));
