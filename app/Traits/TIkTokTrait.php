@@ -11,6 +11,39 @@ trait TikTokTrait
 {
     use GeneralTrait;
 
+    private function generateTiktokSign($endpoint, $body = null) {
+        $access_token = config('tiktok.access_token');
+        $app_key = config('tiktok.app_key');
+        $shop_id = config('tiktok.client_id');
+        $timestamp = Carbon::now()->timestamp;
+        $secret = config('tiktok.secret_key');
+
+        $queries = [
+            'access_token' => $access_token,
+            'app_key' => $app_key,
+            'shop_id' => $shop_id,
+            'timestamp' => $timestamp,
+        ];
+        
+        // Filter out 'sign' and 'access_token' from keys
+        $keys = array_filter(array_keys($queries), function ($key) {
+            return $key != 'sign' && $key != 'access_token';
+        });
+        
+        // Sort the keys
+        sort($keys);
+
+        // Concatenate all parameters
+        $input = '';
+        foreach ($keys as $key) {
+            $input .= $key . $queries[$key];
+        }
+
+        $input = $secret . $endpoint . $input . $secret;
+        
+        return hash_hmac('sha256', $input, $secret);
+    }
+
     private function createTiktokClient() {
         $app_key = config('tiktok.app_key');
         $app_secret = config('tiktok.secret_key');
