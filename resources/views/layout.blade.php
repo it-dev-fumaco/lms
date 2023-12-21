@@ -197,6 +197,10 @@
                                 [
                                     'name' => 'shopee_api',
                                     'title' => 'Shopee'
+                                ],
+                                [
+                                    'name' => 'tiktok_api',
+                                    'title' => 'Tiktok'
                                 ] 
                             ];
                         @endphp
