@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use App\Traits\GeneralTrait;
 use App\Traits\LazadaTrait;
+use App\Traits\TikTokTrait;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -15,6 +16,7 @@ class SettingsController extends Controller
 {    
     use LazadaTrait;
     use GeneralTrait;
+    use TikTokTrait;
     public function viewForm($platform){
         return view('settings.api', compact('platform'));
     }
