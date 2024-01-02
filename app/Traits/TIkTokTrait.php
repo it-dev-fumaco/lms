@@ -5,88 +5,36 @@ namespace App\Traits;
 use Carbon\Carbon;
 
 use App\Traits\GeneralTrait;
-use EcomPHP\TiktokShop\Client;
+use Illuminate\Support\Facades\Http;
 
 trait TikTokTrait
 {
     use GeneralTrait;
 
-    private function generateTiktokSign($endpoint, $body = null) {
-        $access_token = config('tiktok.access_token');
-        $app_key = config('tiktok.app_key');
-        $shop_id = config('tiktok.client_id');
-        $timestamp = Carbon::now()->timestamp;
-        $secret = config('tiktok.secret_key');
-
-        $queries = [
-            'access_token' => $access_token,
-            'app_key' => $app_key,
-            'shop_id' => $shop_id,
-            'timestamp' => $timestamp,
-        ];
-        
-        // Filter out 'sign' and 'access_token' from keys
-        $keys = array_filter(array_keys($queries), function ($key) {
-            return $key != 'sign' && $key != 'access_token';
-        });
-        
-        // Sort the keys
-        sort($keys);
-
-        // Concatenate all parameters
-        $input = '';
-        foreach ($keys as $key) {
-            $input .= $key . $queries[$key];
-        }
-
-        $input = $secret . $endpoint . $input . $secret;
-        
-        return hash_hmac('sha256', $input, $secret);
-    }
-
-    private function createTiktokClient() {
-        $app_key = config('tiktok.app_key');
-        $app_secret = config('tiktok.secret_key');
-
-        $access_token = config('tiktok.access_token');
-
-        $client = new Client($app_key, $app_secret);
-
-        $client->setAccessToken($access_token);
-
-        $shop_list = $client->Authorization->getAuthorizedShop();
-        $shop_cipher = isset($shop_list['shops'][0]['cipher']) ? $shop_list['shops'][0]['cipher'] : null;
-        $client->setShopCipher($shop_cipher);
-
-        if(config('tiktok.enable_sandbox')){
-            $client->useSandboxMode();
-        }
-
-        return $client;
-    }
-
-    public function tiktokGenerateAccessToken($access_token) {
+    public function generateTiktokSign($apiPathName, $appSecret, $params = []){
         try {
-            $client = $this->createTiktokClient();
-            // $auth = $client->auth();
+            $paramsToBeSigned = $params;
+            $stringToBeSigned = '';
 
-            $client->setAccessToken($access_token);
-            $shop_list = $client->Authorization->getAuthorizedShop();
+            // 1. Extract all query param EXCEPT ' sign ', ' access_token ', reorder the params based on alphabetical order.
+            unset($paramsToBeSigned['sign'], $paramsToBeSigned['access_token']);
+            ksort($paramsToBeSigned);
 
-            if($shop_list['code']){
-                throw new \ErrorException($shop_list['message']);
+            // 2. Concat all the param in the format of {key}{value}
+            foreach ($paramsToBeSigned as $k => $v) {
+                if (!is_array($v)) {
+                    $stringToBeSigned .= "$k$v";
+                }
             }
 
-            $shop_cipher = isset($shop_list['data']['shops'][0]['cipher']) ? $shop_list['data']['shops'][0]['cipher'] : null;
-            
-            $client->setShopCipher($shop_cipher);
+            // 3. Append the request path to the beginning
+            $stringToBeSigned = $apiPathName . $stringToBeSigned;
 
-            $this->saveConfig('TIKTOK_ACCESS_TOKEN', $access_token);
-            // $this->saveConfig('TIKTOK_REFRESH_TOKEN', $refresh_token);
-            $this->saveConfig('TIKTOK_TOKEN_EXPIRY', 0);
-            $this->saveConfig('TIKTOK_TOKEN_LAST_UPDATE', Carbon::now());
-            
-            return $client;
+            // 4. Wrap string generated in step 3 with app_secret.
+            $stringToBeSigned = $appSecret . $stringToBeSigned . $appSecret;
+
+            // 7. Use sha256 to generate sign with salt(secret).
+            return hash_hmac('sha256', $stringToBeSigned, $appSecret);
         } catch (\Throwable $th) {
             throw $th;
             throw new \Exception('An error occured while generating TikTok Access Token.', 500);
