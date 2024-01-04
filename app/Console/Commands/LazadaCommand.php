@@ -45,15 +45,8 @@ class LazadaCommand extends Command
     {
         try {
             if (config('lazada.access_token')) {
-                $now = Carbon::now();
-                $expiryDate = Carbon::parse(config('lazada.last_updated'))->addSeconds(config('lazada.refresh_expires_in'));
-    
-                $diffInMinutes = $now->diffInMinutes($expiryDate);
-    
-                if ($diffInMinutes <= 30) {
-                    $this->lazRefreshAccessToken(config('lazada.refresh_token'));
-                    info('Lazada Refresh Token');
-                }
+                $this->lazRefreshAccessToken(config('lazada.refresh_token'));
+                info('Lazada Refresh Token');
             } else {
                 $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
             }
