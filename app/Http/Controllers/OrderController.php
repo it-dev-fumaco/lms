@@ -440,6 +440,74 @@ class OrderController extends Controller
         }
     }
 
+    public function getUnpaidOrders(Request $request){
+        try {
+            $filters = [
+                ['docstatus', '=', 0],
+                ['customer', 'in', ['LAZADA E-SERVICES PHILIPPINES, INC.', 'SHOPEE PHILIPPINES']]
+            ];
+
+            $filters_json = json_encode($filters);
+            $parameter = "?fields=[\"name\", \"reference\", \"creation\", \"customer\", \"status\", \"owner\", \"po_no\"]&filters={$filters_json}";
+
+            $sales_invoice_data = $this->erpOperation('get', 'Sales Invoice', [], $parameter);
+            $sales_invoice_data = isset($sales_invoice_data['data']) ? $sales_invoice_data['data'] : [];
+
+            $sales_invoice_details = collect($sales_invoice_data)->groupBy('reference');
+            $sales_order_numbers = collect($sales_invoice_data)->pluck('reference')->toArray();
+
+            $so_filters = [
+                ['name', 'in', $sales_order_numbers],
+                ['status', '!=', 'Completed']
+            ];
+
+            $so_filters_json = json_encode($so_filters);
+            $so_parameters = "?fields=[\"name\", \"creation\", \"customer\", \"status\", \"owner\", \"po_no\"]&filters={$so_filters_json}";
+
+            $sales_order_data = $this->erpOperation('get', 'Sales Order', [], $so_parameters);
+            $sales_order_data = isset($sales_order_data['data']) ? $sales_order_data['data'] : [];
+
+            $dr_filters = [
+                ['sales_order', 'in', $sales_order_numbers]
+            ];
+
+            $dr_filters_json = json_encode($dr_filters);
+            $dr_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\", \"sales_order\"]&filters={$dr_filters_json}";
+
+            $delivery_note_data = $this->erpOperation('get', 'Delivery Note', [], $dr_parameter);
+            $delivery_note = isset($delivery_note_data['data']) ? $delivery_note_data['data'] : [];
+
+            $delivery_note_details = collect($delivery_note)->groupBy('sales_order');
+
+            $soi_filters = [
+                ['parent', 'in', $sales_order_numbers]
+            ];
+
+            $soi_filters_json = json_encode($soi_filters);
+            $soi_parameters = "?parent=Sales%20Order&fields=[\"name\", \"creation\", \"parent\", \"item_code\", \"delivery_date\", \"description\", \"qty\", \"uom\", \"rate\", \"amount\"]&filters={$soi_filters_json}";
+
+            $sales_order_item_data = $this->erpOperation('get', 'Sales Order Item', [], $soi_parameters);
+            $sales_order_item_data = isset($sales_order_item_data['data']) ? $sales_order_item_data['data'] : [];
+
+            $sales_order_item_details = collect($sales_order_item_data)->groupBy('parent');
+
+            $sales_order_data = collect($sales_order_data)->map(function ($order) use ($sales_order_item_details, $sales_invoice_details, $delivery_note_details){
+                $items = isset($sales_order_item_details[$order['name']]) ? $sales_order_item_details[$order['name']] : [];
+                $sales_invoice = isset($sales_invoice_details[$order['name']]) ? $sales_invoice_details[$order['name']][0] : [];
+                $delivery_note = isset($delivery_note_details[$order['name']]) ? $delivery_note_details[$order['name']][0] : [];
+                $order['creation'] = Carbon::parse($order['creation'])->format('M. d, Y - h:i a');
+                $order['items'] = $items;
+                $order['sales_invoice'] = $sales_invoice;
+                $order['delivery_note'] = $delivery_note;
+                return $order;
+            });
+
+            return view('orders.pending_sales_invoice', compact('sales_order_data'));
+        } catch (\Throwable $th) {
+            return redirect()->back()->with(['error' => 'An error occured while updating order.']);
+        }
+    }
+
     public function trackOrder($order_id){
         $logistics_logs = $this->lazGetOrderTrace($order_id);
 
@@ -471,11 +539,15 @@ class OrderController extends Controller
         try {
             $salesOrderId = $request->salesOrderId;
 
-            $this->erpCreateSalesInvoice($salesOrderId);
+            $response = $this->erpCreateSalesInvoice($salesOrderId);
+            $response = json_decode($response, true);
+
+            if(!isset($response['data'])){
+                throw new \ErrorException("Error Processing Request", 1);
+            }
 
             return redirect()->back()->with(['success' => 'Order Completed']);
         } catch (\Throwable $th) {
-            // throw $th;
             return redirect()->back()->with(['error' => 'An error occured while updating order.']);
         }
     }

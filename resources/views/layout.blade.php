@@ -166,8 +166,8 @@
                             <a href="#" class="d-block text-capitalize">{{ $user }}</a>
                         </div>
                     </div>
-                    <li class="nav-item {{ in_array($activePage, ['dashboard']) ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
+                    <li class="nav-item {{ in_array($activePage, ['dashboard', 'pending_sales_invoice']) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard', 'pending_sales_invoice']) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
                             <p>
                                 Dashboard
@@ -179,6 +179,12 @@
                                 <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
                                     <i class="far fa-circle nav-icon"></i>
                                     <p>Order List</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/orders/unpaid" class="nav-link {{ in_array($activePage, ['pending_sales_invoice']) ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Unpaid Orders</p>
                                 </a>
                             </li>
                         </ul>

@@ -29,8 +29,11 @@ Route::group(['middleware' => ['throttle:global']], function(){
         Route::get('/', 'MainController@index');
         Route::get('/get_items', 'MainController@getItems');
         Route::post('/save_barcodes', 'MainController@saveBarcodes');
-        Route::post('/create/sales_order', 'MainController@createSalesOrder');
-        Route::post('/create/sales_invoice', 'OrderController@setOrderAsCompleted');
+
+        Route::prefix('create')->group(function () {
+            Route::post('/sales_order', 'MainController@createSalesOrder');
+            Route::post('/sales_invoice', 'OrderController@setOrderAsCompleted');
+        });
 
         Route::prefix('orders')->group(function () {
             Route::get('/lazada', 'OrderController@getLazadaOrders');
@@ -40,6 +43,8 @@ Route::group(['middleware' => ['throttle:global']], function(){
             Route::get('/lazada/utils/print/manifest/{id}/{tracking_number}', 'OrderController@printManifestManual');
             Route::get('/lazada/utils/print/sales_order/{so}', 'OrderController@printSalesOrder');
             Route::get('/track/{id}', 'OrderController@trackOrder');
+
+            Route::get('/unpaid', 'OrderController@getUnpaidOrders');
         });
         
         Route::prefix('settings')->group(function () {
