@@ -96,6 +96,16 @@ trait ERPTrait
                 return response()->json([ 'message' => 'Order ID not found.'], 400);
             }
 
+            $order_data = $orderDetails->data ?? [];
+
+            $customer_information = [
+                'first_name' => $order_data->customer_first_name,
+                'last_name' => $order_data->customer_last_name,
+                'shipping_information' => $order_data->address_shipping,
+                'billing_information' => $order_data->address_billing
+            ];
+            $customer_information = json_encode($customer_information);
+
             $orderItems = $this->lazGetOrderItems($orderId);
 
             $items = [];
@@ -136,10 +146,12 @@ trait ERPTrait
                 'po_date' => Carbon::parse($orderDetails->data->created_at)->format('Y-m-d'),
                 'tc_name' => "Cash",
                 'items' => array_values($items),
+                'additional_information' => $customer_information
             ];
 
             return $this->erpOperation('POST', 'Sales Order', $body);
         } catch (\Throwable $th) {
+            throw $th;
             throw new \Exception($th->getMessage(), 500);
         }
     }
