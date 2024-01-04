@@ -437,7 +437,6 @@ class OrderController extends Controller
 
             return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
         } catch (\Throwable $th) {
-            throw $th;
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }
     }
@@ -476,7 +475,7 @@ class OrderController extends Controller
             ];
 
             $soi_filters_json = json_encode($soi_filters);
-            $soi_parameters = "?parent=Sales%20Order&fields=[\"name\", \"creation\", \"parent\", \"item_code\", \"delivery_date\", \"description\", \"qty\", \"uom\", \"rate\", \"amount\"]&filters={$soi_filters_json}";
+            $soi_parameters = "?parent=Sales%20Order&limit=200&fields=[\"name\", \"creation\", \"parent\", \"item_code\", \"delivery_date\", \"description\", \"qty\", \"uom\", \"rate\", \"amount\"]&filters={$soi_filters_json}";
 
             $sales_order_item_data = $this->erpOperation('get', 'Sales Order Item', [], $soi_parameters);
             $sales_order_item_data = isset($sales_order_item_data['data']) ? $sales_order_item_data['data'] : [];
@@ -494,7 +493,6 @@ class OrderController extends Controller
 
             return view('orders.pending_sales_invoice', compact('sales_order_data'));
         } catch (\Throwable $th) {
-            throw $th;
             return redirect()->back()->with(['error' => 'An error occured while updating order.']);
         }
     }

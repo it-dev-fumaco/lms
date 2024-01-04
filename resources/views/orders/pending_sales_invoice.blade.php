@@ -96,7 +96,6 @@
                             </div>
                         </div>
                     </div>
-
                     @foreach ($order['items'] as $item)
                         <div class="col-12">
                             <div class="d-flex flex-row mt-2 mb-3">
@@ -146,8 +145,8 @@
                                 </div>
                                 <div class="col-1 d-flex justify-content-center align-items-center text-center">
                                     @if ($loop->first)
-                                        <button class="btn btn-xs btn-success font-responsive" data-toggle="modal" data-target="#submit-{{ $sales_order_id }}-si-modal">
-                                            <i class="fas fa-check"></i> Complete Order
+                                        <button class="btn btn-xs btn-success font-responsive pt-1 pb-1 pl-2 pr-2" data-toggle="modal" data-target="#submit-{{ $sales_order_id }}-si-modal">
+                                            <i class="fas fa-pencil-alt"></i> Sales Invoice
                                         </button>
 
                                         <div class="modal fade" id="submit-{{ $sales_order_id }}-si-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -162,15 +161,15 @@
                                                             </button>
                                                         </div>
                                                         <div class="modal-body text-center">
-                                                            <p>Complete <b>Order {{ $order['po_no'] }}</b>?</p>
+                                                            <p>Create Sales Invoice for <b>Order {{ $order['po_no'] }}</b>?</p>
                                                             <input type="hidden" name="salesOrderId" value="{{ $sales_order_id }}">
-                                                            <div class="callout callout-info">
-                                                                <small><b>* Note: Completing this order will automatically generate a submitted Sales Invoice</b></small>
+                                                            <div class="callout callout-info pl-5 pr-5">
+                                                                <small><b>* Note: This order will automatically generate a submitted Sales Invoice in ERP.</b></small>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">
                                                             <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                            <button type="submit" class="btn btn-success"><i class="fas fa-check"></i> Submit</button>
+                                                            <button type="submit" class="btn btn-success"><i class="fas fa-check"></i> Confirm</button>
                                                         </div>
                                                     </form>
                                                 </div>
