@@ -436,6 +436,7 @@ class OrderController extends Controller
 
             return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
         } catch (\Throwable $th) {
+            throw $th;
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }
     }
