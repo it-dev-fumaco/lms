@@ -446,6 +446,7 @@ class OrderController extends Controller
         try {
             $so_filters = [
                 ['per_billed', '<', 100],
+                ['docstatus', '=', 1],
                 ['customer', 'in', ['LAZADA E-SERVICES PHILIPPINES, INC.', 'SHOPEE PHILIPPINES']],
                 ['status', 'not in', ['Completed', 'Closed', 'Canceled']]
             ];
