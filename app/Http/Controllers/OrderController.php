@@ -18,32 +18,32 @@ class OrderController extends Controller
         try {
             $orderId = $request->orderId;
 
-            // $lazResponse = $this->lazPack($orderId);
-            // if ($lazResponse->code == 0) {
-            //     if ($lazResponse->result->success == false) {
-            //         throw new \Exception($lazResponse->result->error_msg);
-            //     }
-            //     info('erpCreateSalesOrder ' . $orderId);
+            $lazResponse = $this->lazPack($orderId);
+            if ($lazResponse->code == 0) {
+                if ($lazResponse->result->success == false) {
+                    throw new \Exception($lazResponse->result->error_msg);
+                }
+                info('erpCreateSalesOrder ' . $orderId);
                 $ordered_items = $this->lazGetOrderItems($orderId);
                 $ordered_items = $ordered_items->data;
 
                 $erpResponse = $this->erpCreateSalesOrder($orderId);
 
-                return $sales_order_data = $erpResponse['data'];
+                $sales_order_data = $erpResponse['data'];
                 $salesOrderNo = $sales_order_data['name'];
 
                 $this->custom_format_so_per_tracking_code($sales_order_data, $ordered_items);
 
-                // $drRes = $this->erpCreateDeliveryNote($salesOrderNo);
+                $drRes = $this->erpCreateDeliveryNote($salesOrderNo);
 
-            //     info(json_encode($erpResponse));
-            //     info(json_encode($drRes));
-            //     info($salesOrderNo);
-            // } else {
-            //     throw new \Exception($lazResponse->message);
-            // }
+                info(json_encode($erpResponse));
+                info(json_encode($drRes));
+                info($salesOrderNo);
+            } else {
+                throw new \Exception($lazResponse->message);
+            }
 
-            // info(json_encode($lazResponse));
+            info(json_encode($lazResponse));
 
             return redirect()->back()->with('success', 'Order Confirmed!');
         } catch (\Throwable $th) {
