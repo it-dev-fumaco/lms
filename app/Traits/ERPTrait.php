@@ -120,8 +120,8 @@ trait ERPTrait
                 }
             }
 
-            $body = [
-                'docstatus' => 1,
+            return $body = [
+                'docstatus' => 0,
                 'owner' => $current_user,
                 'customer' => $this->lazCustomer,
                 'order_type' => "Shopping Cart",
