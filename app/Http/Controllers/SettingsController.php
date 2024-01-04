@@ -54,14 +54,27 @@ class SettingsController extends Controller
                 throw new \ErrorException('Authentication Code is required');
             }
 
-            $response = $this->lazGenerateAccessToken($request->code);
-            if($response->code != 0){
-                return redirect('/settings/api/' . $platform)->with("error", $response->code . ": " . $response->message);
+            $code = 0;
+            $message = null;
+            if($platform == 'lazada'){
+                $response = $this->lazGenerateAccessToken($request->code);
+
+                $code = $response->code;
+                $message = $response->message;
+            }else if($platform == 'tiktok'){
+                $response = $this->tiktokGenerateAccessToken($request->code);
+
+                $code = $response['code'];
+                $message = $response['message'];
             }
 
-            return redirect('/settings/api/' . $platform)->with("success", 'Lazada access token has been generated!');
+            if($code){
+                return redirect('/settings/api/' . $platform)->with("error", "$code : $message");
+            }
+            
+            return redirect('/settings/api/' . $platform)->with("success", ucwords($platform).' access token has been generated!');
         } catch (\Throwable $th) {
-            return redirect('/settings/api/' . $platform)->with("error", 'An error occured while generating Lazada access token.');
+            return redirect('/settings/api/' . $platform)->with("error", 'An error occured while generating '.ucwords($platform).' access token.');
         }
     }
 
