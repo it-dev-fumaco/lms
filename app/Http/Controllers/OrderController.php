@@ -444,22 +444,9 @@ class OrderController extends Controller
 
     public function getUnpaidOrders(Request $request){
         try {
-            $filters = [
-                ['docstatus', '=', 0],
-                ['customer', 'in', ['LAZADA E-SERVICES PHILIPPINES, INC.', 'SHOPEE PHILIPPINES']]
-            ];
-
-            $filters_json = json_encode($filters);
-            $parameter = "?fields=[\"name\", \"reference\", \"creation\", \"customer\", \"status\", \"owner\", \"po_no\"]&filters={$filters_json}";
-
-            $sales_invoice_data = $this->erpOperation('get', 'Sales Invoice', [], $parameter);
-            $sales_invoice_data = isset($sales_invoice_data['data']) ? $sales_invoice_data['data'] : [];
-
-            $sales_invoice_details = collect($sales_invoice_data)->groupBy('reference');
-            $sales_order_numbers = collect($sales_invoice_data)->pluck('reference')->toArray();
-
             $so_filters = [
-                ['name', 'in', $sales_order_numbers],
+                ['per_billed', '<', 100],
+                ['customer', 'in', ['LAZADA E-SERVICES PHILIPPINES, INC.', 'SHOPEE PHILIPPINES']],
                 ['status', 'not in', ['Completed', 'Closed', 'Canceled']]
             ];
 
@@ -468,6 +455,8 @@ class OrderController extends Controller
 
             $sales_order_data = $this->erpOperation('get', 'Sales Order', [], $so_parameters);
             $sales_order_data = isset($sales_order_data['data']) ? $sales_order_data['data'] : [];
+
+            $sales_order_numbers = collect($sales_order_data)->pluck('name');
 
             $dr_filters = [
                 ['sales_order', 'in', $sales_order_numbers]
@@ -493,13 +482,11 @@ class OrderController extends Controller
 
             $sales_order_item_details = collect($sales_order_item_data)->groupBy('parent');
 
-            $sales_order_data = collect($sales_order_data)->map(function ($order) use ($sales_order_item_details, $sales_invoice_details, $delivery_note_details){
+            $sales_order_data = collect($sales_order_data)->map(function ($order) use ($sales_order_item_details, $delivery_note_details){
                 $items = isset($sales_order_item_details[$order['name']]) ? $sales_order_item_details[$order['name']] : [];
-                $sales_invoice = isset($sales_invoice_details[$order['name']]) ? $sales_invoice_details[$order['name']][0] : [];
                 $delivery_note = isset($delivery_note_details[$order['name']]) ? $delivery_note_details[$order['name']][0] : [];
                 $order['creation'] = Carbon::parse($order['creation'])->format('M. d, Y - h:i a');
                 $order['items'] = $items;
-                $order['sales_invoice'] = $sales_invoice;
                 $order['delivery_note'] = $delivery_note;
                 return $order;
             });
