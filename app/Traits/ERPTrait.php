@@ -146,7 +146,7 @@ trait ERPTrait
                 'po_date' => Carbon::parse($orderDetails->data->created_at)->format('Y-m-d'),
                 'tc_name' => "Cash",
                 'items' => array_values($items),
-                'additional_information' => $customer_information
+                'additional_notes' => $customer_information
             ];
 
             return $this->erpOperation('POST', 'Sales Order', $body);
