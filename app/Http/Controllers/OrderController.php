@@ -460,7 +460,7 @@ class OrderController extends Controller
 
             $so_filters = [
                 ['name', 'in', $sales_order_numbers],
-                ['status', '!=', 'Completed']
+                ['status', 'not in', ['Completed', 'Closed', 'Canceled']]
             ];
 
             $so_filters_json = json_encode($so_filters);
