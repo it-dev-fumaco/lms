@@ -64,7 +64,7 @@ trait ERPTrait
         $check_sku = $this->erpOperation('get', 'Item Barcode', [], '?parent=Item&fields=["parent", "customer"]&filters='.$parameters);
 
         $item_code = null;
-        if($check_sku['data']){
+        if(isset($check_sku['data'])){
             $item_code = $check_sku['data'][0]['parent'];
         }
 
