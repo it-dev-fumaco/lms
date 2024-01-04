@@ -42,6 +42,7 @@ trait ERPTrait
         }else if($response->status() === 404){
             return [];
         } else {
+            return $response;
             throw new \Exception($response->getMessage(), 500);
         }
     }
