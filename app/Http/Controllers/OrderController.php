@@ -27,7 +27,7 @@ class OrderController extends Controller
                 $ordered_items = $this->lazGetOrderItems($orderId);
                 $ordered_items = $ordered_items->data;
 
-                return $erpResponse = $this->erpCreateSalesOrder($orderId);
+                $erpResponse = $this->erpCreateSalesOrder($orderId);
 
                 return $sales_order_data = $erpResponse['data'];
                 $salesOrderNo = $sales_order_data['name'];

@@ -130,7 +130,7 @@ trait ERPTrait
                 }
             }
 
-            return $body = [
+            $body = [
                 'docstatus' => 0,
                 'owner' => $current_user,
                 'customer' => $this->lazCustomer,
