@@ -27,7 +27,7 @@
     <div class="container-fluid pl-2 pr-2">
         <div class="row">
             <div class="col-sm-6">
-                <h3 class="m-0 text-uppercase">Order List</h3>
+                <h3>Order List</h3>
             </div><!-- /.col -->
             <div class="col-sm-6">
                 <ol class="breadcrumb float-sm-right">
@@ -163,7 +163,7 @@
             const sort_dir = $('select[name="sort_dir"]').val()
             $.ajax({
                 type: 'GET',
-                url: '/orders/lazada',
+                url: '/orders',
                 data: {
                     page, status, order_number, sort_dir
                 },
@@ -178,7 +178,7 @@
                     }
                 },
                 error: (error, xhr, e) => {
-                    showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                    showNotification("danger", 'An error occured while loading orders.', "fa fa-info")
                 }
             });
         }
@@ -241,7 +241,7 @@
                     }
                 },
                 error: (error, xhr, e) => {
-                    showNotification("danger", 'An error occured while counting lazada orders.', "fa fa-info")
+                    showNotification("danger", 'An error occured while counting orders.', "fa fa-info")
                 }
             });
         }
@@ -281,7 +281,7 @@
                     $('.modal').modal('hide')
                 },
                 error: (error, xhr, e) => {
-                    showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                    showNotification("danger", 'An error occured while loading orders.', "fa fa-info")
                 }
             })
         })

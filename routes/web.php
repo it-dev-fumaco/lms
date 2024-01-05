@@ -36,14 +36,22 @@ Route::group(['middleware' => ['throttle:global']], function(){
         });
 
         Route::prefix('orders')->group(function () {
-            Route::get('/lazada', 'OrderController@getLazadaOrders');
-            Route::get('/lazada/{id}', 'OrderController@getLazadaOrder');
-            Route::post('/lazada/utils/print', 'OrderController@printAWB');
-            Route::post('/lazada/utils/print-manifest/{id}', 'OrderController@printManifest');
-            Route::get('/lazada/utils/print/manifest/{id}/{tracking_number}', 'OrderController@printManifestManual');
-            Route::get('/lazada/utils/print/sales_order/{so}', 'OrderController@printSalesOrder');
-            Route::get('/track/{id}', 'OrderController@trackOrder');
+            Route::get('/', 'OrderController@getOrders');
 
+            Route::prefix('lazada')->group(function () {
+                Route::get('/', 'OrderController@getLazadaOrders');
+                Route::get('/{id}', 'OrderController@getLazadaOrder');
+                Route::post('/utils/print', 'OrderController@printAWB');
+                Route::post('/utils/print-manifest/{id}', 'OrderController@printManifest');
+                Route::get('/utils/print/manifest/{id}/{tracking_number}', 'OrderController@printManifestManual');
+                Route::get('/utils/print/sales_order/{so}', 'OrderController@printSalesOrder');
+            });
+            
+            Route::prefix('tiktok')->group(function () {
+                Route::get('/', 'OrderController@getTiktokOrders');
+            });
+            
+            Route::get('/track/{id}', 'OrderController@trackOrder');
             Route::get('/unpaid', 'OrderController@getUnpaidOrders');
         });
         

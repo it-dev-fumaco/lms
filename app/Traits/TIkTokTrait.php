@@ -40,7 +40,7 @@ trait TikTokTrait
         }
     }
 
-    private function tiktokOperation($method, $endpoint, $additional_params = [], $auth = false){
+    private function tiktokOperation($method, $endpoint, $params = [], $auth = false){
         try {
             $access_token = config('tiktok.access_token');
             $timestamp = Carbon::now()->timestamp;
@@ -51,28 +51,8 @@ trait TikTokTrait
             $url = $auth ? config('tiktok.auth_url') : config('tiktok.base_url');
             $full_url = $url.$endpoint;
 
-            if($auth){
-                $params = [
-                    'app_key' => config('tiktok.app_key'),
-                    'app_secret' => config('tiktok.secret_key'),
-                ];
-            }else{
-                $params = [
-                    'access_token' => $access_token,
-                    'app_key' => $app_key,
-                    'shop_id' => $shop_id,
-                    'timestamp' => $timestamp,
-                    'version' => '202309',
-                ];
-
-                $sign = $this->generateTikTokSign($endpoint, $secret_key, $params);
-
-                $params['sign'] = $sign;
-            }
-
-            $params = collect($params)->merge($additional_params)->toArray();
-
             $response = Http::withOptions([
+                'Content-Type' => 'application/json',
                 'verify' => false,
             ])->withHeaders([
                 'x-tts-access-token' => $access_token,
@@ -88,8 +68,12 @@ trait TikTokTrait
     public function tiktokGenerateAccessToken($auth_code){
         try {
             $endpoint = '/api/v2/token/get';
+            $secret_key = config('tiktok.secret_key');
+            $app_key = config('tiktok.app_key');
 
             $params = [
+                'app_key' => $app_key,
+                'app_secret' => $secret_key,
                 'auth_code' => $auth_code,
                 'grant_type' => 'authorized_code'
             ];
@@ -119,8 +103,12 @@ trait TikTokTrait
             $endpoint = '/api/v2/token/refresh';
 
             $current_refresh_token = config('tiktok.refresh_token');
+            $secret_key = config('tiktok.secret_key');
+            $app_key = config('tiktok.app_key');
 
             $params = [
+                'app_key' => $app_key,
+                'app_secret' => $secret_key,
                 'refresh_token' => $current_refresh_token,
                 'grant_type' => 'refresh_token'
             ];
@@ -145,18 +133,90 @@ trait TikTokTrait
         }
     }
 
-    public function tiktokGetOrders($parameters = []) {
+    public function tiktokGetOrders($additional_params = []){
         try {
-            $client = $this->createTiktokClient();
+            $timestamp = Carbon::now()->timestamp;
+            $access_token = config('tiktok.access_token');
+            $secret = config('tiktok.secret_key');
+            $app_key = config('tiktok.app_key');
+            $shop_id = config('tiktok.client_id');
+            $shop_cipher = config('tiktok.shop_cipher');
 
-            $orders = $client->Order->getOrderList([
-                'page_size' => 50,
-            ]);
+            $params = [
+                'access_token' => $access_token,
+                'app_key' => $app_key,
+                'shop_cipher' => '',
+                'shop_id' => '',
+                'timestamp' => $timestamp,
+                'version' => '202212',
+                'page_size' => 10
+            ];
 
-            return $orders;
+            if($additional_params){
+                $params = collect($params)->merge($additional_params)->toArray();
+            }
+
+            // return $params;
+            
+            $endpoint = '/api/orders/search';
+            $sign = $this->generateTiktokSign($endpoint, $secret, $params);
+    
+            $params['sign'] = $sign;
+            $query = http_build_query($params);
+    
+            $url = "$endpoint?$query";
+    
+            $response = $this->tiktokOperation('post', $url, $params);
+
+            if(!isset($response['code']) || $response['code']){
+                return $response;
+                throw new \ErrorException('error', 1);
+            }
+
+            return $response;
         } catch (\Throwable $th) {
             throw $th;
-            // throw new \Exception('An error occured while retrieving TikTok Orders.', 500);
+        }
+    }
+
+    public function tiktokGetOrderDetails($order_ids){
+        try {
+            $timestamp = Carbon::now()->timestamp;
+            $access_token = config('tiktok.access_token');
+            $secret = config('tiktok.secret_key');
+            $app_key = config('tiktok.app_key');
+            $shop_id = config('tiktok.client_id');
+            $shop_cipher = config('tiktok.shop_cipher');
+
+            $params = [
+                'access_token' => $access_token,
+                'app_key' => $app_key,
+                'shop_cipher' => '',
+                'shop_id' => '',
+                'timestamp' => $timestamp,
+                'version' => '202212'
+            ];
+            $endpoint = '/api/orders/detail/query';
+            $sign = $this->generateTiktokSign($endpoint, $secret, $params);
+    
+            $params['sign'] = $sign;
+            $query = http_build_query($params);
+            $params['order_id_list'] = $order_ids;
+    
+            $url = "$endpoint?$query";
+    
+            $response = $this->tiktokOperation('post', $url, $params);
+
+            if(!isset($response['code']) || $response['code']){
+                return $response;
+                throw new \ErrorException('error', 1);
+            }
+
+            $order_details = $response['data']['order_list'];
+
+            return $order_details;
+        } catch (\Throwable $th) {
+            throw $th;
         }
     }
 }

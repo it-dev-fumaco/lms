@@ -8,25 +8,46 @@
     $is_production = Session::has('is_production') ? Session::get('is_production') : false;
 @endphp
 
-@if ($errorMessage)
-<div class="callout callout-danger">
-    <p class="lead text-center">{{ $errorMessage }}</p>
-  </div>
-@else
+@foreach ($errors as $error)
+    <div class="alert alert-danger alert-dismissible text-center font-size-10pt p-2 fade show" role="alert">
+        <span>{{ $error }}</span>
+        <button type="button" class="close font-size-10pt" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+@endforeach
 @forelse ($orderList as $order)
+@php
+    switch ($order['platform']) {
+        case 'Lazada':
+            $platform_badge = 'badge-blue';
+            break;
+        case 'Tiktok':
+            $platform_badge = 'badge-dark';
+            break;
+        default:
+            $platform_badge = 'badge-orange';
+            break;
+    }
+@endphp
 <div class="card mt-1 mb-2">
     <div class="row border rounded mr-0 ml-0">
         <div class="col-12 border-bottom pt-2 pb-2 pl-0 pr-0">
             <div class="d-flex flex-row justify-content-between align-items-center">
+                <div class="col-1 d-none d-md-inline">
+                    <span class="badge {{ $platform_badge }} font-size-10pt w-100">
+                        {{ $order['platform'] }}
+                    </span>
+                </div>
                 <div class="col-8 col-md-3">
                     <h6 class="m-0">
                         <span class="text-muted">Order Number:</span>
-                        <a href="/orders/lazada/{{ $order['order_id'] }}" data-id="{{ $order['order_id'] }}" class="font-weight-bold m-0 p-0">
+                        <a href="/orders/{{ $order['platform'] }}/{{ $order['order_id'] }}" data-id="{{ $order['order_id'] }}" class="font-weight-bold m-0 p-0">
                             {{ $order['order_id'] }}
                         </a>
                     </h6>
                 </div>
-                <div class="col-3 d-none d-md-inline">
+                <div class="col-2 d-none d-md-inline">
                     <small class="m-0 text-muted"><span class="text-muted">Customer Name: </span><b>{{ $order['customer_name'] }}</b></small>
                 </div>
                 <div class="col-2 d-none d-md-inline">
@@ -38,7 +59,7 @@
                 <div class="col-4 col-md-1">
                     <div class="text-center">
                         <div class="btn-group">
-                            <a href="/orders/lazada/{{ $order['order_id'] }}" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-info" data-id="{{ $order['order_id'] }}">View Order</a>
+                            <a href="/orders/{{ $order['platform'] }}/{{ $order['order_id'] }}" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-info" data-id="{{ $order['order_id'] }}">View Order</a>
                             <button type="button" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-info dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <span class="sr-only">Toggle Dropdown</span>
                             </button>
@@ -109,34 +130,6 @@
                                 break;
                         }
                     @endphp
-                    {{-- Mobile View Start --}}
-                    <div class="d-flex d-md-none flex-row mt-2 mb-3 font-responsive">
-                        <div class="col-12">
-                            <div class="row">
-                                @if ($loop->first)
-                                    <div class="col-12 mb-3">
-                                        <span class="text-muted">Created at: </span> <span>{{ $order['created_at'] }}</span> <span class="badge badge-{{ $status }} text-uppercase pull-right">{{ str_replace('_', ' ', $item['status']) }}</span><br>
-                                        <span class="text-muted">SLA Expiry Date: </span> <span>{{ $item['sla_time_stamp'] }}</span> <br>
-                                        <span class="text-muted">TN: </span> <span>{{ $item['tracking_code'] ? $item['tracking_code'] : '-' }}</span>
-                                    </div>
-                                @endif
-                                <div class="col-2 p-0">
-                                    <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
-                                </div>
-                                <div class="col-10">
-                                    <span class="font-weight-bold">{{ substr($item['name'], 0, 45) }}...</span>
-                                    <small class="text-muted">{{ $item['variation'] }}</small> <br>
-                                    <small class="text-muted">SKU: {{ $item['sku'] }}</small> <br>
-                                    <small class="font-weight-bold">Php</small> <span class="font-weight-bold font-size-11pt">{{ number_format($item['item_price'], 2) }}</span> <span class="text-muted"> x {{ number_format($item['qty']) }}</span>
-                                    <span class="pull-right">
-                                        <small class="text-muted">Total Amount:</small> <span class="text-olive">Php <span class="font-weight-bold font-size-11pt">{{ number_format($item['amount'], 2) }}</span></span>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    {{-- Mobile View End --}}
-
                     {{-- Desktop View Start --}}
                     <div class="d-none d-md-flex flex-row mt-2 mb-3">
                         <div class="col-4">
@@ -256,4 +249,3 @@
         </div>
     </div>
 </div>
-@endif

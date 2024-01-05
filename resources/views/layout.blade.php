@@ -99,6 +99,11 @@
             color: #fff;
         }
 
+        .badge-blue{
+            background-color: #092EC8;
+            color: #fff;
+        }
+
         #tracker{
             max-height: 80vh;
             overflow: auto;

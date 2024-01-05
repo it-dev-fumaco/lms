@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Traits\ERPTrait;
 use App\Traits\LazadaTrait;
+use App\Traits\TiktokTrait;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -13,6 +14,7 @@ class OrderController extends Controller
 {
     use LazadaTrait;
     use ERPTrait;
+    use TiktokTrait;
 
     public function confirmOrder(Request $request) {
         try {
@@ -180,13 +182,186 @@ class OrderController extends Controller
         return view('orders.print-formats.sales_order', compact('sales_order', 'user'));
     }
 
-    public function getLazadaOrders(Request $request){
+    public function getOrders(Request $request){
         try {
-            $page = $request->page ? $request->page : 1;
-            $status = $request->status ? $request->status : null;
-            $sort_dir = $request->sort_dir ? $request->sort_dir : 'DESC';
-            $order_id = $request->order_number ? $request->order_number : null;
+            $page = $request->page ?? 1;
+            $tiktok_page_size = $request->stasus != 'canceled' ? 10 : 5;
+
+            switch ($request->status) {
+                case 'pending':
+                    $tiktok_status = 100; // Unpaid
+                    $tiktok_status2 = 105; // On Hold
+                    break;
+                case 'packed':
+                    $tiktok_status = 111; // Awaiting Shipment
+                    $tiktok_status2 = 112; // Awaiting Collection
+                    break;
+                case 'shipped':
+                    $tiktok_status = 114; // Partially Shipping
+                    $tiktok_status2 = 121; // In Transit
+                    break;
+                case 'delivered':
+                    $tiktok_status = 122; // Delivered
+                    $tiktok_status2 = 130; // Completed
+                    break;
+                default:
+                    $tiktok_status = 140; // Canceled
+                    $tiktok_status2 = 0; // filler, value does not exist in tiktok
+                    break;
+            }
+
+            $tiktok_params = [
+                'page_size' => 10,
+                'order_status' => $tiktok_status
+            ];
+
+            $tiktok = $this->getTiktokOrders($tiktok_params);
+            if($request->status != 'canceled'){
+                $tiktok_params['order_status'] = $tiktok_status2;
+                $tiktok2 = $this->getTiktokOrders($tiktok_params);
+
+                $tiktok_orders = collect($tiktok['orderList'])->merge($tiktok2['orderList']);
+            }
+
+            $lazada = $this->getLazadaOrders($request);
+
+            $orderList = collect($tiktok_orders)->merge($lazada['orderList'])->sortBy('created_at');
+
+            $errors = [$tiktok['errorMessage'], $lazada['errorMessage']];
+            $errors = collect($errors)->filter()->values()->all();
+
+            $total = count($tiktok_orders) + count($lazada['orderList']);
+
+            $errorMessage = null;
+            $order_paginate = [
+                'current_page' => $page,
+                'last_page' => ceil($total / 20) > 0 ? ceil($total / 20) : 1,
+            ];
+
+            return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage', 'errors'));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function getTiktokOrders($data = []){
+        try {
+            $orders = $this->tiktokGetOrders($data);
+            $orderList = [];
+            if(isset($orders['data']['order_list'])){
+                $orders = $orders['data']['order_list'];
+    
+                $order_ids = collect($orders)->pluck('order_id');
+
+                $order_list_details = $this->tiktokGetOrderDetails($order_ids);
+                $order_data = collect($order_list_details)->groupBy('order_id');
+
+                $items_per_order = $orderList = [];
+                foreach($order_list_details as $detail){
+                    $tempItems = [];
+                    foreach($detail['item_list'] as $item){
+                        $sku = $item['sku_id'];
+                        $tracking_code = $detail['tracking_number'];
+                        if(isset($tempItems[$tracking_code][$sku])){
+                            $tempItems[$tracking_code][$sku]['qty']++;
+                            $tempItems[$tracking_code][$sku]['amount'] += $item['sku_original_price'];
+                        }else{
+                            $tempItems[$tracking_code][$sku] = [
+                                'qty' => $item['quantity'],
+                                'sla_time_stamp' => Carbon::now()->format('M. d, Y - h:i A'),
+                                'sla_diff' => 1,
+                                'sku' => $sku,
+                                'item_code' => $item['seller_sku'],
+                                'name' => $item['product_name'],
+                                'status' => $item['sku_display_status'],
+                                'image' => $item['sku_image'],
+                                'item_price' => $item['sku_original_price'],
+                                'product_detail_url' => null,
+                                'variation' => $item['sku_name'],
+                                'fulfillment_sla' => null,
+                                'warehouse_code' => $detail['warehouse_id'],
+                                'shipment_provider' => $detail['shipping_provider'],
+                                'tracking_code' => $tracking_code,
+                                'shipping_provider_type' => $detail['shipping_provider_id'],
+                                'amount' => $item['sku_original_price'],
+                            ];
+                        }
+
+                        $items_per_order[$detail['order_id']] = $tempItems;
+                    }
+                }
+
+                foreach ($orders as $order) {
+                    $order_id = $order['order_id'];
+
+                    switch ($order['order_status']) {
+                        case 100: // Unpaid
+                        case 105: // On Hold
+                            $order_status = 'pending';
+                            break;
+                        case 111: // Awaiting Shipment
+                        case 112: // Awaiting Collection
+                            $order_status = 'packed';
+                            break;
+                        case 114: // Partially Shipping
+                        case 121: // In Transit
+                            $order_status = 'shipped';
+                            break;
+                        case 122: // Delivered
+                        case 130: // Completed
+                            $order_status = 'delivered';
+                            break;
+                        default: // Canceled
+                            $order_status = 'canceled';
+                            break;
+                    }
+                    
+                    $details = isset($order_data[$order_id]) ? collect($order_data[$order_id])->first() : [];
+
+                    $customer_name = isset($details['recipient_address']) ? $details['recipient_address']['name'] : null;
+                    $created_at = null;
+                    if(isset($details['create_time'])){
+                        $timestampInMilliseconds = $details['create_time'];
+                        $timestampInSeconds = $timestampInMilliseconds / 1000;
+
+                        $created_at = Carbon::createFromTimestamp($timestampInSeconds)->format('M. d, Y - h:i A');
+                    }
+                    $order_items = isset($items_per_order[$order_id]) ? $items_per_order[$order_id] : [];
+                    $orderList[] = [
+                        'order_id' => $order_id,
+                        'order_items' => collect($order_items),
+                        'customer_name' => ucwords($customer_name),
+                        'items_count' => 1,
+                        'order_status' => $order_status,
+                        'created_at' => $created_at,
+                        'platform' => 'Tiktok'
+                    ];
+                }
+            }
+
+            $success = 1;
+            $errorMessage = null;
+            $platform = 'Tiktok';
+
+            return compact('platform', 'success', 'errorMessage', 'orderList');
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function getLazadaOrders($request = []){
+        try {
+            $page = 1;
+            $status = null;
+            $sort_dir = 'DESC';
+            $order_id = null;
             $pageSize = 20;
+            if($request){
+                $page = $request['page'];
+                $status = $request['status'];
+                $sort_dir = $request['sort_dir'];
+                $order_id = $request['order_number'];
+            }
 
             $parameters = [
                 'sort_by' => 'created_at',
@@ -306,17 +481,21 @@ class OrderController extends Controller
                         'customer_name' => $order->customer_first_name . ' ' . $order->customer_last_name,
                         'items_count' => $order->items_count,
                         'order_status' => $order_status,
-                        'created_at' => Carbon::parse($order->created_at)->format('M. d, Y - h:i A')
+                        'created_at' => Carbon::parse($order->created_at)->format('M. d, Y - h:i A'),
+                        'platform' => 'Lazada'
                     ];
                 }
             }
 
             $errorMessage = null;
+            $success = 1;
+            $platform = 'Lazada';
             if ($code) {
-                $errorMessage = $code == 'IllegalAccessToken' ? 'The Lazada access token is invalid or expired. Please contact your System Administrator.' : 'An error occured. Please contact your system administrator.';
+                $errorMessage = $code == 'IllegalAccessToken' ? 'The Lazada access token is invalid or expired. Please contact your System Administrator.' : 'An error occured while getting lazada orders. Please contact your system administrator.';
             } 
 
-            return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
+            return compact('platform', 'success', 'errorMessage', 'orderList');
+            // return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -516,20 +695,61 @@ class OrderController extends Controller
 
     public function countOrders($status = null) {
         try {
-            $parameters = [
+            $lazada_parameters = [
                 'sort_by' => 'created_at',
                 'sort_direction' => 'DESC',
                 'offset' => 1,
                 'limit' => 20,
             ];
-    
-            if($status){
-                $parameters['status'] = $status;
-            }
-             
-            $order_data = $this->lazGetOrders($parameters);
 
-            return isset($order_data->data) ? number_format($order_data->data->countTotal) : 0;
+            $tiktok_params = [
+                'page_size' => 10
+            ];
+    
+            $tiktok_status = $tiktok_status2 = 0;
+            if($status){
+                $lazada_parameters['status'] = $status;
+
+                switch ($status) {
+                    case 'pending':
+                        $tiktok_status = 100; // Unpaid
+                        $tiktok_status2 = 105; // On Hold
+                        break;
+                    case 'packed':
+                        $tiktok_status = 111; // Awaiting Shipment
+                        $tiktok_status2 = 112; // Awaiting Collection
+                        break;
+                    case 'shipped':
+                        $tiktok_status = 114; // Partially Shipping
+                        $tiktok_status2 = 121; // In Transit
+                        break;
+                    case 'delivered':
+                        $tiktok_status = 122; // Delivered
+                        $tiktok_status2 = 130; // Completed
+                        break;
+                    default:
+                        $tiktok_status = 140; // Canceled
+                        $tiktok_status2 = 0; // filler, value does not exist in tiktok
+                        break;
+                }
+
+                $tiktok_params['order_status'] = $tiktok_status;
+            }
+
+            $lazada_order_data = $this->lazGetOrders($lazada_parameters);
+            $lazada_count = isset($lazada_order_data->data) ? number_format($lazada_order_data->data->countTotal) : 0;
+
+            $tiktok_order_data = $this->tiktokGetOrders($tiktok_params);
+            $tiktok_count = isset($tiktok_order_data['data']['total']) ? $tiktok_order_data['data']['total'] : 0;
+            if($status != 'canceled'){
+                $tiktok_params['order_status'] = $tiktok_status2;
+                $tiktok2 = $this->getTiktokOrders($tiktok_params);
+
+                $tiktok2_count = isset($tiktok2['data']['total']) ? $tiktok2['data']['total'] : 0;
+                $tiktok_count += $tiktok2_count;
+            }
+
+            return $lazada_count + $tiktok_count;
         } catch (\Throwable $th) {
             throw $th;
         }
