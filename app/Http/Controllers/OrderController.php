@@ -443,6 +443,8 @@ class OrderController extends Controller
 
     public function getUnpaidOrders(Request $request){
         try {
+            $page = $request->page ?? 1;
+            $offset = ($page - 1) * 20;
             $so_filters = [
                 ['per_billed', '<', 100],
                 ['docstatus', '=', 1],
@@ -451,10 +453,14 @@ class OrderController extends Controller
             ];
 
             $so_filters_json = json_encode($so_filters);
-            $so_parameters = "?fields=[\"name\", \"creation\", \"customer\", \"status\", \"owner\", \"po_no\"]&filters={$so_filters_json}";
+            $so_parameters = "?fields=[\"name\", \"creation\", \"customer\", \"status\", \"owner\", \"po_no\"]&filters={$so_filters_json}&limit_start=$offset";
 
             $sales_order_data = $this->erpOperation('get', 'Sales Order', [], $so_parameters);
             $sales_order_data = isset($sales_order_data['data']) ? $sales_order_data['data'] : [];
+
+            if(!$sales_order_data){
+                throw new \ErrorException('Reached Max Page');
+            }
 
             $sales_order_numbers = collect($sales_order_data)->pluck('name');
 
@@ -475,7 +481,7 @@ class OrderController extends Controller
             ];
 
             $soi_filters_json = json_encode($soi_filters);
-            $soi_parameters = "?parent=Sales%20Order&limit=200&fields=[\"name\", \"creation\", \"parent\", \"item_code\", \"delivery_date\", \"description\", \"qty\", \"uom\", \"rate\", \"amount\"]&filters={$soi_filters_json}";
+            $soi_parameters = "?parent=Sales%20Order&fields=[\"name\", \"creation\", \"parent\", \"item_code\", \"delivery_date\", \"description\", \"qty\", \"uom\", \"rate\", \"amount\"]&filters={$soi_filters_json}&limit_page_length=100";
 
             $sales_order_item_data = $this->erpOperation('get', 'Sales Order Item', [], $soi_parameters);
             $sales_order_item_data = isset($sales_order_item_data['data']) ? $sales_order_item_data['data'] : [];
@@ -491,9 +497,14 @@ class OrderController extends Controller
                 return $order;
             });
 
-            return view('orders.pending_sales_invoice', compact('sales_order_data'));
+            if($request->ajax()){
+                return view('orders.tbl_pending_sales_invoice', compact('sales_order_data', 'page'));
+            }
+
+            return view('orders.pending_sales_invoice');
         } catch (\Throwable $th) {
-            return redirect()->back()->with(['error' => 'An error occured while updating order.']);
+            // throw $th;
+            return redirect()->back()->with(['error' => $th->getMessage()]);
         }
     }
 
