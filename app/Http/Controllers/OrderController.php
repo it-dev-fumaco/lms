@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Traits\ERPTrait;
 use App\Traits\LazadaTrait;
-use App\Traits\TikTokTrait;
+use App\Traits\TiktokTrait;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -14,7 +14,7 @@ class OrderController extends Controller
 {
     use LazadaTrait;
     use ERPTrait;
-    use TikTokTrait;
+    use TiktokTrait;
 
     public function confirmOrder(Request $request) {
         try {
@@ -737,7 +737,7 @@ class OrderController extends Controller
             }
 
             $lazada_order_data = $this->lazGetOrders($lazada_parameters);
-            $lazada_count = isset($lazada_order_data->data) ? number_format($lazada_order_data->data->countTotal) : 0;
+            $lazada_count = isset($lazada_order_data->data) ? $lazada_order_data->data->countTotal : 0;
 
             $tiktok_order_data = $this->tiktokGetOrders($tiktok_params);
             $tiktok_count = isset($tiktok_order_data['data']['total']) ? $tiktok_order_data['data']['total'] : 0;
@@ -749,7 +749,8 @@ class OrderController extends Controller
                 $tiktok_count += $tiktok2_count;
             }
 
-            return $lazada_count + $tiktok_count;
+            $count = $lazada_count + $tiktok_count;
+            return number_format($count);
         } catch (\Throwable $th) {
             throw $th;
         }
