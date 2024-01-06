@@ -39,7 +39,7 @@
                         <div class="col-2 d-flex justify-content-center align-items-center">
                             <img src='{{ asset("images/$icon") }}' alt="" class="w-75">
                         </div>
-                        <div class="col-8 d-flex justify-content-center align-items-center">
+                        <div class="col-10 d-flex justify-content-start align-items-center">
                             <h6 class="m-0">
                                 <span class="text-muted">Order Number:</span>
                                 <a href="/orders/{{ $order['platform'] }}/{{ $order['order_id'] }}" data-id="{{ $order['order_id'] }}" class="font-weight-bold m-0 p-0">
