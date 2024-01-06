@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Traits\ERPTrait;
 use App\Traits\LazadaTrait;
-use App\Traits\TiktokTrait;
+use App\Traits\TikTokTrait;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -14,7 +14,7 @@ class OrderController extends Controller
 {
     use LazadaTrait;
     use ERPTrait;
-    use TiktokTrait;
+    use TikTokTrait;
 
     public function confirmOrder(Request $request) {
         try {
