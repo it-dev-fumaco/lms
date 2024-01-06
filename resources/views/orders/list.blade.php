@@ -20,13 +20,13 @@
 @php
     switch ($order['platform']) {
         case 'Lazada':
-            $platform_badge = 'badge-blue';
+            $icon = 'Lazada-Logo 2.png';
             break;
         case 'Tiktok':
-            $platform_badge = 'badge-dark';
+            $icon = 'tiktok-logo-3.png';
             break;
         default:
-            $platform_badge = 'badge-orange';
+            $icon = 'Shopee-logo 2.png';
             break;
     }
 @endphp
@@ -34,18 +34,20 @@
     <div class="row border rounded mr-0 ml-0">
         <div class="col-12 border-bottom pt-2 pb-2 pl-0 pr-0">
             <div class="d-flex flex-row justify-content-between align-items-center">
-                <div class="col-1 d-none d-md-inline">
-                    <span class="badge {{ $platform_badge }} font-size-10pt w-100">
-                        {{ $order['platform'] }}
-                    </span>
-                </div>
-                <div class="col-8 col-md-3">
-                    <h6 class="m-0">
-                        <span class="text-muted">Order Number:</span>
-                        <a href="/orders/{{ $order['platform'] }}/{{ $order['order_id'] }}" data-id="{{ $order['order_id'] }}" class="font-weight-bold m-0 p-0">
-                            {{ $order['order_id'] }}
-                        </a>
-                    </h6>
+                <div class="col-9 col-md-3">
+                    <div class="row">
+                        <div class="col-2 d-flex justify-content-center align-items-center">
+                            <img src='{{ asset("images/$icon") }}' alt="" class="w-75">
+                        </div>
+                        <div class="col-8 d-flex justify-content-center align-items-center">
+                            <h6 class="m-0">
+                                <span class="text-muted">Order Number:</span>
+                                <a href="/orders/{{ $order['platform'] }}/{{ $order['order_id'] }}" data-id="{{ $order['order_id'] }}" class="font-weight-bold m-0 p-0">
+                                    {{ $order['order_id'] }}
+                                </a>
+                            </h6>
+                        </div>
+                    </div>
                 </div>
                 <div class="col-2 d-none d-md-inline">
                     <small class="m-0 text-muted"><span class="text-muted">Customer Name: </span><b>{{ $order['customer_name'] }}</b></small>
