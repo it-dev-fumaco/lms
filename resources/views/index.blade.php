@@ -56,7 +56,7 @@
             <div class="pt-0 pb-2 d-none d-md-block mt-1 mb-2">
                 <input type="hidden" name="lazada_status" value="pending">
                 <div class="row">
-                    <div class="col-9 col-lg-8">
+                    <div class="col-8 col-lg-7">
                         <ul class="nav nav-pills" id="orders-tablist" role="tablist">
                             <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="">
                                 <a class="nav-link border font-weight-bold" id="all-tab" data-toggle="pill" href="#custom-all" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">All</a>
@@ -68,11 +68,11 @@
                             @endforeach
                         </ul>
                     </div>
-                    <div class="col-3 col-lg-4">
+                    <div class="col-4 col-lg-5">
                         <div class="row mb-2">
                             <div class="w-100">
                                 <div class="d-flex flex-row">
-                                    <div class="col-8">
+                                    <div class="col-7">
                                         <div class="input-group">
                                             <input type="text" name="search" class="form-control" placeholder="Search Order Number...">
                                             <div class="input-group-append">
@@ -80,7 +80,18 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="col-3">
+                                    <div class="col-2">
+                                        @php
+                                            $platforms = ['Lazada', 'Tiktok', 'Shopee']
+                                        @endphp
+                                        <select name="platform" class="form-control text-center">
+                                            <option value="0">Platform</option>
+                                            @foreach ($platforms as $platform)
+                                                <option value="{{ $platform }}">{{ $platform }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-2">
                                         <select name="sort_dir" class="form-control">
                                             <option value="DESC">Newest</option>
                                             <option value="ASC">Oldest</option>
@@ -155,17 +166,18 @@
             })
         }
 
-        const loadLazOrders = (status = null, page = 1) => {
+        const loadOrders = (status = null, page = 1, tk_next = null) => {
             const $preloader = $("#custom-preloader" + status)
 
             $preloader.fadeIn();
             const order_number = $('input[name="search"]').val()
             const sort_dir = $('select[name="sort_dir"]').val()
+            const platform = $('select[name="platform"]').val()
             $.ajax({
                 type: 'GET',
                 url: '/orders',
                 data: {
-                    page, status, order_number, sort_dir
+                    page, status, order_number, sort_dir, platform, tk_next
                 },
                 success: function(response){
                     $preloader.fadeOut();
@@ -187,7 +199,7 @@
             showNotification("danger", "{{ session()->get('error') }}", "fa fa-info")
         @endif
 
-        loadLazOrders('pending')
+        loadOrders('pending')
 
         $(document).on('click', '.orders-pagination li a', function (e){
             e.preventDefault()
@@ -208,7 +220,7 @@
                 last: last_page
             }
 
-            loadLazOrders(status, actions[action])
+            loadOrders(status, actions[action])
         })
 
         $(document).on('click', '#orders-tablist li', function (e){
@@ -216,14 +228,14 @@
             const status = $(this).data('status')
 
             $('input[name="lazada_status"]').val(status)
-            loadLazOrders(status)
+            loadOrders(status)
         })
 
         $(document).on('click', '.search-order-button', function (e){
             e.preventDefault()
             const status = $('input[name="lazada_status"]').val()
 
-            loadLazOrders(status)
+            loadOrders(status)
         })
 
         const countOrders = (status = '') => {
@@ -251,7 +263,7 @@
 
             const status = $('input[name="lazada_status"]').val()
             countOrders(status)
-            loadLazOrders(status)
+            loadOrders(status)
         })
 
         $(document).on('change', 'select[name="sort_dir"]', function (e){
@@ -259,7 +271,15 @@
 
             const status = $('input[name="lazada_status"]').val()
             countOrders(status)
-            loadLazOrders(status)
+            loadOrders(status)
+        })
+
+        $(document).on('change', 'select[name="platform"]', function (e){
+            e.preventDefault()
+
+            const status = $('input[name="lazada_status"]').val()
+            countOrders(status)
+            loadOrders(status)
         })
 
         countOrders('pending')

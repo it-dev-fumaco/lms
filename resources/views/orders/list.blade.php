@@ -29,6 +29,8 @@
             $icon = 'Shopee-logo 2.png';
             break;
     }
+
+    $platform = strtolower($order['platform']);
 @endphp
 <div class="card mt-1 mb-2">
     <div class="row border rounded mr-0 ml-0">
@@ -42,7 +44,7 @@
                         <div class="col-10 d-flex justify-content-start align-items-center">
                             <h6 class="m-0">
                                 <span class="text-muted">Order Number:</span>
-                                <a href="/orders/{{ $order['platform'] }}/{{ $order['order_id'] }}" data-id="{{ $order['order_id'] }}" class="font-weight-bold m-0 p-0">
+                                <a href="/orders/{{ $platform }}/{{ $order['order_id'] }}" data-id="{{ $order['order_id'] }}" class="font-weight-bold m-0 p-0">
                                     {{ $order['order_id'] }}
                                 </a>
                             </h6>
@@ -61,7 +63,7 @@
                 <div class="col-4 col-md-1">
                     <div class="text-center">
                         <div class="btn-group">
-                            <a href="/orders/{{ $order['platform'] }}/{{ $order['order_id'] }}" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-info" data-id="{{ $order['order_id'] }}">View Order</a>
+                            <a href="/orders/{{ $platform }}/{{ $order['order_id'] }}" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-info" data-id="{{ $order['order_id'] }}">View Order</a>
                             <button type="button" class="btn btn-xs pl-2 pr-2 pb-1 pt-1 btn-info dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <span class="sr-only">Toggle Dropdown</span>
                             </button>

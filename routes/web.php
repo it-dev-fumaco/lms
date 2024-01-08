@@ -37,10 +37,10 @@ Route::group(['middleware' => ['throttle:global']], function(){
 
         Route::prefix('orders')->group(function () {
             Route::get('/', 'OrderController@getOrders');
+            Route::get('/{platform}/{id}', 'OrderController@getOrder');
 
             Route::prefix('lazada')->group(function () {
                 Route::get('/', 'OrderController@getLazadaOrders');
-                Route::get('/{id}', 'OrderController@getLazadaOrder');
                 Route::post('/utils/print', 'OrderController@printAWB');
                 Route::post('/utils/print-manifest/{id}', 'OrderController@printManifest');
                 Route::get('/utils/print/manifest/{id}/{tracking_number}', 'OrderController@printManifestManual');

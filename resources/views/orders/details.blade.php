@@ -43,7 +43,7 @@
                     <div class="col-12 col-md-4">
                         <h5 class="font-weight-bold border-bottom pb-1">Buyer Information</h5>
                         <small class="text-muted d-block mt-1">Customer Name</small>
-                        <span class="d-block">{{ $data->customer_first_name }} {{ $data->customer_last_name }}</span>
+                        <span class="d-block">{{ $data->customer_name }}</span>
                         <small class="text-muted d-block mt-1">Customer Phone</small>
                         <span class="d-block">+{{ $shipping_address->phone }}</span>
                     </div>
@@ -53,7 +53,7 @@
                         <span class="d-block">{{ $shipping_address->address1 }}, {{ $shipping_address->address2 }}, {{ $shipping_address->address3 }}, {{ $shipping_address->address4 }}, </span>
                         <span class="d-block">{{ $shipping_address->address5 }}, {{ $shipping_address->city }}, {{ $shipping_address->country }}</span>
                         <small class="text-muted d-block mt-1">Receiver Name</small>
-                        <span class="d-block">{{ $shipping_address->first_name }} {{ $shipping_address->last_name }} (+{{ $shipping_address->phone }})</span>
+                        <span class="d-block">{{ $shipping_address->full_name }} (+{{ $shipping_address->phone }})</span>
                     </div>
                     @if (!$is_production)
                         <div class="col-12 col-md-3 pt-4 pt-md-0 text-center">
@@ -101,7 +101,17 @@
             }
 
             $order_number = $data->order_number;
-            $laz_url = "https://sellercenter.lazada.com.ph/apps/order/detail?tradeOrderId=${order_number}"
+            switch ($platform) {
+                case 'lazada':
+                    $platform_url = "https://sellercenter.lazada.com.ph/apps/order/detail?tradeOrderId=$order_number";
+                    $icon = 'Lazada-Logo 2.png';
+                    break;
+                default:
+                    $platform_url = "https://seller-ph.tiktok.com/order/detail?order_no=$order_number&shop_region=PH";
+                    $icon = 'tiktok-logo-3.png';
+                    break;
+            }
+            
         @endphp
 
         <div class="col-12 col-md-4">
@@ -255,10 +265,17 @@
                     <div class="col-12">
                         <div class="row">
                             <div class="col-12 col-md-6">
-                                <h5>
-                                    <b>Order #: <a href="{{ $laz_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link font-size-11pt"></i></a></b> <span class="text-capitalize badge badge-{{ $badge }}">{{ $status }}</span>
-                                </h5>
-                                <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
+                                <div class="row">
+                                    <div class="col-1 d-flex justify-content-center align-items-center">
+                                        <img src='{{ asset("images/$icon") }}' alt="" class="w-100">
+                                    </div>
+                                    <div class="col-11">
+                                        <h5>
+                                            <b>Order #: <a href="{{ $platform_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link font-size-11pt"></i></a></b> <span class="text-capitalize badge badge-{{ $badge }}">{{ $status }}</span>
+                                        </h5>
+                                        <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
+                                    </div>
+                                </div>
                             </div>
                             <div class="col-12 col-md-6 text-md-right">
                                 @if (!$is_production)

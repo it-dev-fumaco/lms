@@ -184,7 +184,9 @@ class OrderController extends Controller
 
     public function getOrders(Request $request){
         try {
+            $platform = $request->platform ?? 0;
             $page = $request->page ?? 1;
+            $sort_dir = $request->sort_dir == 'DESC' ? 'sortByDesc' : 'sortBy';
             $tiktok_page_size = $request->stasus != 'canceled' ? 10 : 5;
 
             switch ($request->status) {
@@ -215,22 +217,34 @@ class OrderController extends Controller
                 'order_status' => $tiktok_status
             ];
 
-            $tiktok = $this->getTiktokOrders($tiktok_params);
-            if($request->status != 'canceled'){
-                $tiktok_params['order_status'] = $tiktok_status2;
-                $tiktok2 = $this->getTiktokOrders($tiktok_params);
+            $tiktok_orders = $lazada_orders = $tiktok_errors = $lazada_errors = [];
+            $tiktok_next_page = null;
+            if(!$platform || $platform == 'Tiktok'){
+                $tiktok = $this->getTiktokOrders($tiktok_params);
+                if($request->status != 'canceled'){
+                    $tiktok_params['order_status'] = $tiktok_status2;
+                    $tiktok2 = $this->getTiktokOrders($tiktok_params);
+    
+                    $tiktok_orders = collect($tiktok['orderList'])->merge($tiktok2['orderList']);
+                }
+                $tiktok_errors = [$tiktok['errorMessage'], $tiktok2['errorMessage']];
+            }
+            
+            if(!$platform || $platform == 'Lazada'){
+                $lazada = $this->getLazadaOrders($request);
 
-                $tiktok_orders = collect($tiktok['orderList'])->merge($tiktok2['orderList']);
+                $lazada_orders = $lazada['orderList'];
+                $lazada_errors = [$lazada['errorMessage']];
             }
 
-            $lazada = $this->getLazadaOrders($request);
+            $orderList = collect($tiktok_orders)->merge($lazada_orders)->map(function ($q){
+                $q['created_at'] = Carbon::parse($q['created_at'])->format('M. d, Y - h:i A');
+                return $q;
+            })->$sort_dir('created_at')->values()->all();
 
-            $orderList = collect($tiktok_orders)->merge($lazada['orderList'])->sortBy('created_at');
+            $errors = collect($tiktok_errors)->merge($lazada_errors)->filter()->values()->all();
 
-            $errors = [$tiktok['errorMessage'], $lazada['errorMessage']];
-            $errors = collect($errors)->filter()->values()->all();
-
-            $total = count($tiktok_orders) + count($lazada['orderList']);
+            $total = count($tiktok_orders) + count($lazada_orders);
 
             $errorMessage = null;
             $order_paginate = [
@@ -244,12 +258,47 @@ class OrderController extends Controller
         }
     }
 
+    public function getOrder($platform, $id){
+        try {
+            switch ($platform) {
+                case 'lazada':
+                    $fn = 'getLazadaOrder';
+                    break;
+                default:
+                    $fn = 'getTiktokOrder';
+                    break;
+            }
+
+            $details = $this->$fn($id);
+
+            if(!$details){
+                return redirect('/orders')->with('error', 'Order Number not found!');
+            }
+
+            $data = isset($details['data']) ? $details['data'] : [];
+            $items = isset($details['items']) ? $details['items'] : [];
+            $tempItems = isset($details['tempItems']) ? $details['tempItems'] : [];
+            $sales_order = isset($details['sales_order']) ? $details['sales_order'] : [];
+            $sales_invoice = isset($details['sales_invoice']) ? $details['sales_invoice'] : [];
+            $delivery_note = isset($details['delivery_note']) ? $details['delivery_note'] : [];
+            $exists_in_erp = isset($details['exists_in_erp']) ? $details['exists_in_erp'] : [];
+            $isPickingSlipSubmitted = isset($details['isPickingSlipSubmitted']) ? $details['isPickingSlipSubmitted'] : false;
+
+            return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'platform'));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function getTiktokOrders($data = []){
         try {
-            $orders = $this->tiktokGetOrders($data);
+            $order_data = $this->tiktokGetOrders($data);
+
             $orderList = [];
-            if(isset($orders['data']['order_list'])){
-                $orders = $orders['data']['order_list'];
+            $next_page = null;
+            if(isset($order_data['data']['order_list'])){
+                $orders = $order_data['data']['order_list'];
+                $next_page = $order_data['data']['more'] ? $order_data['data']['next_cursor'] : 0;
     
                 $order_ids = collect($orders)->pluck('order_id');
 
@@ -324,7 +373,7 @@ class OrderController extends Controller
                         $timestampInMilliseconds = $details['create_time'];
                         $timestampInSeconds = $timestampInMilliseconds / 1000;
 
-                        $created_at = Carbon::createFromTimestamp($timestampInSeconds)->format('M. d, Y - h:i A');
+                        $created_at = Carbon::createFromTimestamp($timestampInSeconds)->toDateTimeString();
                     }
                     $order_items = isset($items_per_order[$order_id]) ? $items_per_order[$order_id] : [];
                     $orderList[] = [
@@ -343,7 +392,146 @@ class OrderController extends Controller
             $errorMessage = null;
             $platform = 'Tiktok';
 
-            return compact('platform', 'success', 'errorMessage', 'orderList');
+            return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page');
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function getTiktokOrder($order_id){
+        try {
+            $order_data = $this->tiktokGetOrderDetails([$order_id]);
+            if(isset($order_data[0])){
+                $order_details = $order_data[0];
+
+                $address_details = $order_details['recipient_address'];
+
+                $address = [
+                    'full_name' => ucwords($address_details['name']),
+                    'address1' => $address_details['address_line_list'][0],
+                    'address2' => $address_details['address_line_list'][1],
+                    'address3' => $address_details['address_line_list'][2],
+                    'address4' => $address_details['address_line_list'][3],
+                    'address5' => null,
+                    'phone' => $address_details['phone'],
+                    'phone2' => null,
+                    'city' => $address_details['city'],
+                    'country' => $address_details['region'],
+                    'post_code' => $address_details['zipcode'],
+                ];
+
+                $address = (object) $address;
+
+                $created_at = Carbon::now();
+                if(isset($order_details['create_time'])){
+                    $timestampInMilliseconds = $order_details['create_time'];
+                    $timestampInSeconds = $timestampInMilliseconds / 1000;
+
+                    $created_at = Carbon::createFromTimestamp($timestampInSeconds)->toDateTimeString();
+                }
+
+                switch ($order_details['order_status']) {
+                    case 100: // Unpaid
+                    case 105: // On Hold
+                        $order_status = 'pending';
+                        break;
+                    case 111: // Awaiting Shipment
+                    case 112: // Awaiting Collection
+                        $order_status = 'packed';
+                        break;
+                    case 114: // Partially Shipping
+                    case 121: // In Transit
+                        $order_status = 'shipped';
+                        break;
+                    case 122: // Delivered
+                    case 130: // Completed
+                        $order_status = 'delivered';
+                        break;
+                    default: // Canceled
+                        $order_status = 'canceled';
+                        break;
+                }
+
+                $data = [
+                    'voucher' => null,
+                    'warehouse_code' => $order_details['warehouse_id'],
+                    'order_number' => $order_details['order_id'],
+                    'created_at' => $created_at,
+                    'voucher_code' => null,
+                    'gift_option' => null,
+                    'shipping_fee_discount_platform' => $order_details['payment_info']['platform_discount'],
+                    'customer_last_name' => null,
+                    'updated_at' => $order_details['update_time'],
+                    'promised_shipping_times' => null,
+                    'price' => $order_details['payment_info']['sub_total'],
+                    'national_registration_number' => null,
+                    'shipping_fee_original' => $order_details['payment_info']['original_shipping_fee'],
+                    'payment_method' => $order_details['payment_method'],
+                    'buyer_note' => null,
+                    'customer_first_name' => $order_details['recipient_address']['name'],
+                    'customer_name' => ucwords($order_details['recipient_address']['name']),
+                    'shipping_fee_discount_seller' => $order_details['payment_info']['shipping_fee_seller_discount'],
+                    'shipping_fee' => $order_details['payment_info']['shipping_fee'],
+                    'branch_number' => null,
+                    'tax_code' => null,
+                    'items_count' => count($order_details['item_list']),
+                    'delivery_info' => $order_details['delivery_option'],
+                    'statuses' => [$order_status],
+                    'address_billing' => $address,
+                    'address_shipping' => $address,
+                    'extra_attributes' => null,
+                    'order_id' => $order_details['order_id'],
+                    'gift_message' => null,
+                    'remarks' => null
+                ];
+
+                $sales_order = $sales_invoice = $delivery_note = $items = $exists_in_erp = [];
+                $isPickingSlipSubmitted = false;
+                foreach($order_details['item_list'] as $item){
+                    $sku = $item['sku_id'];
+                    $tracking_code = $order_details['tracking_number'];
+                    $item_code = $item['seller_sku'];
+                    $exists_in_erp[$sku] = 1;
+
+                    $tempItems[$sku] = [
+                        'name' => $item['product_name'],
+                        'status' => $order_status,
+                        'image' => $item['sku_image'],
+                        'item_code' => $item_code,
+                        'variation' => $item['sku_name']
+                    ];
+                    
+                    if(isset($items[$tracking_code][$sku])){
+                        $items[$tracking_code][$sku]['qty']++;
+                        $items[$tracking_code][$sku]['amount'] += $item['sku_original_price'];
+                    }else{
+                        $items[$tracking_code][$sku] = [
+                            'qty' => $item['quantity'],
+                            'sla_time_stamp' => Carbon::now()->format('M. d, Y - h:i A'),
+                            'sla_diff' => 1,
+                            'sku' => $sku,
+                            'item_code' => $item_code,
+                            'name' => $item['product_name'],
+                            'status' => $order_status,
+                            'image' => $item['sku_image'],
+                            'item_price' => $item['sku_original_price'],
+                            'product_detail_url' => null,
+                            'variation' => $item['sku_name'],
+                            'fulfillment_sla' => null,
+                            'warehouse_code' => $order_details['warehouse_id'],
+                            'shipment_provider' => $order_details['shipping_provider'],
+                            'tracking_code' => $tracking_code,
+                            'shipping_provider_type' => $order_details['shipping_provider_id'],
+                            'amount' => $item['sku_original_price'],
+                            'erp_status' => '-'
+                        ];
+                    }
+                }
+
+                $data = (object) $data;
+
+                return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
+            }
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -352,10 +540,9 @@ class OrderController extends Controller
     public function getLazadaOrders($request = []){
         try {
             $page = 1;
-            $status = null;
-            $sort_dir = 'DESC';
-            $order_id = null;
             $pageSize = 20;
+            $sort_dir = 'DESC';
+            $status = $order_id = $next_page = null;
             if($request){
                 $page = $request['page'];
                 $status = $request['status'];
@@ -411,9 +598,11 @@ class OrderController extends Controller
                     });
                 }
 
+                $last_page = ceil($total / $pageSize) > 0 ? ceil($total / $pageSize) : 1;
+
                 $order_paginate = collect($order_data)
                     ->put('current_page', $page)
-                    ->put('last_page', ceil($total / $pageSize) > 0 ? ceil($total / $pageSize) : 1)
+                    ->put('last_page', $last_page)
                     ->forget('orders')->all();
 
                 $orderItems = collect($orderItems)->groupBy('order_id');
@@ -481,7 +670,7 @@ class OrderController extends Controller
                         'customer_name' => $order->customer_first_name . ' ' . $order->customer_last_name,
                         'items_count' => $order->items_count,
                         'order_status' => $order_status,
-                        'created_at' => Carbon::parse($order->created_at)->format('M. d, Y - h:i A'),
+                        'created_at' => Carbon::parse($order->created_at)->toDateTimeString(),
                         'platform' => 'Lazada'
                     ];
                 }
@@ -494,17 +683,23 @@ class OrderController extends Controller
                 $errorMessage = $code == 'IllegalAccessToken' ? 'The Lazada access token is invalid or expired. Please contact your System Administrator.' : 'An error occured while getting lazada orders. Please contact your system administrator.';
             } 
 
-            return compact('platform', 'success', 'errorMessage', 'orderList');
+            return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page');
             // return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
         } catch (\Throwable $th) {
             throw $th;
         }
     }
 
-    public function getLazadaOrder($order_id, Request $request){
+    public function getLazadaOrder($order_id){
         try {
             $data = $this->lazGetOrder($order_id);
             $data = $data->data ? $data->data : [];
+
+            if($data){
+                $data->customer_name = trim($data->customer_first_name.' '.$data->customer_last_name);
+                $data->address_billing->full_name = trim($data->address_billing->first_name.' '.$data->address_billing->last_name);
+                $data->address_shipping->full_name = trim($data->address_shipping->first_name.' '.$data->address_shipping->last_name);
+            }
 
             $sales_order = $delivery_note = $sales_invoice = [];
             $packing_slip_number = null;
@@ -559,7 +754,7 @@ class OrderController extends Controller
                 $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
                 $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
             }
-            
+
             $tempItems = $exists_in_erp = [];
             foreach ($item_data as $item) {
                 $sku = $item->sku;
@@ -614,8 +809,10 @@ class OrderController extends Controller
                 }
             }
 
-            return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
+            return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
+            // return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
         } catch (\Throwable $th) {
+            throw $th;
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }
     }
