@@ -221,13 +221,14 @@ class OrderController extends Controller
             $tiktok_next_page = null;
             if(!$platform || $platform == 'Tiktok'){
                 $tiktok = $this->getTiktokOrders($tiktok_params);
+                $tiktok_errors = [$tiktok['errorMessage']];
                 if($request->status != 'canceled'){
                     $tiktok_params['order_status'] = $tiktok_status2;
                     $tiktok2 = $this->getTiktokOrders($tiktok_params);
     
                     $tiktok_orders = collect($tiktok['orderList'])->merge($tiktok2['orderList']);
+                    $tiktok_errors[] = $tiktok2['errorMessage'];
                 }
-                $tiktok_errors = [$tiktok['errorMessage'], $tiktok2['errorMessage']];
             }
             
             if(!$platform || $platform == 'Lazada'){
