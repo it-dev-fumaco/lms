@@ -7,11 +7,17 @@ use Illuminate\Support\Facades\Http;
 use Session;
 
 use App\Traits\LazadaTrait;
+use App\Traits\TikTokTrait;
 trait ERPTrait
 {
     use LazadaTrait;
+    use TikTokTrait;
 
-    protected $lazCustomer = "LAZADA E-SERVICES PHILIPPINES, INC.";
+    // protected $lazCustomer = "LAZADA E-SERVICES PHILIPPINES, INC.";
+    protected $ecom_customers = [
+        'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+        'tiktok' => "TIKTOK SHOP PHILIPPINES"
+    ];
     protected $branch =  "Plant 2";
     protected $lazTinName = "LAZADA ONLINE STORE-Main";
     protected $lazTinNo = "008-220-457-000";
@@ -71,7 +77,7 @@ trait ERPTrait
         return $item_code;
     }
 
-    public function erpCreateSalesOrder($orderId) {
+    public function erpCreateSalesOrder($platform, $orderId) {
         $currentDate = Carbon::now();
         try {
             $current_user = Session::get('logged_user')['username'];
@@ -90,29 +96,73 @@ trait ERPTrait
                 throw new \Exception("Sales Order for Order Number $orderId already exists. <br/> See <a href='$url' target='_blank'>$existing_so</a> for your reference.");
             }
 
-            $orderDetails = $this->lazGetOrder($orderId);
+            switch ($platform) {
+                case 'tiktok':
+                    $order_fn = 'tiktokGetOrderDetails';
+
+                    $id = [(string) $orderId];
+                    break;
+                default:
+                    $order_fn = 'lazGetOrder';
+
+                    $id = $orderId;
+                    break;
+            }
+
+            $orderDetails = $this->$order_fn($id);
             
-            if ($orderDetails->code > 0) {
+            if (!$orderDetails || isset($orderDetails->code) && $orderDetails->code) {
                 return response()->json([ 'message' => 'Order ID not found.'], 400);
             }
 
-            $order_data = $orderDetails->data ?? [];
+            switch ($platform) {
+                case 'tiktok':
+                    $order_data = isset($orderDetails[0]) ? (object) $orderDetails[0] : [];
+                    $order_number = $order_data->order_id;
 
-            $customer_information = [
-                'first_name' => $order_data->customer_first_name,
-                'last_name' => $order_data->customer_last_name,
-                'shipping_information' => $order_data->address_shipping,
-                'billing_information' => $order_data->address_billing
-            ];
+                    $address_details = (object) $order_data->recipient_address;
+                    $customer_information = [
+                        'full_name' => ucwords($address_details->name),
+                        'shipping_information' => $address_details,
+                        'billing_information' => $address_details
+                    ];
+
+                    $orderItems = $order_data->item_list;
+                    break;
+                default:
+                    $order_data = $orderDetails->data ?? [];
+
+                    $order_number = $order_data->order_number;
+
+                    $customer_information = [
+                        'first_name' => $order_data->customer_first_name,
+                        'last_name' => $order_data->customer_last_name,
+                        'shipping_information' => $order_data->address_shipping,
+                        'billing_information' => $order_data->address_billing
+                    ];
+
+                    $orderItems = $this->lazGetOrderItems($orderId);
+                    $orderItems = $orderItems->data;
+                    break;
+            }
+
             $customer_information = json_encode($customer_information);
 
-            $orderItems = $this->lazGetOrderItems($orderId);
-
             $items = [];
-            foreach ($orderItems->data as $item) {
-                $sku = $item->sku;
-                $item_code = $this->getItemCode($sku);
-
+            foreach ($orderItems as $item) {
+                switch ($platform) {
+                    case 'tiktok':
+                        $sku = $item['sku_id'];
+                        $item_code = $item['seller_sku'];
+                        $rate = $item['sku_original_price'];
+                        break;
+                    default:
+                        $sku = $item->sku;
+                        $item_code = $this->getItemCode($sku);
+                        $rate = $item->item_price;
+                        break;
+                }
+                
                 if(!$item_code){
                     throw new \ErrorException("Item SKU $sku is not to any Item in ERP");
                 }
@@ -122,7 +172,7 @@ trait ERPTrait
                 } else {
                     $items[$sku] = [
                         'qty' => 1,
-                        'rate' => $item->item_price,
+                        'rate' => $rate,
                         'item_code' => $item_code,
                         'delivery_date' => $currentDate->format('Y-m-d'),
                         'owner' => $current_user,
@@ -130,10 +180,16 @@ trait ERPTrait
                 }
             }
 
+            $customers = $this->ecom_customers;
+            if(!isset($customers[$platform])){
+                throw new \ErrorException("Customer not found!");
+            }
+            $customer = $customers[$platform];
+
             $body = [
                 'docstatus' => 1,
                 'owner' => $current_user,
-                'customer' => $this->lazCustomer,
+                'customer' => $customer,
                 'order_type' => "Shopping Cart",
                 'sales_type' => "Sales DR",
                 'sales_person' => $this->branch,
@@ -141,9 +197,9 @@ trait ERPTrait
                 'status' => "To Deliver and Bill",
                 'transaction_date' => $currentDate->format('Y-m-d'),
                 'delivery_date' => $currentDate->format('Y-m-d'),
-                'po_no' => $orderDetails->data->order_number,
+                'po_no' => $order_number,
                 'order_type_1' => "DR Only",
-                'po_date' => Carbon::parse($orderDetails->data->created_at)->format('Y-m-d'),
+                'po_date' => Carbon::parse($order_data->created_at)->format('Y-m-d'),
                 'tc_name' => "Cash",
                 'items' => array_values($items),
                 'additional_notes' => $customer_information

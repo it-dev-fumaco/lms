@@ -29,7 +29,7 @@ class OrderController extends Controller
                 $ordered_items = $this->lazGetOrderItems($orderId);
                 $ordered_items = $ordered_items->data;
 
-                $erpResponse = $this->erpCreateSalesOrder($orderId);
+                $erpResponse = $this->erpCreateSalesOrder($request->platform, $orderId);
 
                 $sales_order_data = $erpResponse['data'];
                 $salesOrderNo = $sales_order_data['name'];
@@ -270,7 +270,6 @@ class OrderController extends Controller
             }
 
             $details = $this->$fn($id);
-
             if(!$details){
                 return redirect('/orders')->with('error', 'Order Number not found!');
             }
@@ -401,6 +400,14 @@ class OrderController extends Controller
     public function getTiktokOrder($order_id){
         try {
             $order_data = $this->tiktokGetOrderDetails([$order_id]);
+
+            $erp = $this->getERPInformation($order_id);
+
+            $sales_order = isset($erp['sales_order']) ? $erp['sales_order'] : [];
+            $sales_invoice = isset($erp['sales_invoice']) ? $erp['sales_invoice'] : [];
+            $delivery_note = isset($erp['delivery_note']) ? $erp['delivery_note'] : [];
+            $packing_slip_number = isset($erp['packing_slip_number']) ? $erp['packing_slip_number'] : null;
+
             if(isset($order_data[0])){
                 $order_details = $order_data[0];
 
@@ -485,7 +492,6 @@ class OrderController extends Controller
                     'remarks' => null
                 ];
 
-                $sales_order = $sales_invoice = $delivery_note = $items = $exists_in_erp = [];
                 $isPickingSlipSubmitted = false;
                 foreach($order_details['item_list'] as $item){
                     $sku = $item['sku_id'];
@@ -701,47 +707,11 @@ class OrderController extends Controller
                 $data->address_shipping->full_name = trim($data->address_shipping->first_name.' '.$data->address_shipping->last_name);
             }
 
-            $sales_order = $delivery_note = $sales_invoice = [];
-            $packing_slip_number = null;
-            $so_filters = [
-                ['po_no', '=', $order_id],
-            ];
-            
-            $so_filters_json = json_encode($so_filters);
-            $so_parameter = "?filters={$so_filters_json}";
-
-            $sales_order_data = $this->erpOperation('get', 'Sales Order', [], $so_parameter);
-            if(isset($sales_order_data['data']) && count($sales_order_data['data']) > 0){
-                $sales_order_number = $sales_order_data['data'][0]['name'];
-
-                $sales_order = $this->erpOperation('get', 'Sales Order', [], $sales_order_number);
-                $sales_order = isset($sales_order['data']) ? $sales_order['data'] : [];
-
-                $dr_filters = [
-                    ['sales_order', '=', $sales_order_number]
-                ];
-                
-                $dr_filters_json = json_encode($dr_filters);
-                $dr_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$dr_filters_json}";
-
-                $delivery_note_data = $this->erpOperation('get', 'Delivery Note', [], $dr_parameter);
-                $delivery_note = isset($delivery_note_data['data'][0]) ? $delivery_note_data['data'][0] : [];
-
-                $ps_parameter = "?fields=[\"name\", \"creation\", \"owner\"]&filters={$dr_filters_json}";
-
-                $packing_slip_data = $this->erpOperation('get', 'Packing Slip', [], $ps_parameter);
-                $packing_slip_number = isset($packing_slip_data['data']) && count($packing_slip_data['data']) > 0 ? $packing_slip_data['data'][0]['name'] : null;
-
-                $si_filters = [
-                    ['po_no', '=', $order_id]
-                ];
-                
-                $si_filters_json = json_encode($si_filters);
-                $si_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$si_filters_json}";
-
-                $sales_invoice_data = $this->erpOperation('get', 'Sales Invoice', [], $si_parameter);
-                $sales_invoice = isset($sales_invoice_data['data'][0]) ? $sales_invoice_data['data'][0] : [];
-            }
+            $erp = $this->getERPInformation($order_id);
+            $sales_order = isset($erp['sales_order']) ? $erp['sales_order'] : [];
+            $sales_invoice = isset($erp['sales_invoice']) ? $erp['sales_invoice'] : [];
+            $delivery_note = isset($erp['delivery_note']) ? $erp['delivery_note'] : [];
+            $packing_slip_number = isset($erp['packing_slip_number']) ? $erp['packing_slip_number'] : null;
 
             $item_data = $this->lazGetOrderItems($order_id);
             $item_data = $item_data ? $item_data->data : [];
@@ -815,6 +785,50 @@ class OrderController extends Controller
             throw $th;
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }
+    }
+
+    public function getERPInformation($order_id){
+        $so_filters = [
+            ['po_no', '=', $order_id],
+        ];
+        
+        $so_filters_json = json_encode($so_filters);
+        $so_parameter = "?filters={$so_filters_json}";
+
+        $sales_order_data = $this->erpOperation('get', 'Sales Order', [], $so_parameter);
+        if(isset($sales_order_data['data']) && count($sales_order_data['data']) > 0){
+            $sales_order_number = $sales_order_data['data'][0]['name'];
+
+            $sales_order = $this->erpOperation('get', 'Sales Order', [], $sales_order_number);
+            $sales_order = isset($sales_order['data']) ? $sales_order['data'] : [];
+
+            $dr_filters = [
+                ['sales_order', '=', $sales_order_number]
+            ];
+            
+            $dr_filters_json = json_encode($dr_filters);
+            $dr_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$dr_filters_json}";
+
+            $delivery_note_data = $this->erpOperation('get', 'Delivery Note', [], $dr_parameter);
+            $delivery_note = isset($delivery_note_data['data'][0]) ? $delivery_note_data['data'][0] : [];
+
+            $ps_parameter = "?fields=[\"name\", \"creation\", \"owner\"]&filters={$dr_filters_json}";
+
+            $packing_slip_data = $this->erpOperation('get', 'Packing Slip', [], $ps_parameter);
+            $packing_slip_number = isset($packing_slip_data['data']) && count($packing_slip_data['data']) > 0 ? $packing_slip_data['data'][0]['name'] : null;
+
+            $si_filters = [
+                ['po_no', '=', $order_id]
+            ];
+            
+            $si_filters_json = json_encode($si_filters);
+            $si_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$si_filters_json}";
+
+            $sales_invoice_data = $this->erpOperation('get', 'Sales Invoice', [], $si_parameter);
+            $sales_invoice = isset($sales_invoice_data['data'][0]) ? $sales_invoice_data['data'][0] : [];
+        }
+
+        return compact('sales_order', 'sales_invoice', 'delivery_note', 'packing_slip_number');
     }
 
     public function getUnpaidOrders(Request $request){

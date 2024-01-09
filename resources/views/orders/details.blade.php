@@ -176,6 +176,7 @@
                                         <div class="modal-body text-center">
                                             <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
                                             <input type="hidden" name="order_number" value="{{ $data->order_number }}">
+                                            <input type="hidden" name="platform" value="{{ $platform }}">
                                         </div>
                                         <div class="modal-footer">
                                             <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>

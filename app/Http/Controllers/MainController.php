@@ -92,15 +92,39 @@ class MainController extends Controller
 
     public function createSalesOrder(Request $request){
         try {
+            $platform = $request->platform;
             $orderId = $request->order_number;
-            $response = $this->erpCreateSalesOrder($orderId);
+            $response = $this->erpCreateSalesOrder($request->platform, $orderId);
 
             if (!isset($response['data']) || !$response['data']) {
                 throw new \ErrorException('An error occured. Please try again.');
             }
 
-            $ordered_items = $this->lazGetOrderItems($orderId);
-            $ordered_items = $ordered_items->data;
+            $ordered_items = [];
+            switch ($platform) {
+                case 'tiktok':
+                    $order_details = $this->tiktokGetOrderDetails([$orderId]);
+                    $tracking_code = $order_details[0]['tracking_number'];
+
+                    if(isset($order_details[0]['item_list'])){
+                        $ordered_items = collect($order_details[0]['item_list'])->map(function ($item) use ($tracking_code){
+                            $item = (object) $item;
+                            $item->sku = $item->seller_sku;
+                            $item->description = $item->product_name;
+                            $item->uom = null;
+                            $item->qty = $item->quantity;
+                            $item->tracking_code = $tracking_code;
+    
+                            return $item;
+                        });
+                    }
+
+                    break;
+                default:
+                    $ordered_items = $this->lazGetOrderItems($orderId);
+
+                    break;
+            }
 
             $sales_order_data = $response['data'];
             $salesOrderNo = $sales_order_data['name'];

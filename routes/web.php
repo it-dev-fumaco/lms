@@ -43,8 +43,8 @@ Route::group(['middleware' => ['throttle:global']], function(){
                 Route::get('/', 'OrderController@getLazadaOrders');
                 Route::post('/utils/print', 'OrderController@printAWB');
                 Route::post('/utils/print-manifest/{id}', 'OrderController@printManifest');
-                Route::get('/utils/print/manifest/{id}/{tracking_number}', 'OrderController@printManifestManual');
                 Route::get('/utils/print/sales_order/{so}', 'OrderController@printSalesOrder');
+                Route::get('/utils/print/manifest/{id}/{tracking_number}', 'OrderController@printManifestManual');
             });
             
             Route::prefix('tiktok')->group(function () {
