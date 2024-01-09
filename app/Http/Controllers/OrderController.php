@@ -310,14 +310,18 @@ class OrderController extends Controller
                     foreach($detail['item_list'] as $item){
                         $sku = $item['sku_id'];
                         $tracking_code = $detail['tracking_number'];
+
                         if(isset($tempItems[$tracking_code][$sku])){
                             $tempItems[$tracking_code][$sku]['qty']++;
                             $tempItems[$tracking_code][$sku]['amount'] += $item['sku_original_price'];
                         }else{
+                            $sla_timestamp = Carbon::parse($detail['sla_time_stamp']);
+                            $sla_diff = Carbon::parse($detail['sla_time_stamp']) < Carbon::now() ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
+
                             $tempItems[$tracking_code][$sku] = [
                                 'qty' => $item['quantity'],
-                                'sla_time_stamp' => Carbon::now()->format('M. d, Y - h:i A'),
-                                'sla_diff' => 1,
+                                'sla_time_stamp' => Carbon::parse($detail['sla_time_stamp'])->format('M. d, Y - h:i A'),
+                                'sla_diff' => $sla_diff,
                                 'sku' => $sku,
                                 'item_code' => $item['seller_sku'],
                                 'name' => $item['product_name'],
@@ -429,13 +433,7 @@ class OrderController extends Controller
 
                 $address = (object) $address;
 
-                $created_at = Carbon::now();
-                if(isset($order_details['create_time'])){
-                    $timestampInMilliseconds = $order_details['create_time'];
-                    $timestampInSeconds = $timestampInMilliseconds / 1000;
-
-                    $created_at = Carbon::createFromTimestamp($timestampInSeconds)->toDateTimeString();
-                }
+                $created_at = $order_details['created_at'];
 
                 switch ($order_details['order_status']) {
                     case 100: // Unpaid
@@ -506,6 +504,9 @@ class OrderController extends Controller
                         'item_code' => $item_code,
                         'variation' => $item['sku_name']
                     ];
+
+                    $sla_timestamp = Carbon::parse($order_details['sla_time_stamp']);
+                    $sla_diff = $sla_timestamp->diffInHours(Carbon::now());
                     
                     if(isset($items[$tracking_code][$sku])){
                         $items[$tracking_code][$sku]['qty']++;
@@ -513,8 +514,8 @@ class OrderController extends Controller
                     }else{
                         $items[$tracking_code][$sku] = [
                             'qty' => $item['quantity'],
-                            'sla_time_stamp' => Carbon::now()->format('M. d, Y - h:i A'),
-                            'sla_diff' => 1,
+                            'sla_time_stamp' => Carbon::parse($order_details['sla_time_stamp'])->format('M. d, Y - h:i A'),
+                            'sla_diff' => $sla_diff,
                             'sku' => $sku,
                             'item_code' => $item_code,
                             'name' => $item['product_name'],

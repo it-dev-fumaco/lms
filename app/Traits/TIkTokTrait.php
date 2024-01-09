@@ -216,13 +216,16 @@ trait TikTokTrait
             $order_details = collect($order_details)->map(function ($order){
                 $created_at = Carbon::now();
                 if(isset($order['create_time'])){
-                    $timestampInMilliseconds = $order['create_time'];
-                    $timestampInSeconds = $timestampInMilliseconds / 1000;
+                    $created_at = $this->timestampFromMilisecond($order['create_time']);
+                }
 
-                    $created_at = Carbon::createFromTimestamp($timestampInSeconds)->toDateTimeString();
+                $sla_time_stamp = Carbon::now();
+                if(isset($order['tts_sla'])){
+                    $sla_time_stamp = Carbon::createFromTimestamp($order['tts_sla'])->toDateTimeString();
                 }
                 
                 $order['created_at'] = $created_at;
+                $order['sla_time_stamp'] = $sla_time_stamp;
 
                 return $order;
             });

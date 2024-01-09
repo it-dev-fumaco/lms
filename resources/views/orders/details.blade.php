@@ -518,6 +518,10 @@
                                     <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
 
+                                <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#register-barcodes-modal">
+                                    <i class="fas fa-edit"></i> Edit Item Codes
+                                </button>
+
                                 {{-- <div class="modal fade" id="print-receiving-copy-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <div class="modal-dialog modal-xl" role="document">
                                         <div class="modal-content">
@@ -624,82 +628,86 @@
                                             There are Item SKU's not assigned to any Item in ERP. <a href="#" data-toggle="modal" data-target="#register-barcodes-modal">Click here</a> to assign Item SKU's
                                         </span>
                                     </div>
+                                @endif
 
-                                    <div class="modal fade text-left" id="register-barcodes-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                        <div class="modal-dialog modal-xl" role="document">
-                                            <div class="modal-content">
-                                                <form action="/save_barcodes" method="post">
-                                                    @csrf
-                                                    <div class="modal-header bg-warning">
-                                                        <h5 class="modal-title font-weight-bold">Register SKU's in ERP</h5>
-                                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                            <span aria-hidden="true">&times;</span>
-                                                        </button>
+                                <div class="modal fade text-left" id="register-barcodes-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                    <div class="modal-dialog modal-xl" role="document">
+                                        <div class="modal-content">
+                                            <form action="/save_barcodes" method="post">
+                                                @csrf
+                                                <input type="hidden" name="platform" value="{{ $platform }}">
+                                                <div class="modal-header bg-warning">
+                                                    <h5 class="modal-title font-weight-bold">Register SKU's in ERP</h5>
+                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                        <span aria-hidden="true">&times;</span>
+                                                    </button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <div class="row pl-2 pr-2">
+                                                        <div class="col-md-4 p-2 border d-none d-md-block">
+                                                            <b>Item</b>
+                                                        </div>
+                                                        <div class="col-6 col-md-4 p-2 border">
+                                                            <b>Item SKU</b>
+                                                        </div>
+                                                        <div class="col-6 col-md-4 p-2 border">
+                                                            <b>ERP Item Code</b>
+                                                        </div>
                                                     </div>
-                                                    <div class="modal-body">
+                                                    @foreach ($tempItems as $sku => $item)
                                                         <div class="row pl-2 pr-2">
-                                                            <div class="col-md-4 p-2 border d-none d-md-block">
-                                                                <b>Item</b>
+                                                            <div class=" col-md-4 p-2 border d-none d-md-block">
+                                                                <div class="row">
+                                                                    <div class="col-md-2">
+                                                                        <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
+                                                                    </div>
+                                                                    <div class="col-md-10">
+                                                                        <span class="font-weight-bold text-left">
+                                                                            {{ $sku }}
+                                                                        </span> <br>
+                                                                        {{ $item['variation'] }} <br>
+                                                                        <small class="text-muted">
+                                                                            {{ $item['name'] }}
+                                                                        </small>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-6 col-md-4 p-2 border font-responsive">
+                                                                <input type="text" class="form-control font-responsive" name="barcodes[{{ $sku }}]" value="{{ $sku }}" required>
+                                                                @if ($item['item_code'])
+                                                                    <small>Selected Item Code: <b>{{ $item['item_code'] }}</b></small>
+                                                                @endif
                                                             </div>
                                                             <div class="col-6 col-md-4 p-2 border">
-                                                                <b>Lazada SKU</b>
+                                                                <select name="item[{{ $sku }}]" class="items-selection width-100" required>
+                                                                    <option value="{{ $item['item_code'] }}" selected>{{ $item['item_code'].' - '.$item['variation'] }}</option>
+                                                                </select>
                                                             </div>
-                                                            <div class="col-6 col-md-4 p-2 border">
-                                                                <b>ERP Item Code</b>
+                                                            <div class="col-12 p-2 border d-md-none font-responsive">
+                                                                <div class="row">
+                                                                    <div class="col-2">
+                                                                        <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
+                                                                    </div>
+                                                                    <div class="col-10">
+                                                                        <span class="font-weight-bold text-left d-block">
+                                                                            {{ $sku }}
+                                                                        </span>
+                                                                        {{ $item['name'] }}
+                                                                    </div>
+                                                                </div>
                                                             </div>
                                                         </div>
-                                                        @foreach ($tempItems as $sku => $item)
-                                                            @if ($item['item_code'])
-                                                                @continue
-                                                            @endif
-                                                            <div class="row pl-2 pr-2">
-                                                                <div class=" col-md-4 p-2 border d-none d-md-block">
-                                                                    <div class="row">
-                                                                        <div class="col-md-2">
-                                                                            <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
-                                                                        </div>
-                                                                        <div class="col-md-10">
-                                                                            <span class="font-weight-bold text-left">
-                                                                                {{ $sku }}
-                                                                            </span> <br>
-                                                                            {{ $item['variation'] }} <br>
-                                                                            <small class="text-muted">
-                                                                                {{ $item['name'] }}
-                                                                            </small>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                                <div class="col-6 col-md-4 p-2 border font-responsive">
-                                                                    <input type="text" class="form-control font-responsive" name="barcodes[{{ $sku }}]" value="{{ $sku }}" required>
-                                                                </div>
-                                                                <div class="col-6 col-md-4 p-2 border">
-                                                                    <select name="item[{{ $sku }}]" class="items-selection width-100" required></select>
-                                                                </div>
-                                                                <div class="col-12 p-2 border d-md-none font-responsive">
-                                                                    <div class="row">
-                                                                        <div class="col-2">
-                                                                            <img src="{{ $item['image'] }}" alt="" class="w-100 rounded">
-                                                                        </div>
-                                                                        <div class="col-10">
-                                                                            <span class="font-weight-bold text-left d-block">
-                                                                                {{ $sku }}
-                                                                            </span>
-                                                                            {{ $item['name'] }}
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        @endforeach
-                                                    </div>
-                                                    <div class="modal-footer">
-                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                        <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Save</button>
-                                                    </div>
-                                                </form>
-                                            </div>
+                                                    @endforeach
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                    <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Save</button>
+                                                </div>
+                                            </form>
                                         </div>
                                     </div>
-                                @endif
+                                </div>
+
                                 <table id="items" class="table table-bordered w-100">
                                     <thead class="text-dark text-uppercase text-dark">
                                         <th class="text-center align-middle width-44">Item Description</th>
