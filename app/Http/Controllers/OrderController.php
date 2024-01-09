@@ -796,6 +796,9 @@ class OrderController extends Controller
         $so_parameter = "?filters={$so_filters_json}";
 
         $sales_order_data = $this->erpOperation('get', 'Sales Order', [], $so_parameter);
+
+        $sales_order = $sales_invoice = $delivery_note = [];
+        $packing_slip_number = null;
         if(isset($sales_order_data['data']) && count($sales_order_data['data']) > 0){
             $sales_order_number = $sales_order_data['data'][0]['name'];
 
