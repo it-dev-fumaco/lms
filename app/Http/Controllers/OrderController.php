@@ -316,7 +316,7 @@ class OrderController extends Controller
                             $tempItems[$tracking_code][$sku]['amount'] += $item['sku_original_price'];
                         }else{
                             $sla_timestamp = Carbon::parse($detail['sla_time_stamp']);
-                            $sla_diff = Carbon::parse($detail['sla_time_stamp']) < Carbon::now() ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
+                            $sla_diff = Carbon::parse(Carbon::now())->lt($sla_timestamp) ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
 
                             $tempItems[$tracking_code][$sku] = [
                                 'qty' => $item['quantity'],
@@ -506,7 +506,7 @@ class OrderController extends Controller
                     ];
 
                     $sla_timestamp = Carbon::parse($order_details['sla_time_stamp']);
-                    $sla_diff = $sla_timestamp->diffInHours(Carbon::now());
+                    $sla_diff = Carbon::parse(Carbon::now())->lt($sla_timestamp) ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
                     
                     if(isset($items[$tracking_code][$sku])){
                         $items[$tracking_code][$sku]['qty']++;
@@ -622,10 +622,7 @@ class OrderController extends Controller
                         $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
 
                         $sla_timestamp = Carbon::parse($item->sla_time_stamp);
-                        $sla_diff = 0;
-                        if($sla_timestamp > Carbon::now()){
-                            $sla_diff = $sla_timestamp->diffInHours(Carbon::now());
-                        }
+                        $sla_diff = Carbon::parse(Carbon::now())->lt($sla_timestamp) ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
                     
                         if (isset($tempItems[$tracking_code][$sku])) {
                             $tempItems[$tracking_code][$sku]['qty']++;
@@ -752,7 +749,7 @@ class OrderController extends Controller
                 $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
 
                 $sla_timestamp = Carbon::parse($item->sla_time_stamp);
-                $sla_diff = $sla_timestamp->diffInHours(Carbon::now());
+                $sla_diff = Carbon::parse(Carbon::now())->lt($sla_timestamp) ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
             
                 if (isset($items[$tracking_code][$sku])) {
                     $items[$tracking_code][$sku]['qty']++;

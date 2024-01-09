@@ -94,6 +94,18 @@
             height: auto;
         }
 
+        .custom-badge-success{
+            background-color: #D1EEC4 !important;
+            border: 1px solid #58C266 !important;
+            color: #58C266 !important;
+        }
+
+        .custom-badge-danger{
+            background-color: #e6afb4 !important;
+            border: 1px solid #DC3545 !important;
+            color: #DC3545 !important;
+        }
+
         .badge-orange{
             background-color: #FE662A;
             color: #fff;
