@@ -79,11 +79,14 @@ trait GeneralTrait
         }
     }
 
-    public function timestampFromMilisecond($timestamp){
+    public function timestampFromMilisecond($timestamp, $format = null){
         try {
             $timestampInSeconds = $timestamp / 1000;
 
             $time = Carbon::createFromTimestamp($timestampInSeconds)->toDateTimeString();
+            if($format){
+                $time = Carbon::parse($time)->format($format);
+            }
             return $time;
         } catch (\Throwable $th) {
             // throw $th;

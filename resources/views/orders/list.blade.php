@@ -72,7 +72,7 @@
                                     <a class="dropdown-item" href="#" data-toggle="modal" data-target="#print-{{ $order['order_id'] }}">Print All AWB</a>
                                 @endif
                                 @if (!in_array($order['order_status'], ['pending', 'packed', 'canceled']))
-                                    <a class="dropdown-item track-order" href="#" data-id="{{ $order['order_id'] }}">Track Order</a>
+                                    <a class="dropdown-item track-order" href="#" data-id="{{ $order['order_id'] }}" data-platform="{{ $platform }}">Track Order</a>
                                 @else
                                     <a class="dropdown-item disabled" href="#">Track Order</a>
                                 @endif

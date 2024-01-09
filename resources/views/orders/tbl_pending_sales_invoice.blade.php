@@ -45,7 +45,7 @@
                                     <span class="sr-only">Toggle Dropdown</span>
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-right">
-                                    <a class="dropdown-item track-order" href="#" data-id="{{ $order['po_no'] }}">Track Order</a>
+                                    <a class="dropdown-item track-order" href="#" data-id="{{ $order['po_no'] }}" data-platform="{{ $platform }}">Track Order</a>
                                 </div>
                             </div>
                         </div>

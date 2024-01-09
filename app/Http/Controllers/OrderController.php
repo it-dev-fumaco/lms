@@ -905,8 +905,16 @@ class OrderController extends Controller
         }
     }
 
-    public function trackOrder($order_id){
-        $logistics_logs = $this->lazGetOrderTrace($order_id);
+    public function trackOrder($platform, $order_id){
+        switch ($platform) {
+            case 'tiktok':
+                $fn = 'tiktokGetOrderTrace';
+                break;
+            default:
+                $fn = 'lazGetOrderTrace';
+                break;
+        }
+        $logistics_logs = $this->$fn($order_id);
 
         return view('orders/laz_tracker', compact('logistics_logs'));
     }

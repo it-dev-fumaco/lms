@@ -515,7 +515,7 @@
                                 @endif
 
                                 @if (!in_array($status, ['pending', 'packed', 'canceled']))
-                                    <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}"><i class="fa fa-map-marker"></i> Track Order</button>
+                                    <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}" data-platform="{{ $platform }}"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
 
                                 {{-- <div class="modal fade" id="print-receiving-copy-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">

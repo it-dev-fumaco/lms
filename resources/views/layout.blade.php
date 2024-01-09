@@ -367,9 +367,10 @@
             $(document).on('click', '.track-order', function(e){
                 e.preventDefault()
                 const id = $(this).data('id')
+                const platform = $(this).data('platform')
                 $.ajax({
                     type: 'get',
-                    url: `/orders/track/${id}`,
+                    url: `/orders/track/${platform}/${id}`,
                     success: (response) => {
                         $('#track-order-modal').modal('show')
                         $('#tracker').html(response)

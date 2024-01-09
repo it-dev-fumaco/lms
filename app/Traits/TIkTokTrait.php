@@ -235,4 +235,65 @@ trait TikTokTrait
             throw $th;
         }
     }
+
+    public function tiktokGetOrderTrace($order_id){
+        try {
+            $timestamp = Carbon::now()->timestamp;
+            $access_token = config('tiktok.access_token');
+            $secret = config('tiktok.secret_key');
+            $app_key = config('tiktok.app_key');
+            $shop_id = config('tiktok.client_id');
+            $shop_cipher = config('tiktok.shop_cipher');
+
+            $params = [
+                'access_token' => $access_token,
+                'app_key' => $app_key,
+                'shop_cipher' => $shop_cipher,
+                'shop_id' => $shop_id,
+                'timestamp' => $timestamp,
+                'version' => '202212',
+                'order_id' => $order_id
+            ];
+
+            $endpoint = '/api/logistics/ship/get';
+            $sign = $this->generateTiktokSign($endpoint, $secret, $params);
+    
+            $params['sign'] = $sign;
+            $query = http_build_query($params);
+    
+            $url = "$endpoint?$query";
+    
+            $response = $this->tiktokOperation('get', $url, $params);
+
+            if(!isset($response['code']) || $response['code']){
+                // return $response;
+                throw new \ErrorException('error', 1);
+            }
+
+            $tracking_info = $response['data']['tracking_info_list'][0]['tracking_info'];
+            $tracking_info = collect($tracking_info)->map(function ($info) {
+                $info = (object) $info;
+                $explode = explode('.', $info->description);
+                $title = $explode[0];
+                $description = $explode[1];
+                $update_time = $this->timestampFromMilisecond($info->update_time);
+
+                $info->package_location_name = null;
+                $info->status_code = null;
+                $info->proof_images = null;
+                $info->detail_type = null;
+                $info->receive_time = $update_time;
+                $info->description = $description;
+                $info->title = $title;
+                $info->event_time = $update_time;
+
+                return $info;
+            });
+
+            return $tracking_info;
+            
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
 }
