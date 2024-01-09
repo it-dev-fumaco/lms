@@ -401,7 +401,7 @@ class OrderController extends Controller
         try {
             $order_data = $this->tiktokGetOrderDetails([$order_id]);
 
-            $erp = $this->getERPInformation($order_id);
+            $erp = $this->getERPInformation('tiktok', $order_id);
 
             $sales_order = isset($erp['sales_order']) ? $erp['sales_order'] : [];
             $sales_invoice = isset($erp['sales_invoice']) ? $erp['sales_invoice'] : [];
@@ -707,7 +707,7 @@ class OrderController extends Controller
                 $data->address_shipping->full_name = trim($data->address_shipping->first_name.' '.$data->address_shipping->last_name);
             }
 
-            $erp = $this->getERPInformation($order_id);
+            $erp = $this->getERPInformation('lazada', $order_id);
             $sales_order = isset($erp['sales_order']) ? $erp['sales_order'] : [];
             $sales_invoice = isset($erp['sales_invoice']) ? $erp['sales_invoice'] : [];
             $delivery_note = isset($erp['delivery_note']) ? $erp['delivery_note'] : [];
@@ -787,9 +787,15 @@ class OrderController extends Controller
         }
     }
 
-    public function getERPInformation($order_id){
+    public function getERPInformation($platform, $order_id){
+        $ecom_customers = [
+            'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+            'tiktok' => "TIKTOK SHOP PHILIPPINES"
+        ];
+
         $so_filters = [
             ['po_no', '=', $order_id],
+            ['customer', '=', $ecom_customers[$platform]]
         ];
         
         $so_filters_json = json_encode($so_filters);
