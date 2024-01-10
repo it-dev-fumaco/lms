@@ -194,7 +194,7 @@ class OrderController extends Controller
                     $tiktok_status = 100; // Unpaid
                     $tiktok_status2 = 105; // On Hold
                     break;
-                case 'packed':
+                case 'ready_to_ship':
                     $tiktok_status = 111; // Awaiting Shipment
                     $tiktok_status2 = 112; // Awaiting Collection
                     break;
@@ -942,7 +942,7 @@ class OrderController extends Controller
                         $tiktok_status = 100; // Unpaid
                         $tiktok_status2 = 105; // On Hold
                         break;
-                    case 'packed':
+                    case 'ready_to_ship':
                         $tiktok_status = 111; // Awaiting Shipment
                         $tiktok_status2 = 112; // Awaiting Collection
                         break;
@@ -956,7 +956,6 @@ class OrderController extends Controller
                         break;
                     default:
                         $tiktok_status = 140; // Canceled
-                        $tiktok_status2 = 0; // filler, value does not exist in tiktok
                         break;
                 }
 
