@@ -187,7 +187,9 @@ class OrderController extends Controller
             $platform = $request->platform ?? 0;
             $page = $request->page ?? 1;
             $sort_dir = $request->sort_dir == 'DESC' ? 'sortByDesc' : 'sortBy';
+            $tiktok_orders = $lazada_orders = $tiktok_errors = $lazada_errors = [];
             $tiktok_page_size = $request->stasus != 'canceled' ? 10 : 5;
+            $lazada_total = $tiktok_total = 0;
 
             switch ($request->status) {
                 case 'pending':
@@ -213,29 +215,56 @@ class OrderController extends Controller
             }
 
             $tiktok_params = [
-                'page_size' => 10,
+                'page_size' => $tiktok_page_size,
                 'order_status' => $tiktok_status
             ];
+            
+            $tiktok_pages = $request->tk_next ? explode('&next=', $request->tk_next) : [];
+            $tiktok_pages = collect($tiktok_pages)->filter()->values()->all();
+            $tiktok_next_page = isset($tiktok_pages[0]) ? $tiktok_pages[0] : null;
 
-            $tiktok_orders = $lazada_orders = $tiktok_errors = $lazada_errors = [];
-            $tiktok_next_page = null;
-            if(!$platform || $platform == 'Tiktok'){
+            if($tiktok_next_page){
+                $tiktok_params['cursor'] = $tiktok_next_page;
+            }
+
+            $view_tiktok = 1;
+            $view_tiktok = !$platform || $platform == 'Tiktok' ? $view_tiktok : 0;
+            if($request->page > 1 && !$tiktok_pages){
+                $view_tiktok = 0;
+            }
+
+            if($view_tiktok){
                 $tiktok = $this->getTiktokOrders($tiktok_params);
-                $tiktok_errors = [$tiktok['errorMessage']];
+                $tiktok_errors = [isset($tiktok['errorMessage']) ? $tiktok['errorMessage'] : null];
+                $tiktok_orders = isset($tiktok['orderList']) ? $tiktok['orderList'] : [];
+                $tiktok_next_page = $tiktok['next_page'];
+                $tiktok_total = $tiktok['total'];
                 if($request->status != 'canceled'){
                     $tiktok_params['order_status'] = $tiktok_status2;
+
+                    $tiktok2_next_page = isset($tiktok_pages[1]) ? $tiktok_pages[1] : null;
+                    if($tiktok2_next_page){
+                        $tiktok_params['cursor'] = $tiktok2_next_page;
+                    }
+
                     $tiktok2 = $this->getTiktokOrders($tiktok_params);
+                    $tiktok2_orders = isset($tiktok2['orderList']) ? $tiktok2['orderList'] : [];
     
-                    $tiktok_orders = collect($tiktok['orderList'])->merge($tiktok2['orderList']);
-                    $tiktok_errors[] = $tiktok2['errorMessage'];
+                    $tiktok_orders = collect($tiktok_orders)->merge($tiktok2_orders);
+                    $tiktok_errors[] = isset($tiktok2['errorMessage']) ? $tiktok2['errorMessage'] : null;
+                    $tiktok_next_page .= "&next=".$tiktok2['next_page'];
+                    $tiktok_total += $tiktok2['total'];
                 }
+                $tiktok_errors = collect($tiktok_errors)->filter()->values()->all();
+                $tiktok_orders = collect($tiktok_orders)->filter()->values()->all();
             }
-            
+
             if(!$platform || $platform == 'Lazada'){
                 $lazada = $this->getLazadaOrders($request);
 
                 $lazada_orders = $lazada['orderList'];
                 $lazada_errors = [$lazada['errorMessage']];
+                $lazada_total = $lazada['total'];
             }
 
             $orderList = collect($tiktok_orders)->merge($lazada_orders)->map(function ($q){
@@ -245,7 +274,7 @@ class OrderController extends Controller
 
             $errors = collect($tiktok_errors)->merge($lazada_errors)->filter()->values()->all();
 
-            $total = count($tiktok_orders) + count($lazada_orders);
+            $total = $tiktok_total + $lazada_total;
 
             $errorMessage = null;
             $order_paginate = [
@@ -253,7 +282,7 @@ class OrderController extends Controller
                 'last_page' => ceil($total / 20) > 0 ? ceil($total / 20) : 1,
             ];
 
-            return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage', 'errors'));
+            return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage', 'errors', 'tiktok_next_page'));
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -296,9 +325,11 @@ class OrderController extends Controller
 
             $orderList = [];
             $next_page = null;
+            $total = 0;
             if(isset($order_data['data']['order_list'])){
                 $orders = $order_data['data']['order_list'];
-                $next_page = $order_data['data']['more'] ? $order_data['data']['next_cursor'] : 0;
+                $next_page = $order_data['data']['more'] ? $order_data['data']['next_cursor'] : null;
+                $total = $order_data['data']['total'];
     
                 $order_ids = collect($orders)->pluck('order_id');
 
@@ -396,7 +427,7 @@ class OrderController extends Controller
             $errorMessage = null;
             $platform = 'Tiktok';
 
-            return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page');
+            return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page', 'total');
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -547,6 +578,7 @@ class OrderController extends Controller
 
     public function getLazadaOrders($request = []){
         try {
+
             $page = 1;
             $pageSize = 20;
             $sort_dir = 'DESC';
@@ -568,7 +600,6 @@ class OrderController extends Controller
             if($status){
                 $parameters['status'] = $status;
             }
-
             $orders = $orderList = $order_paginate = [];
             $total = 0;
             if($order_id){
@@ -688,7 +719,7 @@ class OrderController extends Controller
                 $errorMessage = $code == 'IllegalAccessToken' ? 'The Lazada access token is invalid or expired. Please contact your System Administrator.' : 'An error occured while getting lazada orders. Please contact your system administrator.';
             } 
 
-            return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page');
+            return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page', 'total');
             // return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
         } catch (\Throwable $th) {
             throw $th;

@@ -212,6 +212,7 @@
             const action = $(this).data('action')
             const current_page = $(this).closest('ul').data('current-page')
             const last_page = $(this).closest('ul').data('last-page')
+            const tk_next = $(this).closest('ul').data('tk-next')
 
             const actions = {
                 first: 1,
@@ -220,7 +221,7 @@
                 last: last_page
             }
 
-            loadOrders(status, actions[action])
+            loadOrders(status, actions[action], tk_next)
         })
 
         $(document).on('click', '#orders-tablist li', function (e){
