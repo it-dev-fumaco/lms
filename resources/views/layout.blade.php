@@ -16,102 +16,19 @@
     <link rel="stylesheet" href="{{asset('/dist/css/adminlte.min.css')}}">
 
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" /> {{-- ✔ CSP --}}
+    <link rel="stylesheet" type="text/css" href="{{ asset('/dist/css/dynamic.css.php') }}">
     @include('includes.gtag')
     <style nonce="{{ csp_nonce() }}">
-        .width-5{
-            width: 5%;
+        .modal-xl {
+            max-width: 80% !important;
         }
 
-        .width-8{
-            width: 8%;
+        .modal-xxl {
+            max-width: 90% !important;
         }
 
-        .width-10{
-            width: 10%;
-        }
-
-        .width-12{
-            width: 12%;
-        }
-
-        .width-13{
-            width: 13%;
-        }
-
-        .width-15{
-            width: 15%;
-        }
-
-        .width-20{
-            width: 20%;
-        }
-
-        .width-25{
-            width: 25%;
-        }
-
-        .width-30{
-            width: 30%;
-        }
-
-        .width-35{
-            width: 35%;
-        }
-
-        .width-40{
-            width: 40%;
-        }
-
-        .width-44{
-            width: 44%;
-        }
-
-        .width-60{
-            width: 60%;
-        }
-
-        .width-100, .select2-container{
+        .select2-container{
             width: 100% !important;
-        }
-
-        .font-size-8pt{
-            font-size: 8pt;
-        }
-
-        .font-size-9pt{
-            font-size: 9pt;
-        }
-        
-        .font-size-10pt{
-            font-size: 10pt;
-        }
-
-        .font-size-11pt{
-            font-size: 11pt;
-        }
-
-        .font-size-12pt{
-            font-size: 12pt;
-        }
-
-        .font-size-13pt{
-            font-size: 13pt;
-        }
-
-        .font-size-14pt{
-            font-size: 14pt;
-        }
-
-        .font-size-15pt{
-            font-size: 15pt;
-        }
-
-        .font-size-16pt{
-            font-size: 16pt;
-        }
-
-        .font-size-3rem{
-            font-size: 3rem;
         }
 
         .height-auto{
@@ -210,7 +127,7 @@
                             <li class="nav-item">
                                 <a href="/items/list" class="nav-link {{ in_array($activePage, ['item_list']) ? 'active' : '' }}">
                                     <i class="far fa-circle nav-icon"></i>
-                                    <p>Item Information</p>
+                                    <p>Items List</p>
                                 </a>
                             </li>
                         </ul>

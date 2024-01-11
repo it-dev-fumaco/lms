@@ -27,12 +27,12 @@
     <div class="container-fluid pl-2 pr-2">
         <div class="row">
             <div class="col-sm-6">
-                <h3>Item Information</h3>
+                <h3>Items List</h3>
             </div><!-- /.col -->
             <div class="col-sm-6">
                 <ol class="breadcrumb float-sm-right">
                     <li class="breadcrumb-item"><a href="/">Home</a></li>
-                    <li class="breadcrumb-item active"><a href="/">Item Information</a></li>
+                    <li class="breadcrumb-item active"><a href="/">Items List</a></li>
                 </ol>
             </div><!-- /.col -->
         </div><!-- /.row -->
@@ -50,11 +50,7 @@
                         <select name="item[]" class="items-selection width-100" required></select>
                     </div>
                 </div>
-                <div class="row" id="items-list">
-                    <div class="container text-center">
-                        <h3>Select an item to proceed</h3>
-                    </div>
-                </div>
+                <div class="row" id="items-list"></div>
             </div>
         </div>
     </div>
@@ -80,10 +76,11 @@
         }
 
         const load = () => {
-            const item_code = $('.items-selection').val()
+            const q = $('.items-selection').val()
             $.ajax({
                 type: 'get',
-                url: `/items/${item_code}`,
+                url: `/items/list`,
+                data: {q},
                 success: (response) => {
                     $('#items-list').html(response)
                 },
@@ -93,15 +90,49 @@
             })
         }
 
+        const load_item = (item_code) => {
+            $.ajax({
+                type: 'get',
+                url: `/items/${item_code}`,
+                success: (response) => {
+                    $('#item-' + item_code + '-modal').modal('show')
+                    $('#' + item_code + '-container').html(response)
+                },
+                error: (error, xhr, e) => {
+                    showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                }
+            })
+        }
+
+        load()
+
         const add_store_row = () => {
-			var row = '<input type="text" class="form-control mb-1" name="barcode[]" value="">';
+            const row = '<div class="row p-0">' +
+                '<div class="col-11">' +
+                    '<input type="text" class="form-control mb-1" name="barcode[]" value="">' +
+                '</div>' +
+                '<div class="col-1 d-flex justify-content-center align-items-center">' +
+                    '<i class="fa fa-remove text-danger remove-row"></i>' +
+                '</div>' +
+            '</div>';
 
 			$('.barcode-input').append(row);
 		}
 
+        $(document).on('click', '.open-items-modal', function (e){
+            e.preventDefault()
+            const item_code = $(this).data('item-code');
+            load_item(item_code)
+        })
+
         $(document).on('click', '.add-barcode-row', function (e){
             e.preventDefault();
             add_store_row()
+        })
+
+        $(document).on('click', '.remove-row', function (e){
+            e.preventDefault();
+            $(this).closest('.row').remove();
         })
 
         $(document).on('change', '.items-selection', function (e) {
@@ -109,7 +140,7 @@
             load()
         })
 
-        $(document).on('submit', '#sku-form', function (e){
+        $(document).on('submit', '.sku-form', function (e){
             e.preventDefault();
             const form = $(this)
 
@@ -120,6 +151,7 @@
                 success: (response) => {
                     if(response.success){
                         showNotification("success", response.message, "fa fa-info")
+                        $('.modal').modal('hide')
                         load()
                     }
                 },

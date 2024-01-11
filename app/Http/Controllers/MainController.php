@@ -26,13 +26,25 @@ class MainController extends Controller
 
     public function item_list(Request $request){
         try {
+            if($request->ajax()){
+                $items = $this->getItems($request);
+                $items = (object) json_decode(json_encode($items), true);
+
+                $items = collect($items->original['items'])->map(function ($item){
+                    $item['item_image_path'] = $item['item_image_path'] ? '/img/'.$item['item_image_path'] : '/icon/no_img.png';
+                    return $item;
+                });
+
+                return view('tbl_item_list', compact('items'));
+            }
+            
             return view('item_list');
         } catch (\Throwable $th) {
             throw $th;
         }
     }
 
-    public function item_details($item_code){
+    public function item_details_modal($item_code){
         try {
             $item_data = $this->erpOperation('get', 'Item', [], $item_code);
             $item_data = isset($item_data['data']) ? $item_data['data'] : [];
@@ -45,11 +57,12 @@ class MainController extends Controller
             $item_image = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_image_path"]&filters='.$parameters);
             $item_image = collect($item_image['data'])->first();
             $item_image = isset($item_image['item_image_path']) ? '/img/'.$item_image['item_image_path'] : '/icon/no_img.png';
+            $item_data['item_image_path'] = $item_image;
 
             $barcodes = collect($item_data['barcodes'])->groupBy('customer');
             $barcodes = isset($barcodes['LAZADA E-SERVICES PHILIPPINES, INC.']) ? $barcodes['LAZADA E-SERVICES PHILIPPINES, INC.'] : [];
 
-            return view('tbl_item_list', compact('item_data', 'barcodes', 'item_image'));
+            return view('modal_item_list', compact('item_data', 'barcodes', 'item_image'));
         } catch (\Throwable $th) {
             throw $th;
         }

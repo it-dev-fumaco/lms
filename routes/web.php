@@ -29,7 +29,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
         Route::get('/', 'MainController@index');
         Route::get('/get_items', 'MainController@getItems');
         Route::get('/items/list', 'MainController@item_list');
-        Route::get('/items/{id}', 'MainController@item_details');
+        Route::get('/items/{id}', 'MainController@item_details_modal');
         Route::post('/items/barcodes/save', 'MainController@saveSKU');
         Route::post('/save_barcodes', 'MainController@saveBarcodes');
         Route::post('/create/sales_order', 'MainController@createSalesOrder');
