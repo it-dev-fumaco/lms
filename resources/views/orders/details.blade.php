@@ -1004,10 +1004,6 @@
             min-height: 230px;
         }
 
-        .width-100, .select2-container{
-            width: 100% !important;
-        }
-
         .select2-selection__rendered {
             line-height: 37px !important;
         }

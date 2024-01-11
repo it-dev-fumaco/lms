@@ -24,6 +24,37 @@ class MainController extends Controller
         return view('index', compact('user', 'group', 'allowed_groups', 'username'));
     }
 
+    public function item_list(Request $request){
+        try {
+            return view('item_list');
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function item_details($item_code){
+        try {
+            $item_data = $this->erpOperation('get', 'Item', [], $item_code);
+            $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+
+            $parameters = [
+                ['item_code', '=', $item_code]
+            ];
+            $parameters = json_encode($parameters);
+
+            $item_image = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_image_path"]&filters='.$parameters);
+            $item_image = collect($item_image['data'])->first();
+            $item_image = isset($item_image['item_image_path']) ? '/img/'.$item_image['item_image_path'] : '/icon/no_img.png';
+
+            $barcodes = collect($item_data['barcodes'])->groupBy('customer');
+            $barcodes = isset($barcodes['LAZADA E-SERVICES PHILIPPINES, INC.']) ? $barcodes['LAZADA E-SERVICES PHILIPPINES, INC.'] : [];
+
+            return view('tbl_item_list', compact('item_data', 'barcodes', 'item_image'));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function getItems(Request $request){
         $search_string = $request->q;
         $parameters = [
@@ -38,7 +69,7 @@ class MainController extends Controller
 
         $parameters = json_encode($parameters);
 
-        $response = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_name", "description", "item_image_path", "item_classification"]&filters='.$parameters);
+        $response = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_name", "description", "item_image_path", "item_classification"]&limit_page_length=10&filters='.$parameters);
         $items = [];
 
         if(isset($response['data'])){
@@ -87,6 +118,62 @@ class MainController extends Controller
             return redirect()->back()->with('success', 'Barcodes Updated!');
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', $th->getMessage());
+        }
+    }
+
+    private function clearSKU($item_code, $customer){
+        $item_data = $this->erpOperation('get', 'Item', [], $item_code);
+        $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+
+        $item_barcodes = collect($item_data['barcodes'])->where('customer', '!=', $customer);
+
+        // Clear current barcodes for selected customer
+        $item_data['barcodes'] = $item_barcodes;
+        $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
+
+        return 1;
+    }
+
+    public function saveSKU(Request $request){
+        try {
+            $item_code = $request->item_code;
+            $customer = $request->customer;
+
+            // Clear current barcodes for selected customer
+            $this->clearSKU($item_code, $customer);
+            $barcodes = collect($request->barcode)->filter()->values()->all();
+
+            $item_data = $this->erpOperation('get', 'Item', [], $item_code);
+            $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+
+            $item_barcodes = collect($item_data['barcodes'])->where('customer', '!=', $customer);
+
+            foreach($barcodes as $barcode){
+                $item_barcodes[] = [
+                    'barcode' => $barcode,
+                    'customer' => $customer
+                ];
+            }
+
+            $item_data['barcodes'] = $item_barcodes;
+
+            $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
+
+            if(!isset($response['data'])){
+                throw new \ErrorException('An error occured. Please try again.');
+            }
+
+            return response()->json([
+                'success' => 1,
+                'message' => 'Item SKU has been updated'
+            ]);
+
+        } catch (\Throwable $th) {
+            return response()->json([
+                'success' => 0,
+                'message' => 'Item SKU has been updated'
+            ]);
+
         }
     }
 

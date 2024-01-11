@@ -28,6 +28,9 @@ Route::group(['middleware' => ['throttle:global']], function(){
     Route::group(['middleware' => ['session_auth']], function(){
         Route::get('/', 'MainController@index');
         Route::get('/get_items', 'MainController@getItems');
+        Route::get('/items/list', 'MainController@item_list');
+        Route::get('/items/{id}', 'MainController@item_details');
+        Route::post('/items/barcodes/save', 'MainController@saveSKU');
         Route::post('/save_barcodes', 'MainController@saveBarcodes');
         Route::post('/create/sales_order', 'MainController@createSalesOrder');
         Route::post('/create/sales_invoice', 'OrderController@setOrderAsCompleted');

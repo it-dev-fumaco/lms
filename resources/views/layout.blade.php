@@ -42,12 +42,36 @@
             width: 15%;
         }
 
+        .width-20{
+            width: 20%;
+        }
+
+        .width-25{
+            width: 25%;
+        }
+
+        .width-30{
+            width: 30%;
+        }
+
+        .width-35{
+            width: 35%;
+        }
+
+        .width-40{
+            width: 40%;
+        }
+
         .width-44{
             width: 44%;
         }
 
         .width-60{
             width: 60%;
+        }
+
+        .width-100, .select2-container{
+            width: 100% !important;
         }
 
         .font-size-8pt{
@@ -122,7 +146,7 @@
         @endphp
         <!-- Preloader -->
         <div class="preloader flex-column justify-content-center align-items-center">
-            <img class="animation__shake" src="{{asset('/images/fumaco_logo.png')}}" width="10%">
+            <img class="animation__shake" src="{{ asset('/images/fumaco_logo.png') }}" width="10%">
         </div>
         <nav class="main-header navbar navbar-expand navbar-white navbar-light">
             <ul class="navbar-nav">
@@ -166,8 +190,8 @@
                             <a href="#" class="d-block text-capitalize">{{ $user }}</a>
                         </div>
                     </div>
-                    <li class="nav-item {{ in_array($activePage, ['dashboard']) ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
+                    <li class="nav-item {{ in_array($activePage, ['dashboard', 'item_list']) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard', 'item_list']) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
                             <p>
                                 Dashboard
@@ -179,6 +203,14 @@
                                 <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
                                     <i class="far fa-circle nav-icon"></i>
                                     <p>Order List</p>
+                                </a>
+                            </li>
+                        </ul>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="/items/list" class="nav-link {{ in_array($activePage, ['item_list']) ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Item Information</p>
                                 </a>
                             </li>
                         </ul>
