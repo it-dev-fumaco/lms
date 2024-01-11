@@ -171,7 +171,7 @@ class MainController extends Controller
         } catch (\Throwable $th) {
             return response()->json([
                 'success' => 0,
-                'message' => 'Item SKU has been updated'
+                'message' => 'An error occured. Please try again.'
             ]);
 
         }
