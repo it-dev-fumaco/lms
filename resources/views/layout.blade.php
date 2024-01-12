@@ -35,6 +35,10 @@
             height: auto;
         }
 
+        .cursor-pointer{
+            cursor: pointer;
+        }
+
         .badge-orange{
             background-color: #FE662A;
             color: #fff;

@@ -1,5 +1,5 @@
 <form class="sku-form" action="/items/barcodes/save" method="post">
-    <div class="modal-header">
+    <div class="modal-header bg-teal">
         <h5 class="modal-title" id="exampleModalLabel"><b>{{ $item_data['item_code'] }}</b> - {{ strip_tags($item_data['description']) }}</h5>
         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
             <span aria-hidden="true">&times;</span>
@@ -50,7 +50,7 @@
                                     <input type="text" class="form-control mb-1" name="barcode[]" value="{{ $barcode['barcode'] }}">
                                 </div>
                                 <div class="col-1 d-flex justify-content-center align-items-center">
-                                    <i class="fa fa-remove text-danger remove-row"></i>
+                                    <i class="fa fa-remove text-danger remove-row cursor-pointer"></i>
                                 </div>
                             </div>
                         @empty

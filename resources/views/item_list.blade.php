@@ -46,7 +46,31 @@
         <div class="card card-outline card-success">
             <div class="card-body">
                 <div class="row mb-2">
-                    <div class="col-3 offset-9 pl-0">
+                    <div class="col-3 offset-6 d-flex justify-content-end align-items-center">
+                        <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#sync-modal"><i class="fas fa-sync"></i> Sync Items</button>
+
+                        <div class="modal fade" id="sync-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                            <div class="modal-dialog" role="document">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-teal">
+                                        <h5 class="modal-title" id="exampleModalLabel">Sync Items</h5>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                    <div class="modal-body text-center">
+                                        <h4>Sync Lazada Product Qty with ERP Stocks?</h4> <br>
+                                        <small><b>Note: </b> Product Qty will be synced with Inventory Stocks in Warehouse B</small>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                        <button type="button" class="btn btn-primary sync-items">Sync <i class="fa fa-sync fa-spin loading-icon d-none"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-3 pl-0">
                         <select name="item[]" class="items-selection width-100" required></select>
                     </div>
                 </div>
@@ -153,6 +177,30 @@
                         showNotification("success", response.message, "fa fa-info")
                         $('.modal').modal('hide')
                         load()
+                    }
+                },
+                error: (error, xhr, e) => {
+                    showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                }
+            })
+        })
+
+        $(document).on('click', '.sync-items', function (e){
+            e.preventDefault();
+
+            $('.loading-icon').removeClass('d-none')
+
+            $.ajax({
+                type: 'get',
+                url: '/items/sync',
+                success: (response) => {
+                    if(response.success){
+                        showNotification("success", response.message, "fa fa-info")
+                        $('.loading-icon').addClass('d-none')
+                        $('.modal').modal('hide')
+                        load()
+                    }else{
+                        showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
                     }
                 },
                 error: (error, xhr, e) => {

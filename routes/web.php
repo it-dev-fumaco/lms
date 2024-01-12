@@ -28,12 +28,17 @@ Route::group(['middleware' => ['throttle:global']], function(){
     Route::group(['middleware' => ['session_auth']], function(){
         Route::get('/', 'MainController@index');
         Route::get('/get_items', 'MainController@getItems');
-        Route::get('/items/list', 'MainController@item_list');
-        Route::get('/items/{id}', 'MainController@item_details_modal');
-        Route::post('/items/barcodes/save', 'MainController@saveSKU');
+        
         Route::post('/save_barcodes', 'MainController@saveBarcodes');
         Route::post('/create/sales_order', 'MainController@createSalesOrder');
         Route::post('/create/sales_invoice', 'OrderController@setOrderAsCompleted');
+
+        Route::prefix('items')->group(function () {
+            Route::get('/list', 'MainController@item_list');
+            Route::get('/sync', 'MainController@syncItems');
+            Route::get('/{id}', 'MainController@item_details_modal');
+            Route::post('/barcodes/save', 'MainController@saveSKU');
+        });
 
         Route::prefix('orders')->group(function () {
             Route::get('/lazada', 'OrderController@getLazadaOrders');

@@ -40,6 +40,58 @@ trait LazadaTrait
         }
     }
 
+    public function lazSyncItems(){
+        try {
+            $lazOp = $this->createLazopClient();
+
+            $lazRequest = new LazopRequest('/products/get', 'GET');
+            $products = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+            $products = $products->data->products;
+            
+            $unable_to_sync = [];
+            $payload = '<Request><Product>'; 
+            foreach($products as $product){
+                $ItemId = $product->item_id;
+                
+                $payload .= '<Skus>';
+                foreach($product->skus as $sku){
+                    set_time_limit(60); // reset max execution time to prevent timeout error
+                    $seller_sku = $sku->SellerSku;
+                    $skuId = $sku->SkuId;
+                    $item_code = $this->getItemCode($seller_sku);
+                    if(!$item_code){
+                        $unable_to_sync[] = $seller_sku;
+                        continue;
+                    }
+                    $item_data = $this->getItemData($item_code, 'B Warehouse P2 - FI');
+
+                    $actual_qty = $item_data['actual_qty'];
+
+                    $payload .= '<Sku>';
+                        $payload .= "<ItemId>$ItemId</ItemId>";
+                        $payload .= "<SkuId>$skuId</SkuId>";
+                        $payload .= "<Quantity>$actual_qty</Quantity>";
+                    $payload .= '</Sku>';
+                }
+                $payload .= '</Skus>';
+            }
+
+            $payload .= '</Product></Request>';
+
+            $lazRequest = new LazopRequest('/product/price_quantity/update', 'POST');
+
+            $lazRequest->addApiParam('payload', $payload);
+
+            if($unable_to_sync){ // save for reference
+                $this->saveJson(Carbon::now()->format('Y-m-d').'-unable-to-sync-lazada-items', $unable_to_sync);
+            }
+
+            return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function lazGetOrder($orderId) {
         try {
             $lazOp = $this->createLazopClient();

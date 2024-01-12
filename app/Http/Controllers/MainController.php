@@ -77,7 +77,7 @@ class MainController extends Controller
         ];
 
         if($search_string){
-            $parameters = collect($parameters)->push(['item_code', 'like', "%${search_string}%"]);
+            $parameters = collect($parameters)->push(['item_code', 'like', "%$search_string%"]);
         }
 
         $parameters = json_encode($parameters);
@@ -156,8 +156,7 @@ class MainController extends Controller
             $this->clearSKU($item_code, $customer);
             $barcodes = collect($request->barcode)->filter()->values()->all();
 
-            $item_data = $this->erpOperation('get', 'Item', [], $item_code);
-            $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+            $item_data = $this->getItemData($item_code);
 
             $item_barcodes = collect($item_data['barcodes'])->where('customer', '!=', $customer);
 
@@ -187,6 +186,17 @@ class MainController extends Controller
                 'message' => 'An error occured. Please try again.'
             ]);
 
+        }
+    }
+
+    public function syncItems(){
+        try {
+            $this->lazSyncItems();
+
+            return response()->json(['success' => 1, 'message' => 'Items Synced!']);
+        } catch (\Throwable $th) {
+            //throw $th;
+            return response()->json(['success' => 0, 'message' => 'An error occured. Please try again.']);
         }
     }
 

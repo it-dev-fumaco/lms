@@ -70,6 +70,36 @@ trait ERPTrait
         return $item_code;
     }
 
+    public function getItemData($item_code, $warehouse = null, $params = []){
+        try {
+            $item_data = $this->erpOperation('get', 'Item', [], $item_code);
+            $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+
+            if($warehouse){
+                $filters = [
+                    ['item_code', '=', $item_code],
+                    ['warehouse', '=', $warehouse]
+                ];
+        
+                $filters_json = json_encode($filters);
+
+                $bin_data = $this->erpOperation('get', 'Bin', [], "?filters={$filters_json}&fields=[\"name\", \"item_code\", \"warehouse\", \"reserved_qty\", \"actual_qty\", \"consigned_qty\", \"consignment_price\"]");
+
+                $bin_data = $bin_data['data'][0];
+
+                $item_data['warehouse'] = $bin_data['warehouse'];
+                $item_data['actual_qty'] = $bin_data['actual_qty'];
+                $item_data['reserved_qty'] = $bin_data['reserved_qty'];
+                $item_data['consigned_qty'] = $bin_data['consigned_qty'];
+                $item_data['consignment_price'] = $bin_data['consignment_price'];
+            }
+
+            return $item_data;
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function erpCreateSalesOrder($orderId) {
         $currentDate = Carbon::now();
         try {
