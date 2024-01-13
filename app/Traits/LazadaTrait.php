@@ -63,7 +63,7 @@ trait LazadaTrait
                         $unable_to_sync[] = $seller_sku;
                         continue;
                     }
-                    $item_data = $this->getItemData($item_code, 'B Warehouse P2 - FI');
+                    $item_data = $this->getItemData($item_code);
 
                     $actual_qty = $item_data['actual_qty'];
 
