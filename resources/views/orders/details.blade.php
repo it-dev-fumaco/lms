@@ -1,6 +1,6 @@
 @extends('layout', [
     'namePage' => 'Order Details',
-    'activePage' => 'dashboard'
+    'activePage' => 'orders_list'
 ])
 @php
     $user = $group = null;

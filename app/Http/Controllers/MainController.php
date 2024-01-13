@@ -21,7 +21,7 @@ class MainController extends Controller
             $group = $user_data['user_group'];
         }
 
-        return view('index', compact('user', 'group', 'allowed_groups', 'username'));
+        return view('dashboard/dashboard', compact('user', 'group', 'allowed_groups', 'username'));
     }
 
     public function getItems(Request $request){

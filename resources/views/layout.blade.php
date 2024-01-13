@@ -16,79 +16,9 @@
     <link rel="stylesheet" href="{{asset('/dist/css/adminlte.min.css')}}">
 
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" /> {{-- ✔ CSP --}}
+    <link rel="stylesheet" type="text/css" href="{{ asset('/dist/css/dynamic.css.php') }}">
     @include('includes.gtag')
     <style nonce="{{ csp_nonce() }}">
-        .width-5{
-            width: 5%;
-        }
-
-        .width-8{
-            width: 8%;
-        }
-
-        .width-10{
-            width: 10%;
-        }
-
-        .width-12{
-            width: 12%;
-        }
-
-        .width-13{
-            width: 13%;
-        }
-
-        .width-15{
-            width: 15%;
-        }
-
-        .width-44{
-            width: 44%;
-        }
-
-        .width-60{
-            width: 60%;
-        }
-
-        .font-size-8pt{
-            font-size: 8pt;
-        }
-
-        .font-size-9pt{
-            font-size: 9pt;
-        }
-        
-        .font-size-10pt{
-            font-size: 10pt;
-        }
-
-        .font-size-11pt{
-            font-size: 11pt;
-        }
-
-        .font-size-12pt{
-            font-size: 12pt;
-        }
-
-        .font-size-13pt{
-            font-size: 13pt;
-        }
-
-        .font-size-14pt{
-            font-size: 14pt;
-        }
-
-        .font-size-15pt{
-            font-size: 15pt;
-        }
-
-        .font-size-16pt{
-            font-size: 16pt;
-        }
-
-        .font-size-3rem{
-            font-size: 3rem;
-        }
 
         .height-auto{
             height: auto;
@@ -183,17 +113,23 @@
                             <a href="#" class="d-block text-capitalize">{{ $user }}</a>
                         </div>
                     </div>
-                    <li class="nav-item {{ in_array($activePage, ['dashboard', 'pending_sales_invoice']) ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard', 'pending_sales_invoice']) ? 'active' : '' }}">
+                    <li class="nav-item {{ in_array($activePage, ['dashboard', 'orders_list', 'pending_sales_invoice']) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard', 'orders_list', 'pending_sales_invoice']) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
                             <p>
-                                Dashboard
+                                Orders
                                 <i class="right fas fa-angle-left"></i>
                             </p>
                         </a>
                         <ul class="nav nav-treeview">
                             <li class="nav-item">
                                 <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Dashboard</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/orders" class="nav-link {{ in_array($activePage, ['orders_list']) ? 'active' : '' }}">
                                     <i class="far fa-circle nav-icon"></i>
                                     <p>Order List</p>
                                 </a>
@@ -336,7 +272,7 @@
     </script>
     <!-- Bootstrap 4 -->
 
-
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="{{asset('/plugins/bootstrap/js/bootstrap.bundle.min.js')}}"></script> {{-- ✔ CSP --}}
     <script src="{{asset('/plugins/bootstrap-notify.js')}}"></script> {{-- ✔ CSP --}}
     <script src="{{asset('/dist/js/adminlte.js')}}"></script> {{-- ✔ CSP --}}

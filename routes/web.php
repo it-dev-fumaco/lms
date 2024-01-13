@@ -36,10 +36,14 @@ Route::group(['middleware' => ['throttle:global']], function(){
         });
 
         Route::prefix('orders')->group(function () {
-            Route::get('/track/{platform}/{id}', 'OrderController@trackOrder');
-
-            Route::get('/', 'OrderController@getOrders');
+            Route::get('/', 'OrderController@ordersIndex');
+            Route::get('/list', 'OrderController@getOrders');
             Route::get('/unpaid', 'OrderController@getUnpaidOrders');
+
+            Route::get('/get_total_sales', 'OrderController@getTotalSales');
+            Route::get('/get_trending_products', 'OrderController@getTrendingProducts');
+
+            Route::get('/track/{platform}/{id}', 'OrderController@trackOrder');
             Route::get('/{platform}/{id}', 'OrderController@getOrder');
 
             Route::prefix('lazada')->group(function () {
@@ -53,7 +57,6 @@ Route::group(['middleware' => ['throttle:global']], function(){
             Route::prefix('tiktok')->group(function () {
                 Route::get('/', 'OrderController@getTiktokOrders');
             });
-            
         });
         
         Route::prefix('settings')->group(function () {

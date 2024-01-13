@@ -182,6 +182,20 @@ class OrderController extends Controller
         return view('orders.print-formats.sales_order', compact('sales_order', 'user'));
     }
 
+    public function ordersIndex(){
+        $user = $group = null;
+        $ldap_groups = env('LDAP_GROUPS', '');
+        $allowed_groups = $ldap_groups ? explode(',', $ldap_groups) : [];
+        if(Session::has('logged_user')){
+            $user_data = Session::get("logged_user");
+            $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
+            $user = isset($user_data['name']) ? $user_data['name'] : $username;
+            $group = $user_data['user_group'];
+        }
+
+        return view('index', compact('user', 'group', 'allowed_groups', 'username'));
+    }
+
     public function getOrders(Request $request){
         try {
             $platform = $request->platform ?? 0;
@@ -951,8 +965,9 @@ class OrderController extends Controller
         return view('orders/laz_tracker', compact('logistics_logs'));
     }
 
-    public function countOrders($status = null) {
+    public function countOrders(Request $request, $status = null) {
         try {
+            $platform = $request->platform;
             $lazada_parameters = [
                 'sort_by' => 'created_at',
                 'sort_direction' => 'DESC',
@@ -964,7 +979,7 @@ class OrderController extends Controller
                 'page_size' => 10
             ];
     
-            $tiktok_status = $tiktok_status2 = 0;
+            $tiktok_status = $tiktok_status2 = $lazada_count =$tiktok_count = 0;
             if($status){
                 $lazada_parameters['status'] = $status;
 
@@ -993,21 +1008,68 @@ class OrderController extends Controller
                 $tiktok_params['order_status'] = $tiktok_status;
             }
 
-            $lazada_order_data = $this->lazGetOrders($lazada_parameters);
-            $lazada_count = isset($lazada_order_data->data) ? $lazada_order_data->data->countTotal : 0;
-
-            $tiktok_order_data = $this->tiktokGetOrders($tiktok_params);
-            $tiktok_count = isset($tiktok_order_data['data']['total']) ? $tiktok_order_data['data']['total'] : 0;
-            if($status != 'canceled'){
-                $tiktok_params['order_status'] = $tiktok_status2;
-                $tiktok2 = $this->getTiktokOrders($tiktok_params);
-
-                $tiktok2_count = isset($tiktok2['data']['total']) ? $tiktok2['data']['total'] : 0;
-                $tiktok_count += $tiktok2_count;
+            if(!$platform || $platform == 'lazada'){
+                $lazada_order_data = $this->lazGetOrders($lazada_parameters);
+                $lazada_count = isset($lazada_order_data->data) ? $lazada_order_data->data->countTotal : 0;
+            }
+            
+            if(!$platform || $platform == 'tiktok'){
+                $tiktok_order_data = $this->tiktokGetOrders($tiktok_params);
+                $tiktok_count = isset($tiktok_order_data['data']['total']) ? $tiktok_order_data['data']['total'] : 0;
+                if($status != 'canceled'){
+                    $tiktok_params['order_status'] = $tiktok_status2;
+                    $tiktok2 = $this->getTiktokOrders($tiktok_params);
+    
+                    $tiktok2_count = isset($tiktok2['data']['total']) ? $tiktok2['data']['total'] : 0;
+                    $tiktok_count += $tiktok2_count;
+                }
             }
 
             $count = $lazada_count + $tiktok_count;
             return number_format($count);
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function getTotalSales(Request $request){
+        try {
+            $year = $request->year ?? Carbon::now()->format('Y');
+            $month = $request->month ?? Carbon::now()->format('F');
+            $start = Carbon::parse($month.' 1,'.$year)->startOfMonth();
+            $end = Carbon::parse($month.' 1,'.$year)->endOfMonth();
+
+            $customers = [
+                'Lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+                'Tiktok' => "TIKTOK SHOP PHILIPPINES"
+            ];
+
+            $labels = $data = [];
+            foreach ($customers as $label => $customer) {
+                $labels[] = $label;
+                $sales[] = $this->erpGetTotalSales($customer, [['creation', '>=', $start], ['creation', '<=', $end]]);
+            }
+
+            $total_sales = '₱ '.number_format(collect($sales)->sum(), 2);
+
+            $data = compact('labels', 'sales', 'total_sales');
+
+            return response()->json($data);
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function getTrendingProducts(Request $request){
+        try {
+            $year = $request->year ?? Carbon::now()->format('Y');
+            $month = $request->month ?? Carbon::now()->format('F');
+            $start = Carbon::parse($month.' 1,'.$year)->startOfMonth();
+            $end = Carbon::parse($month.' 1,'.$year)->endOfMonth();
+
+            $items = $this->erpGetTrendingItems([['creation', '>=', $start], ['creation', '<=', $end]]);
+
+            return view('dashboard.tbl_trending_items', compact('items'));
         } catch (\Throwable $th) {
             throw $th;
         }

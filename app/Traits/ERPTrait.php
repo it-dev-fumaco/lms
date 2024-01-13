@@ -77,6 +77,45 @@ trait ERPTrait
         return $item_code;
     }
 
+    public function getItemData($item_code, $warehouse = null){
+        try {
+            $item_data = $this->erpOperation('get', 'Item', [], $item_code);
+            $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+
+            $website_warehouse = isset($item_data['website_warehouse']) ? $item_data['website_warehouse'] : null;
+            $warehouse = $warehouse ?? $website_warehouse;
+
+            $bin_warehouse = $bin_actual_qty = $bin_reserved_qty = $bin_consigned_qty = $bin_consignment_price = null;
+            if($warehouse){
+                $filters = [
+                    ['item_code', '=', $item_code],
+                    ['warehouse', '=', $warehouse]
+                ];
+        
+                $filters_json = json_encode($filters);
+    
+                $bin_data = $this->erpOperation('get', 'Bin', [], "?filters={$filters_json}&fields=[\"name\", \"item_code\", \"warehouse\", \"reserved_qty\", \"actual_qty\", \"consigned_qty\", \"consignment_price\"]");
+    
+                $bin_data = $bin_data['data'][0];
+    
+                $bin_warehouse = $bin_data['warehouse'];
+                $bin_actual_qty = $bin_data['actual_qty'];
+                $bin_reserved_qty = $bin_data['reserved_qty'];
+                $bin_consigned_qty = $bin_data['consigned_qty'];
+                $bin_consignment_price = $bin_data['consignment_price'];
+            }
+            $item_data['warehouse'] = $bin_warehouse;
+            $item_data['actual_qty'] = $bin_actual_qty;
+            $item_data['reserved_qty'] = $bin_reserved_qty;
+            $item_data['consigned_qty'] = $bin_consigned_qty;
+            $item_data['consignment_price'] = $bin_consignment_price;
+
+            return $item_data;
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function erpCreateSalesOrder($platform, $orderId) {
         $currentDate = Carbon::now();
         try {
@@ -371,6 +410,70 @@ trait ERPTrait
             return $this->erpOperation('PUT', 'Delivery Note', $drBody, $drNoteId);
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while submitting Delivery Receipt. Please contact your system administrator.', 500);
+        }
+    }
+
+    public function erpGetTotalSales($customer, $params = []){
+        try {
+            $filters = [
+                ['customer', '=', $customer],
+            ];
+
+            if($params){
+                $filters = collect($filters)->merge($params);
+            }
+
+            $filters_json = json_encode($filters);
+    
+            $data = $this->erpOperation('get', 'Sales Order', [], "?filters={$filters_json}&fields=[\"sum(base_grand_total) as total_sales\"]");
+            $total_sales = isset($data['data'][0]['total_sales']) ? $data['data'][0]['total_sales'] : 0;
+
+            return $total_sales;
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function erpGetTrendingItems($params = []){
+        try {
+            $customers = collect($this->ecom_customers)->values()->all();
+            $filters = [
+                ['customer', 'in', $customers],
+            ];
+            if($params){
+                $filters = collect($filters)->merge($params);
+            }
+            $filters_json = json_encode($filters);
+    
+            $sales_order_data = $this->erpOperation('get', 'Sales Order', [], "?fields=[\"name\", \"customer\"]&filters={$filters_json}&limit_page_length=500");
+            $sales_order_ids = collect($sales_order_data['data'])->pluck('name');
+    
+            $filters = [
+                ['parent', 'in', $sales_order_ids]
+            ];
+            $filters_json = json_encode($filters);
+            $sales_order_items = $this->erpOperation('get', 'Sales Order Item', [], "?parent=Sales%20Order&filters={$filters_json}&fields=[\"item_code\", \"description\", \"stock_uom\", \"parent\", \"qty\"]&order_by=qty%20desc&limit_page_length=500");
+            $sales_order_items = $sales_order_items['data'];
+
+            $items = [];
+            foreach($sales_order_items as $item){
+                $item_code = $item['item_code'];
+
+                if(isset($items[$item_code])){
+                    $items[$item_code]['qty'] += $item['qty'];
+                }else{
+                    $items[$item_code] = [
+                        'item_code' => $item_code,
+                        'qty' => $item['qty'],
+                        'uom' => $item['stock_uom'],
+                        'description' => $item['description'],
+                    ];
+                }
+            }
+
+            return collect($items)->sortByDesc('qty')->take(5)->values()->all();
+        } catch (\Throwable $th) {
+            throw $th;
         }
     }
 

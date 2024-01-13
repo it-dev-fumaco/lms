@@ -1,6 +1,6 @@
 @extends('layout', [
-    'namePage' => 'Dashboard',
-    'activePage' => 'dashboard',
+    'namePage' => 'Orders List',
+    'activePage' => 'orders_list',
     'user' => isset($user) ? $user : ''
 ])
 
@@ -175,7 +175,7 @@
             const platform = $('select[name="platform"]').val()
             $.ajax({
                 type: 'GET',
-                url: '/orders',
+                url: '/orders/list',
                 data: {
                     page, status, order_number, sort_dir, platform, tk_next
                 },
