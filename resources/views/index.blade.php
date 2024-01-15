@@ -1,6 +1,6 @@
 @extends('layout', [
     'namePage' => 'Orders List',
-    'activePage' => 'orders_list',
+    'activePage' => $platform.'_orders',
     'user' => isset($user) ? $user : ''
 ])
 
@@ -27,7 +27,7 @@
     <div class="container-fluid pl-2 pr-2">
         <div class="row">
             <div class="col-sm-6">
-                <h3>Order List</h3>
+                <h3>{{ ucwords($platform) }} Order List</h3>
             </div><!-- /.col -->
             <div class="col-sm-6">
                 <ol class="breadcrumb float-sm-right">
@@ -44,12 +44,16 @@
 @php
     $order_statuses = [
         'pending' => 'Pending',
-        'packed' => 'Packed',
+        // 'packed' => 'Packed',
         'ready_to_ship' => 'Ready to Ship',
         'shipped' => 'Shipped',
         'delivered' => 'Delivered',
         'canceled' => 'Canceled',
     ];
+
+    if($platform == 'lazada'){
+        $order_statuses['packed'] = 'Packed';
+    }
 @endphp
     <div class="container-fluid">
         <div class="p-2">
@@ -72,7 +76,7 @@
                         <div class="row mb-2">
                             <div class="w-100">
                                 <div class="d-flex flex-row">
-                                    <div class="col-7">
+                                    <div class="col-6 offset-3">
                                         <div class="input-group">
                                             <input type="text" name="search" class="form-control" placeholder="Search Order Number...">
                                             <div class="input-group-append">
@@ -80,7 +84,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="col-2">
+                                    {{-- <div class="col-2">
                                         @php
                                             $platforms = ['Lazada', 'Tiktok', 'Shopee']
                                         @endphp
@@ -90,7 +94,7 @@
                                                 <option value="{{ $platform }}">{{ $platform }}</option>
                                             @endforeach
                                         </select>
-                                    </div>
+                                    </div> --}}
                                     <div class="col-2">
                                         <select name="sort_dir" class="form-control">
                                             <option value="DESC">Newest</option>
@@ -175,7 +179,7 @@
             const platform = $('select[name="platform"]').val()
             $.ajax({
                 type: 'GET',
-                url: '/orders/list',
+                url: '/orders/{{ $platform }}',
                 data: {
                     page, status, order_number, sort_dir, platform, tk_next
                 },
@@ -240,9 +244,11 @@
         })
 
         const countOrders = (status = '') => {
+            const platform = '{{ $platform }}';
             $.ajax({
                 type: 'GET',
                 url: '/count_orders/' + status,
+                data: { platform },
                 success: function(response){
                    if (status) {
                         $('#count-orders-' + status).text(response)

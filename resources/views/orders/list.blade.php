@@ -249,7 +249,8 @@
                 $on_last_page = $order_paginate['current_page'] == $order_paginate['last_page'] ? true : false;
             @endphp
             <nav aria-label="Page navigation font-responsive" class="p-0">
-                <ul class="orders-pagination pagination justify-content-end p-0 m-0" data-last-page="{{ $order_paginate['last_page'] }}" data-current-page="{{ $order_paginate['current_page'] }}" data-status="{{ request()->get('status') }}" data-tk-next="{{ $tiktok_next_page }}">
+                <ul class="orders-pagination pagination justify-content-end p-0 m-0" data-last-page="{{ $order_paginate['last_page'] }}" data-current-page="{{ $order_paginate['current_page'] }}" data-status="{{ request()->get('status') }}">
+                    {{-- <ul class="orders-pagination pagination justify-content-end p-0 m-0" data-last-page="{{ $order_paginate['last_page'] }}" data-current-page="{{ $order_paginate['current_page'] }}" data-status="{{ request()->get('status') }}" data-tk-next="{{ $tiktok_next_page }}"> --}}
                     <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="first" data-disabled="{{ $on_first_page ? 'disabled' : null }}" >First</a></li>
                     <li class="page-item {{ $on_first_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="prev" data-disabled="{{ $on_first_page ? 'disabled' : null }}" >Previous</a></li>
                     <li class="page-item {{ $on_last_page ? 'disabled' : null }}"><a class="page-link" href="#" data-action="next" data-disabled="{{ $on_last_page ? 'disabled' : null }}" >Next</a></li>

@@ -209,9 +209,9 @@ class OrderController extends Controller
                 case 'pending':
                     $tiktok_status = 100; // Unpaid
                     $tiktok_status2 = 105; // On Hold
+                    $tiktok_status = 111; // Awaiting Shipment
                     break;
                 case 'ready_to_ship':
-                    $tiktok_status = 111; // Awaiting Shipment
                     $tiktok_status2 = 112; // Awaiting Collection
                     break;
                 case 'shipped':
@@ -251,9 +251,9 @@ class OrderController extends Controller
                 $tiktok = $this->getTiktokOrders($tiktok_params);
                 $tiktok_errors = [isset($tiktok['errorMessage']) ? $tiktok['errorMessage'] : null];
                 $tiktok_orders = isset($tiktok['orderList']) ? $tiktok['orderList'] : [];
-                $tiktok_next_page = $tiktok['next_page'];
+                $tiktok_next_page = isset($tiktok['next_page']) ? $tiktok['next_page'] : null;
                 $tiktok_total = $tiktok['total'];
-                if($request->status != 'canceled'){
+                if(!in_array($request->status, ['canceled', 'packed'])){
                     $tiktok_params['order_status'] = $tiktok_status2;
 
                     $tiktok2_next_page = isset($tiktok_pages[1]) ? $tiktok_pages[1] : null;
@@ -333,21 +333,73 @@ class OrderController extends Controller
         }
     }
 
-    public function getTiktokOrders($data = []){
+    public function getTiktokOrders(Request $request){
         try {
-            $order_data = $this->tiktokGetOrders($data);
+            if(!$request->ajax()){
+                $platform = 'tiktok';
+                $user = $group = null;
+                $ldap_groups = env('LDAP_GROUPS', '');
+                $allowed_groups = $ldap_groups ? explode(',', $ldap_groups) : [];
+                if(Session::has('logged_user')){
+                    $user_data = Session::get("logged_user");
+                    $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
+                    $user = isset($user_data['name']) ? $user_data['name'] : $username;
+                    $group = $user_data['user_group'];
+                }
+
+                return view('index', compact('user', 'group', 'allowed_groups', 'username', 'platform'));
+            }
+
+            $tiktok_status2 = 0;
+            switch ($request->status) {
+                case 'pending':
+                    $tiktok_status = 100; // Unpaid
+                    $tiktok_status2 = 105; // On Hold
+                    $tiktok_status = 111; // Awaiting Shipment
+                    break;
+                case 'ready_to_ship':
+                    $tiktok_status2 = 112; // Awaiting Collection
+                    break;
+                case 'shipped':
+                    $tiktok_status = 114; // Partially Shipping
+                    $tiktok_status2 = 121; // In Transit
+                    break;
+                case 'delivered':
+                    $tiktok_status = 122; // Delivered
+                    $tiktok_status2 = 130; // Completed
+                    break;
+                default:
+                    $tiktok_status = 140; // Canceled
+                    break;
+            }
+
+            $tiktok_params = [
+                'page_size' => 20,
+                'order_status' => $tiktok_status
+            ];
+
+            $order_data = $this->tiktokGetOrders($tiktok_params);
+            $orders = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
+            if($tiktok_status2){
+                $tiktok_params['order_status'] = $tiktok_status2;
+                $order2_data = $this->tiktokGetOrders($tiktok_params);
+                $order2_list = isset($order2_data['data']['order_list']) ? $order2_data['data']['order_list'] : [];
+
+                $order_data['data']['order_list'] = $orders ? collect($orders)->merge($order2_list) : $order2_list;
+                $order_data['data']['total'] += $order2_data['data']['total'];
+            }
 
             $orderList = [];
             $next_page = null;
             $total = 0;
             if(isset($order_data['data']['order_list'])){
-                $orders = $order_data['data']['order_list'];
+                $orders = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
                 $next_page = $order_data['data']['more'] ? $order_data['data']['next_cursor'] : null;
                 $total = $order_data['data']['total'];
     
                 $order_ids = collect($orders)->pluck('order_id');
 
-                $order_list_details = $this->tiktokGetOrderDetails($order_ids);
+                $order_list_details = count($order_ids) > 0 ? $this->tiktokGetOrderDetails($order_ids) : [];
                 $order_data = collect($order_list_details)->groupBy('order_id');
 
                 $items_per_order = $orderList = [];
@@ -355,7 +407,8 @@ class OrderController extends Controller
                     $tempItems = [];
                     foreach($detail['item_list'] as $item){
                         $sku = $item['sku_id'];
-                        $tracking_code = $detail['tracking_number'];
+                        $tracking_code = null;
+                        // $tracking_code = $detail['order_id'];
 
                         if(isset($tempItems[$tracking_code][$sku])){
                             $tempItems[$tracking_code][$sku]['qty']++;
@@ -378,9 +431,11 @@ class OrderController extends Controller
                                 'variation' => $item['sku_name'],
                                 'fulfillment_sla' => null,
                                 'warehouse_code' => $detail['warehouse_id'],
-                                'shipment_provider' => $detail['shipping_provider'],
+                                // 'shipment_provider' => $detail['shipping_provider'],
+                                'shipment_provider' => null,
                                 'tracking_code' => $tracking_code,
-                                'shipping_provider_type' => $detail['shipping_provider_id'],
+                                // 'shipping_provider_type' => $detail['shipping_provider_id'],
+                                'shipping_provider_type' => null,
                                 'amount' => $item['sku_original_price'],
                             ];
                         }
@@ -395,11 +450,11 @@ class OrderController extends Controller
                     switch ($order['order_status']) {
                         case 100: // Unpaid
                         case 105: // On Hold
+                        case 111: // Awaiting Shipment
                             $order_status = 'pending';
                             break;
-                        case 111: // Awaiting Shipment
                         case 112: // Awaiting Collection
-                            $order_status = 'packed';
+                            $order_status = 'ready_to_ship';
                             break;
                         case 114: // Partially Shipping
                         case 121: // In Transit
@@ -422,7 +477,7 @@ class OrderController extends Controller
                         $timestampInMilliseconds = $details['create_time'];
                         $timestampInSeconds = $timestampInMilliseconds / 1000;
 
-                        $created_at = Carbon::createFromTimestamp($timestampInSeconds)->toDateTimeString();
+                        $created_at = Carbon::createFromTimestamp($timestampInSeconds)->format('F d, Y - h:i A');
                     }
                     $order_items = isset($items_per_order[$order_id]) ? $items_per_order[$order_id] : [];
                     $orderList[] = [
@@ -441,7 +496,13 @@ class OrderController extends Controller
             $errorMessage = null;
             $platform = 'Tiktok';
 
-            return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page', 'total');
+            $order_paginate = [
+                'current_page' => $request->page ?? 1,
+                'last_page' => ceil($total / 20) > 0 ? ceil($total / 20) : 1,
+            ];
+
+            return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
+                return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page', 'total');
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -484,11 +545,11 @@ class OrderController extends Controller
                 switch ($order_details['order_status']) {
                     case 100: // Unpaid
                     case 105: // On Hold
+                    case 111: // Awaiting Shipment
                         $order_status = 'pending';
                         break;
-                    case 111: // Awaiting Shipment
                     case 112: // Awaiting Collection
-                        $order_status = 'packed';
+                        $order_status = 'ready_to_ship';
                         break;
                     case 114: // Partially Shipping
                     case 121: // In Transit
@@ -583,26 +644,37 @@ class OrderController extends Controller
 
                 $data = (object) $data;
 
-                return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
+                return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
+                // return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
             }
         } catch (\Throwable $th) {
             throw $th;
         }
     }
 
-    public function getLazadaOrders($request = []){
+    public function getLazadaOrders(Request $request){
         try {
+            if(!$request->ajax()){
+                $platform = 'lazada';
+                $user = $group = null;
+                $ldap_groups = env('LDAP_GROUPS', '');
+                $allowed_groups = $ldap_groups ? explode(',', $ldap_groups) : [];
+                if(Session::has('logged_user')){
+                    $user_data = Session::get("logged_user");
+                    $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
+                    $user = isset($user_data['name']) ? $user_data['name'] : $username;
+                    $group = $user_data['user_group'];
+                }
 
-            $page = 1;
-            $pageSize = 20;
-            $sort_dir = 'DESC';
-            $status = $order_id = $next_page = null;
-            if($request){
-                $page = $request['page'];
-                $status = $request['status'];
-                $sort_dir = $request['sort_dir'];
-                $order_id = $request['order_number'];
+                return view('index', compact('user', 'group', 'allowed_groups', 'username', 'platform'));
             }
+
+            $pageSize = 20;
+            $next_page = null;
+            $status = $request->status;
+            $page = $request->page ?? 1;
+            $order_id = $request->order_number;
+            $sort_dir = $request->sort_dir ?? 'DESC';
 
             $parameters = [
                 'sort_by' => 'created_at',
@@ -720,7 +792,7 @@ class OrderController extends Controller
                         'customer_name' => $order->customer_first_name . ' ' . $order->customer_last_name,
                         'items_count' => $order->items_count,
                         'order_status' => $order_status,
-                        'created_at' => Carbon::parse($order->created_at)->toDateTimeString(),
+                        'created_at' => Carbon::parse($order->created_at)->format('F d, Y - h:i A'),
                         'platform' => 'Lazada'
                     ];
                 }
@@ -733,8 +805,8 @@ class OrderController extends Controller
                 $errorMessage = $code == 'IllegalAccessToken' ? 'The Lazada access token is invalid or expired. Please contact your System Administrator.' : 'An error occured while getting lazada orders. Please contact your system administrator.';
             } 
 
-            return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page', 'total');
-            // return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
+            // return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page', 'total');
+            return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -987,9 +1059,9 @@ class OrderController extends Controller
                     case 'pending':
                         $tiktok_status = 100; // Unpaid
                         $tiktok_status2 = 105; // On Hold
+                        $tiktok_status = 111; // Awaiting Shipment
                         break;
                     case 'ready_to_ship':
-                        $tiktok_status = 111; // Awaiting Shipment
                         $tiktok_status2 = 112; // Awaiting Collection
                         break;
                     case 'shipped':
@@ -1016,9 +1088,9 @@ class OrderController extends Controller
             if(!$platform || $platform == 'tiktok'){
                 $tiktok_order_data = $this->tiktokGetOrders($tiktok_params);
                 $tiktok_count = isset($tiktok_order_data['data']['total']) ? $tiktok_order_data['data']['total'] : 0;
-                if($status != 'canceled'){
+                if(!in_array($status, ['canceled', 'packed'])){
                     $tiktok_params['order_status'] = $tiktok_status2;
-                    $tiktok2 = $this->getTiktokOrders($tiktok_params);
+                    $tiktok2 = $this->tiktokGetOrders($tiktok_params);
     
                     $tiktok2_count = isset($tiktok2['data']['total']) ? $tiktok2['data']['total'] : 0;
                     $tiktok_count += $tiktok2_count;

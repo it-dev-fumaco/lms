@@ -113,8 +113,11 @@
                             <a href="#" class="d-block text-capitalize">{{ $user }}</a>
                         </div>
                     </div>
-                    <li class="nav-item {{ in_array($activePage, ['dashboard', 'orders_list', 'pending_sales_invoice']) ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard', 'orders_list', 'pending_sales_invoice']) ? 'active' : '' }}">
+                    @php
+                        $dashboard_pages = ['dashboard', 'lazada_orders', 'tiktok_orders', 'orders_list', 'pending_sales_invoice'];
+                    @endphp
+                    <li class="nav-item {{ in_array($activePage, $dashboard_pages) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, $dashboard_pages) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
                             <p>
                                 Orders
@@ -129,9 +132,27 @@
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a href="/orders" class="nav-link {{ in_array($activePage, ['orders_list']) ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Order List</p>
+                                <a href="/orders/lazada" class="nav-link {{ in_array($activePage, ['lazada_orders']) ? 'active' : '' }}">
+                                    <div class="row">
+                                        <div class="col-2 p-0 pl-2 d-flex justify-content-center align-items-center">
+                                            <img src='{{ asset("images/Lazada-Logo 2.png") }}' alt="" class="width-80">
+                                        </div>
+                                        <div class="col-10 p-0 pl-1 d-flex justify-content-start align-items-center">
+                                            Lazada
+                                        </div>
+                                    </div>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/orders/tiktok" class="nav-link {{ in_array($activePage, ['tiktok_orders']) ? 'active' : '' }}">
+                                    <div class="row">
+                                        <div class="col-2 p-0 pl-2 d-flex justify-content-center align-items-center">
+                                            <img src='{{ asset("images/tiktok-logo-3.png") }}' alt="" class="width-80">
+                                        </div>
+                                        <div class="col-10 p-0 pl-1 d-flex justify-content-start align-items-center">
+                                            Tiktok
+                                        </div>
+                                    </div>
                                 </a>
                             </li>
                             <li class="nav-item">
