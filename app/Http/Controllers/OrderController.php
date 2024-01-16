@@ -305,35 +305,39 @@ class OrderController extends Controller
 
                 return view('index', compact('user', 'group', 'allowed_groups', 'username', 'platform'));
             }
-
-            $tiktok_status2 = 0;
-            switch ($request->status) {
-                case 'pending':
-                    $tiktok_status = 100; // Unpaid
-                    $tiktok_status2 = 105; // On Hold
-                    $tiktok_status = 111; // Awaiting Shipment
-                    break;
-                case 'ready_to_ship':
-                    $tiktok_status = 112; // Awaiting Collection
-                    break;
-                case 'shipped':
-                    $tiktok_status = 114; // Partially Shipping
-                    $tiktok_status2 = 121; // In Transit
-                    break;
-                case 'delivered':
-                    $tiktok_status = 122; // Delivered
-                    $tiktok_status2 = 130; // Completed
-                    break;
-                default:
-                    $tiktok_status = 140; // Canceled
-                    break;
-            }
-
+            
+            $status = $request->status ?? null;
             $tiktok_params = [
                 'page_size' => 20,
-                'order_status' => $tiktok_status
             ];
 
+            $tiktok_status2 = 0;
+            if($status){
+                switch ($request->status) {
+                    case 'pending':
+                        $tiktok_status = 100; // Unpaid
+                        $tiktok_status2 = 105; // On Hold
+                        $tiktok_status = 111; // Awaiting Shipment
+                        break;
+                    case 'ready_to_ship':
+                        $tiktok_status = 112; // Awaiting Collection
+                        break;
+                    case 'shipped':
+                        $tiktok_status = 114; // Partially Shipping
+                        $tiktok_status2 = 121; // In Transit
+                        break;
+                    case 'delivered':
+                        $tiktok_status = 122; // Delivered
+                        $tiktok_status2 = 130; // Completed
+                        break;
+                    default:
+                        $tiktok_status = 140; // Canceled
+                        break;
+                }
+    
+                $tiktok_params['order_status'] = $tiktok_status;
+            }
+            
             $order_data = $this->tiktokGetOrders($tiktok_params);
             $orders = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
             if($tiktok_status2){
