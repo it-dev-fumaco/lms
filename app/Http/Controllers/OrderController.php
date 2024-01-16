@@ -316,8 +316,7 @@ class OrderController extends Controller
                 switch ($request->status) {
                     case 'pending':
                         $tiktok_status = 100; // Unpaid
-                        $tiktok_status2 = 105; // On Hold
-                        $tiktok_status = 111; // Awaiting Shipment
+                        $tiktok_status2 = 111; // Awaiting Shipment
                         break;
                     case 'ready_to_ship':
                         $tiktok_status = 112; // Awaiting Collection
@@ -337,7 +336,7 @@ class OrderController extends Controller
     
                 $tiktok_params['order_status'] = $tiktok_status;
             }
-            
+
             $order_data = $this->tiktokGetOrders($tiktok_params);
             $orders = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
             if($tiktok_status2){
