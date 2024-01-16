@@ -249,7 +249,7 @@ trait TikTokTrait
 
             $package_details = isset($order_details[0]['order_line_list'][0]) ? $order_details[0]['order_line_list'][0] : [];
             if(!$package_details){
-                throw new \ErrorException('An error occured while confirming error');
+                throw new \ErrorException('An error occured while confirming order');
             }
 
             $package_id = $package_details['package_id'];
