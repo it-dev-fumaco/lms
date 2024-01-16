@@ -125,10 +125,21 @@ class OrderController extends Controller
             $url = $response['data']['doc_url'];
             return response()->json([ 'message' => 'Print AWB.', 'url' => $url], 200);
         } catch (\Throwable $th) {
-            throw $th;
             return response()->json([ 'message' => 'An error occured while printing AWB.' ], 500);
         }
     }
+
+    public function printTiktokManifestManual($order_id){
+        try {
+            $response = $this->tiktokGetDocument($order_id, "PICK_LIST");
+
+            $url = $response['data']['doc_url'];
+            return redirect($url);
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function printAWB(Request $request) {
         try {
             $orderId = $request->orderId;
@@ -245,112 +256,6 @@ class OrderController extends Controller
         }
 
         return view('index', compact('user', 'group', 'allowed_groups', 'username'));
-    }
-
-    public function getOrders(Request $request){
-        try {
-            $platform = $request->platform ?? 0;
-            $page = $request->page ?? 1;
-            $sort_dir = $request->sort_dir == 'DESC' ? 'sortByDesc' : 'sortBy';
-            $tiktok_orders = $lazada_orders = $tiktok_errors = $lazada_errors = [];
-            $tiktok_page_size = $request->stasus != 'canceled' ? 10 : 5;
-            $lazada_total = $tiktok_total = 0;
-
-            switch ($request->status) {
-                case 'pending':
-                    $tiktok_status = 100; // Unpaid
-                    $tiktok_status2 = 105; // On Hold
-                    $tiktok_status = 111; // Awaiting Shipment
-                    break;
-                case 'ready_to_ship':
-                    $tiktok_status2 = 112; // Awaiting Collection
-                    break;
-                case 'shipped':
-                    $tiktok_status = 114; // Partially Shipping
-                    $tiktok_status2 = 121; // In Transit
-                    break;
-                case 'delivered':
-                    $tiktok_status = 122; // Delivered
-                    $tiktok_status2 = 130; // Completed
-                    break;
-                default:
-                    $tiktok_status = 140; // Canceled
-                    $tiktok_status2 = 0; // filler, value does not exist in tiktok
-                    break;
-            }
-
-            $tiktok_params = [
-                'page_size' => $tiktok_page_size,
-                'order_status' => $tiktok_status
-            ];
-            
-            $tiktok_pages = $request->tk_next ? explode('&next=', $request->tk_next) : [];
-            $tiktok_pages = collect($tiktok_pages)->filter()->values()->all();
-            $tiktok_next_page = isset($tiktok_pages[0]) ? $tiktok_pages[0] : null;
-
-            if($tiktok_next_page){
-                $tiktok_params['cursor'] = $tiktok_next_page;
-            }
-
-            $view_tiktok = 1;
-            $view_tiktok = !$platform || $platform == 'Tiktok' ? $view_tiktok : 0;
-            if($request->page > 1 && !$tiktok_pages){
-                $view_tiktok = 0;
-            }
-
-            if($view_tiktok){
-                $tiktok = $this->getTiktokOrders($tiktok_params);
-                $tiktok_errors = [isset($tiktok['errorMessage']) ? $tiktok['errorMessage'] : null];
-                $tiktok_orders = isset($tiktok['orderList']) ? $tiktok['orderList'] : [];
-                $tiktok_next_page = isset($tiktok['next_page']) ? $tiktok['next_page'] : null;
-                $tiktok_total = $tiktok['total'];
-                if(!in_array($request->status, ['canceled', 'packed'])){
-                    $tiktok_params['order_status'] = $tiktok_status2;
-
-                    $tiktok2_next_page = isset($tiktok_pages[1]) ? $tiktok_pages[1] : null;
-                    if($tiktok2_next_page){
-                        $tiktok_params['cursor'] = $tiktok2_next_page;
-                    }
-
-                    $tiktok2 = $this->getTiktokOrders($tiktok_params);
-                    $tiktok2_orders = isset($tiktok2['orderList']) ? $tiktok2['orderList'] : [];
-    
-                    $tiktok_orders = collect($tiktok_orders)->merge($tiktok2_orders);
-                    $tiktok_errors[] = isset($tiktok2['errorMessage']) ? $tiktok2['errorMessage'] : null;
-                    $tiktok_next_page .= "&next=".$tiktok2['next_page'];
-                    $tiktok_total += $tiktok2['total'];
-                }
-                $tiktok_errors = collect($tiktok_errors)->filter()->values()->all();
-                $tiktok_orders = collect($tiktok_orders)->filter()->values()->all();
-            }
-
-            if(!$platform || $platform == 'Lazada'){
-                $lazada = $this->getLazadaOrders($request);
-
-                $lazada_orders = $lazada['orderList'];
-                $lazada_errors = [$lazada['errorMessage']];
-                $lazada_total = $lazada['total'];
-            }
-
-            $orderList = collect($tiktok_orders)->merge($lazada_orders)->map(function ($q){
-                $q['created_at'] = Carbon::parse($q['created_at'])->format('M. d, Y - h:i A');
-                return $q;
-            })->$sort_dir('created_at')->values()->all();
-
-            $errors = collect($tiktok_errors)->merge($lazada_errors)->filter()->values()->all();
-
-            $total = $tiktok_total + $lazada_total;
-
-            $errorMessage = null;
-            $order_paginate = [
-                'current_page' => $page,
-                'last_page' => ceil($total / 20) > 0 ? ceil($total / 20) : 1,
-            ];
-
-            return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage', 'errors', 'tiktok_next_page'));
-        } catch (\Throwable $th) {
-            throw $th;
-        }
     }
 
     public function getOrder($platform, $id){
@@ -551,7 +456,6 @@ class OrderController extends Controller
             ];
 
             return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
-                return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page', 'total');
         } catch (\Throwable $th) {
             throw $th;
         }

@@ -59,6 +59,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
                 Route::get('/', 'OrderController@getTiktokOrders');
                 Route::post('/confirm_order', 'OrderController@confirmTiktokOrder');
                 Route::post('/utils/print', 'OrderController@printTiktokAWB');
+                Route::get('/utils/print/manifest/{id}', 'OrderController@printTiktokManifestManual');
             });
         });
         

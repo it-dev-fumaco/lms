@@ -858,8 +858,15 @@
                                                     </button>
                                                     <div class="dropdown-menu dropdown-menu-right">
                                                         @if (in_array($status, ['packed', 'ready to ship']))
+                                                            @php
+                                                                $order_id = $data->order_number;
+                                                                $receiving_copy_url = "/orders/$platform/utils/print/manifest/$order_id";
+                                                                if($platform == 'lazada'){
+                                                                    $receiving_copy_url .= "/$tracking_code";
+                                                                }
+                                                            @endphp
                                                             <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-{{ $item['tracking_code'] }}">AWB</button>
-                                                            <a class="dropdown-item" href="/orders/{{ $platform }}/utils/print/manifest/{{ $data->order_number }}/{{ $tracking_code }}" target="_blank">Receiving Copy</a>
+                                                            <a class="dropdown-item" href="{{ $receiving_copy_url }}" target="_blank">Receiving Copy</a>
                                                         @else
                                                             <button class="dropdown-item" type="button" disabled>AWB</button>
                                                             <button class="dropdown-item" type="button" disabled>Receiving Copy</button>
@@ -958,11 +965,15 @@
                 const platform = '{{ $platform }}'
                 $.ajax({
                     type: 'POST',
-                    url: `/orders/lazada/utils/print/manifest/${orderId}`,
-                    data: { _token: '{{ csrf_token() }}'},
+                    url: `/orders/${platform}/utils/print/manifest/${orderId}`,
+                    data: { _token: '{{ csrf_token() }}' },
                     success: (response) => {
-                        $('#receiving-copy').html(response.html)
-                        $('#print-receiving-copy-modal').modal('show')
+                        if(platform == 'lazada'){
+                            $('#receiving-copy').html(response.html)
+                        }else{
+                            window.open(response.url, "_blank")
+                        }
+                        $('.modal').modal('hide')
                     },
                     error: (error, xhr, e) => {
                         showNotification("danger", 'An error occured while loading {{ $platform }} orders.', "fa fa-info")

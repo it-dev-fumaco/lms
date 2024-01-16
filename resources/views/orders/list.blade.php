@@ -186,8 +186,16 @@
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-right">
                                         @if (in_array($order['order_status'], ['packed', 'ready_to_ship']))
+                                            @php
+                                                $order_id = $order['order_id'];
+                                                $tracking_code = $item['tracking_code'];
+                                                $receiving_copy_url = "/orders/$platform/utils/print/manifest/$order_id";
+                                                if($platform == 'lazada'){
+                                                    $receiving_copy_url .= "/$tracking_code";
+                                                }
+                                            @endphp
                                             <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-{{ $order['order_id'] . $item['tracking_code'] }}">AWB</button>
-                                            <a class="dropdown-item" href="/orders/{{ $platform }}/utils/print/manifest/{{ $order['order_id'] }}/{{ $item['tracking_code'] }}" target="_blank">Receiving Copy</a>
+                                            <a class="dropdown-item" href="{{ $receiving_copy_url }}" target="_blank">Receiving Copy</a>
                                         @else
                                             <button class="dropdown-item" type="button" disabled>AWB</button>
                                             <button class="dropdown-item" type="button" disabled>Receiving Copy</button>

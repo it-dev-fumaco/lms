@@ -44,7 +44,6 @@
 @php
     $order_statuses = [
         'pending' => 'Pending',
-        // 'packed' => 'Packed',
         'ready_to_ship' => 'Ready to Ship',
         'shipped' => 'Shipped',
         'delivered' => 'Delivered',
@@ -53,6 +52,13 @@
 
     if($platform == 'lazada'){
         $order_statuses['packed'] = 'Packed';
+        $desired_order = [
+            'pending', 'packed', 'ready_to_ship', 'shipped', 'delivered', 'canceled'
+        ];
+
+        $order_statuses = collect($order_statuses)->sortBy(function ($value, $key) use ($desired_order) {
+            return array_search($key, $desired_order);
+        });
     }
 @endphp
     <div class="container-fluid">
