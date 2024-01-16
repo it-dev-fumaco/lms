@@ -60,7 +60,7 @@
                             <i class="fa fa-shopping-bag font-size-28pt"></i>
                         </div>
                     </div>
-                    <a href="/orders" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+                    <a href="/orders/lazada" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
                 </div>
             </div>
             <div class="col-lg-3 col-6">
@@ -75,7 +75,7 @@
                             <img src='{{ asset("images/Lazada-Logo 2.png") }}' alt="" class="w-75">
                         </div>
                     </div>
-                    <a href="/orders" class="small-box-footer text-white">More info <i class="fas fa-arrow-circle-right"></i></a>
+                    <a href="/orders/lazada" class="small-box-footer text-white">More info <i class="fas fa-arrow-circle-right"></i></a>
                 </div>
             </div>
             <div class="col-lg-3 col-6">
@@ -90,7 +90,7 @@
                             <img src='{{ asset("images/tiktok-logo-3.png") }}' alt="" class="w-75">
                         </div>
                     </div>
-                    <a href="/orders" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+                    <a href="/orders/tiktok" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
                 </div>
             </div>
         </div>
