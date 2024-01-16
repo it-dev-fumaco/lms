@@ -54,6 +54,44 @@ class OrderController extends Controller
         }
     }
 
+    public function confirmTiktokOrder(Request $request){
+        try {
+            $orderId = $request->orderId;
+
+            info('erpCreateSalesOrder ' . $orderId);
+            $order_details = $this->tiktokGetOrderDetails([$orderId]);
+
+            $ship_order = $this->tiktokShipPackage($orderId);
+            if($ship_order['code']){
+                throw new \ErrorException('An error occured while confirming order');
+            }
+
+            $ordered_items = $order_details[0]['item_list'];
+            $ordered_items = collect($ordered_items)->map(function ($order){
+                $order['sku'] = $order['seller_sku'];
+                $order['tracking_code'] = isset($order['tracking_code']) ? $order['tracking_code'] : '-';
+                return $order;
+            });
+
+            $erpResponse = $this->erpCreateSalesOrder($request->platform, $orderId);
+
+            $sales_order_data = $erpResponse['data'];
+            $salesOrderNo = $sales_order_data['name'];
+
+            $this->custom_format_so_per_tracking_code($sales_order_data, $ordered_items);
+
+            $drRes = $this->erpCreateDeliveryNote($salesOrderNo);
+
+            info(json_encode($erpResponse));
+            info(json_encode($drRes));
+            info($salesOrderNo);
+
+            return redirect()->back()->with('success', 'Order Confirmed!');
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', 'An error occured while updating order.');
+        }
+    }
+
     public function readyToShip(Request $request) {
         try {
             $drNoteId = $request->drNoteId;
@@ -358,7 +396,7 @@ class OrderController extends Controller
                     $tiktok_status = 111; // Awaiting Shipment
                     break;
                 case 'ready_to_ship':
-                    $tiktok_status2 = 112; // Awaiting Collection
+                    $tiktok_status = 112; // Awaiting Collection
                     break;
                 case 'shipped':
                     $tiktok_status = 114; // Partially Shipping
@@ -407,8 +445,8 @@ class OrderController extends Controller
                     $tempItems = [];
                     foreach($detail['item_list'] as $item){
                         $sku = $item['sku_id'];
-                        $tracking_code = null;
-                        // $tracking_code = $detail['order_id'];
+                        // $tracking_code = null;
+                        $tracking_code = isset($detail['tracking_number']) ? $detail['tracking_number'] : 'not_set';
 
                         if(isset($tempItems[$tracking_code][$sku])){
                             $tempItems[$tracking_code][$sku]['qty']++;
@@ -431,11 +469,9 @@ class OrderController extends Controller
                                 'variation' => $item['sku_name'],
                                 'fulfillment_sla' => null,
                                 'warehouse_code' => $detail['warehouse_id'],
-                                // 'shipment_provider' => $detail['shipping_provider'],
-                                'shipment_provider' => null,
+                                'shipment_provider' => isset($detail['shipping_provider']) ? $detail['shipping_provider'] : null,
                                 'tracking_code' => $tracking_code,
-                                // 'shipping_provider_type' => $detail['shipping_provider_id'],
-                                'shipping_provider_type' => null,
+                                'shipping_provider_type' => isset($detail['shipping_provider_id']) ? $detail['shipping_provider_id'] : null,
                                 'amount' => $item['sku_original_price'],
                             ];
                         }
@@ -600,7 +636,7 @@ class OrderController extends Controller
                 $isPickingSlipSubmitted = false;
                 foreach($order_details['item_list'] as $item){
                     $sku = $item['sku_id'];
-                    $tracking_code = $order_details['tracking_number'];
+                    $tracking_code = isset($order_details['tracking_number']) ? $order_details['tracking_number'] : 'not_set';
                     $item_code = $item['seller_sku'];
                     $exists_in_erp[$sku] = 1;
 
@@ -633,9 +669,9 @@ class OrderController extends Controller
                             'variation' => $item['sku_name'],
                             'fulfillment_sla' => null,
                             'warehouse_code' => $order_details['warehouse_id'],
-                            'shipment_provider' => $order_details['shipping_provider'],
+                            'shipment_provider' => isset($order_details['shipping_provider']) ? $order_details['shipping_provider'] : null,
                             'tracking_code' => $tracking_code,
-                            'shipping_provider_type' => $order_details['shipping_provider_id'],
+                            'shipping_provider_type' => isset($order_details['shipping_provider_id']) ? $order_details['shipping_provider_id'] : null,
                             'amount' => $item['sku_original_price'],
                             'erp_status' => '-'
                         ];
@@ -644,8 +680,7 @@ class OrderController extends Controller
 
                 $data = (object) $data;
 
-                return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
-                // return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
+                return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
             }
         } catch (\Throwable $th) {
             throw $th;

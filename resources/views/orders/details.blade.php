@@ -286,7 +286,7 @@
                                         </button>
 
                                         <div class="modal fade" id="confirm-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                            <form action="/confirm_order" method="POST">
+                                            <form action="/orders/{{ $platform }}/confirm_order" method="POST">
                                                 @csrf
                                                 <div class="modal-dialog" role="document">
                                                     <div class="modal-content">
@@ -299,6 +299,7 @@
                                                         <div class="modal-body text-center">
                                                             <p>Confirm Order <b>{{ $data->order_id }}</b> ?</p>
                                                             <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
+                                                            <input type="hidden" name="platform" required value="{{ $platform }}">
                                                             <div class="callout callout-info">
                                                                 <small><b>* Note: Confirming this order will automatically generate<br/>an approved Sales Order and a Draft Delivery Receipt</b></small>
                                                             </div>

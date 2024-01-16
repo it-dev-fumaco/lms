@@ -48,6 +48,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
 
             Route::prefix('lazada')->group(function () {
                 Route::get('/', 'OrderController@getLazadaOrders');
+                Route::post('/confirm_order', 'OrderController@confirmOrder');
                 Route::post('/utils/print', 'OrderController@printAWB');
                 Route::post('/utils/print-manifest/{id}', 'OrderController@printManifest');
                 Route::get('/utils/print/sales_order/{so}', 'OrderController@printSalesOrder');
@@ -56,6 +57,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
             
             Route::prefix('tiktok')->group(function () {
                 Route::get('/', 'OrderController@getTiktokOrders');
+                Route::post('/confirm_order', 'OrderController@confirmTiktokOrder');
             });
         });
         
@@ -74,7 +76,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
         });
         
         Route::get('/generate_access_token/{platform}', 'SettingsController@generateAccessToken');
-        Route::post('/confirm_order', 'OrderController@confirmOrder');
+        // Route::post('/confirm_order', 'OrderController@confirmOrder');
         Route::post('/ready_to_ship', 'OrderController@readyToShip');
         Route::get('/count_orders/{status?}', 'OrderController@countOrders');
     });
