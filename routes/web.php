@@ -58,6 +58,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
             Route::prefix('tiktok')->group(function () {
                 Route::get('/', 'OrderController@getTiktokOrders');
                 Route::post('/confirm_order', 'OrderController@confirmTiktokOrder');
+                Route::post('/utils/print', 'OrderController@printTiktokAWB');
             });
         });
         

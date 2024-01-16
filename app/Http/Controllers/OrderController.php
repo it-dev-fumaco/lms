@@ -116,6 +116,19 @@ class OrderController extends Controller
         }
     }
 
+    public function printTiktokAWB(Request $request) {
+        try {
+            $order_id = $request->orderId;
+
+            $response = $this->tiktokGetDocument($order_id);
+
+            $url = $response['data']['doc_url'];
+            return response()->json([ 'message' => 'Print AWB.', 'url' => $url], 200);
+        } catch (\Throwable $th) {
+            throw $th;
+            return response()->json([ 'message' => 'An error occured while printing AWB.' ], 500);
+        }
+    }
     public function printAWB(Request $request) {
         try {
             $orderId = $request->orderId;

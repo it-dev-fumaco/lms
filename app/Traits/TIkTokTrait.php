@@ -279,6 +279,40 @@ trait TikTokTrait
             throw $th;
         }
     }
+
+    public function tiktokGetDocument($order_id, $document = 'SHIPPING_LABEL'){
+        try {
+            $timestamp = Carbon::now()->timestamp;
+            $access_token = config('tiktok.access_token');
+            $secret = config('tiktok.secret_key');
+            $app_key = config('tiktok.app_key');
+
+            $params = [
+                'access_token' => $access_token,
+                'app_key' => $app_key,
+                'shop_cipher' => '',
+                'shop_id' => '',
+                'timestamp' => $timestamp,
+                'version' => '202212',
+                'order_id' => $order_id,
+                'document_type' => $document
+            ];
+            $endpoint = '/api/logistics/shipping_document';
+            $sign = $this->generateTiktokSign($endpoint, $secret, $params);
+    
+            $params['sign'] = $sign;
+            $query = http_build_query($params);
+    
+            $url = "$endpoint?$query";
+    
+            $response = $this->tiktokOperation('get', $url, $params);
+
+            return $response;
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function tiktokGetOrderTrace($order_id){
         try {
             $timestamp = Carbon::now()->timestamp;

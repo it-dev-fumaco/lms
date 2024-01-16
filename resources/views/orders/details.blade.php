@@ -597,7 +597,7 @@
                                 <div class="modal fade" id="print-all-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <div class="modal-content">
-                                            <form action="/orders/lazada/utils/print" id="print-form" method="post">
+                                            <form action="/orders/{{ $platform }}/utils/print" id="print-form" method="post">
                                                 @csrf
                                                 <div class="modal-header bg-warning">
                                                     <h5 class="modal-title font-weight-bold">Print AWB</h5>
@@ -608,6 +608,7 @@
                                                 <div class="modal-body">
                                                     <p class="text-center">Print all AWB for Order <b>{{ $data->order_id }}</b> ?</p>
                                                     <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
+                                                    <input type="hidden" name="document" required value="SHIPPING_LABEL">
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
@@ -858,7 +859,7 @@
                                                     <div class="dropdown-menu dropdown-menu-right">
                                                         @if (in_array($status, ['packed', 'ready to ship']))
                                                             <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-{{ $item['tracking_code'] }}">AWB</button>
-                                                            <a class="dropdown-item" href="/orders/lazada/utils/print/manifest/{{ $data->order_number }}/{{ $tracking_code }}" target="_blank">Receiving Copy</a>
+                                                            <a class="dropdown-item" href="/orders/{{ $platform }}/utils/print/manifest/{{ $data->order_number }}/{{ $tracking_code }}" target="_blank">Receiving Copy</a>
                                                         @else
                                                             <button class="dropdown-item" type="button" disabled>AWB</button>
                                                             <button class="dropdown-item" type="button" disabled>Receiving Copy</button>
@@ -869,7 +870,7 @@
                                                 <div class="modal fade" id="print-{{ $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                                     <div class="modal-dialog" role="document">
                                                         <div class="modal-content">
-                                                            <form action="/orders/lazada/utils/print" id="print-form" method="post">
+                                                            <form action="/orders/{{ $platform }}/utils/print" id="print-form" method="post">
                                                                 @csrf
                                                                 <div class="modal-header bg-warning">
                                                                     <h5 class="modal-title font-weight-bold">Print AWB</h5>
@@ -942,10 +943,10 @@
                     data: form.serialize(),
                     success: (response) => {
                         window.open(response.url, "_blank")
-                        $('#print-modal').modal('hide')
+                        $('.modal').modal('hide')
                     },
                     error: (error, xhr, e) => {
-                        showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                        showNotification("danger", 'An error occured while loading order.', "fa fa-info")
                     }
                 })
             })
@@ -954,6 +955,7 @@
                 e.preventDefault()
                 btn = $(this)
                 orderId = btn.data('id')
+                const platform = '{{ $platform }}'
                 $.ajax({
                     type: 'POST',
                     url: `/orders/lazada/utils/print/manifest/${orderId}`,
@@ -963,7 +965,7 @@
                         $('#print-receiving-copy-modal').modal('show')
                     },
                     error: (error, xhr, e) => {
-                        showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                        showNotification("danger", 'An error occured while loading {{ $platform }} orders.', "fa fa-info")
                     }
                 })
             })
