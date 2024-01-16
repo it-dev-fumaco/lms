@@ -261,7 +261,7 @@ trait ERPTrait
 
             $grouped_by_tn = $grouped_by_tn->map(function ($group) {
                 return $group->groupBy('sku')->map(function ($skuGroup) {
-                    $firstItem = $skuGroup->first();
+                    $firstItem = (object) $skuGroup->first();
             
                     return [
                         'sku' => $firstItem->sku,
@@ -332,7 +332,7 @@ trait ERPTrait
                 $custom_remarks .= '</tbody></table>';
             }
 
-            $this->erpOperation('put', 'Sales Order', compact('custom_remarks'), $salesOrderNo);
+            return $this->erpOperation('put', 'Sales Order', compact('custom_remarks'), $salesOrderNo);
 
             return 1;
         } catch (\Throwable $th) {
