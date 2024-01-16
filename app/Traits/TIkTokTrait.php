@@ -10,6 +10,22 @@ use Illuminate\Support\Facades\Http;
 trait TikTokTrait
 {
     use GeneralTrait;
+    protected $app_key;
+    protected $shop_id;
+    protected $secret_key;
+    protected $shop_cipher;
+    protected $access_token;
+    protected $current_refresh_token;
+
+    public function __construct()
+    {
+        $this->app_key = config('tiktok.app_key');
+        $this->shop_id = config('tiktok.client_id');
+        $this->secret_key = config('tiktok.secret_key');
+        $this->shop_cipher = config('tiktok.shop_cipher');
+        $this->access_token = config('tiktok.access_token');
+        $this->current_refresh_token = config('tiktok.refresh_token');
+    }
 
     public function generateTiktokSign($apiPathName, $appSecret, $params = []){
         try {
@@ -42,11 +58,7 @@ trait TikTokTrait
 
     private function tiktokOperation($method, $endpoint, $params = [], $auth = false){
         try {
-            $access_token = config('tiktok.access_token');
-            $timestamp = Carbon::now()->timestamp;
-            $secret_key = config('tiktok.secret_key');
-            $app_key = config('tiktok.app_key');
-            $shop_id = config('tiktok.client_id');
+            $access_token = $this->access_token;
 
             $url = $auth ? config('tiktok.auth_url') : config('tiktok.base_url');
             $full_url = $url.$endpoint;
@@ -68,8 +80,8 @@ trait TikTokTrait
     public function tiktokGenerateAccessToken($auth_code){
         try {
             $endpoint = '/api/v2/token/get';
-            $secret_key = config('tiktok.secret_key');
-            $app_key = config('tiktok.app_key');
+            $secret_key = $this->secret_key;
+            $app_key = $this->app_key;
 
             $params = [
                 'app_key' => $app_key,
@@ -102,9 +114,9 @@ trait TikTokTrait
         try {
             $endpoint = '/api/v2/token/refresh';
 
-            $current_refresh_token = config('tiktok.refresh_token');
-            $secret_key = config('tiktok.secret_key');
-            $app_key = config('tiktok.app_key');
+            $current_refresh_token = $this->current_refresh_token;
+            $secret_key = $this->secret_key;
+            $app_key = $this->app_key;
 
             $params = [
                 'app_key' => $app_key,
@@ -136,11 +148,9 @@ trait TikTokTrait
     public function tiktokGetOrders($additional_params = []){
         try {
             $timestamp = Carbon::now()->timestamp;
-            $access_token = config('tiktok.access_token');
-            $secret = config('tiktok.secret_key');
-            $app_key = config('tiktok.app_key');
-            $shop_id = config('tiktok.client_id');
-            $shop_cipher = config('tiktok.shop_cipher');
+            $access_token = $this->access_token;
+            $secret = $this->secret_key;
+            $app_key = $this->app_key;
 
             $params = [
                 'access_token' => $access_token,
@@ -156,8 +166,6 @@ trait TikTokTrait
                 $params = collect($params)->merge($additional_params)->toArray();
             }
 
-            // return $params;
-            
             $endpoint = '/api/orders/search';
             $sign = $this->generateTiktokSign($endpoint, $secret, $params);
     
@@ -182,11 +190,9 @@ trait TikTokTrait
     public function tiktokGetOrderDetails($order_ids){
         try {
             $timestamp = Carbon::now()->timestamp;
-            $access_token = config('tiktok.access_token');
-            $secret = config('tiktok.secret_key');
-            $app_key = config('tiktok.app_key');
-            $shop_id = config('tiktok.client_id');
-            $shop_cipher = config('tiktok.shop_cipher');
+            $access_token = $this->access_token;
+            $secret = $this->secret_key;
+            $app_key = $this->app_key;
 
             $params = [
                 'access_token' => $access_token,
@@ -239,11 +245,9 @@ trait TikTokTrait
     public function tiktokShipPackage($order_id){
         try {
             $timestamp = Carbon::now()->timestamp;
-            $access_token = config('tiktok.access_token');
-            $secret = config('tiktok.secret_key');
-            $app_key = config('tiktok.app_key');
-            $shop_id = config('tiktok.client_id');
-            $shop_cipher = config('tiktok.shop_cipher');
+            $access_token = $this->access_token;
+            $secret = $this->secret_key;
+            $app_key = $this->app_key;
 
             $order_details = $this->tiktokGetOrderDetails([$order_id]);
 
@@ -283,9 +287,9 @@ trait TikTokTrait
     public function tiktokGetDocument($order_id, $document = 'SHIPPING_LABEL'){
         try {
             $timestamp = Carbon::now()->timestamp;
-            $access_token = config('tiktok.access_token');
-            $secret = config('tiktok.secret_key');
-            $app_key = config('tiktok.app_key');
+            $access_token = $this->access_token;
+            $secret = $this->secret_key;
+            $app_key = $this->app_key;
 
             $params = [
                 'access_token' => $access_token,
@@ -316,11 +320,11 @@ trait TikTokTrait
     public function tiktokGetOrderTrace($order_id){
         try {
             $timestamp = Carbon::now()->timestamp;
-            $access_token = config('tiktok.access_token');
-            $secret = config('tiktok.secret_key');
-            $app_key = config('tiktok.app_key');
-            $shop_id = config('tiktok.client_id');
-            $shop_cipher = config('tiktok.shop_cipher');
+            $access_token = $this->access_token;
+            $secret = $this->secret_key;
+            $app_key = $this->app_key;
+            $shop_id = $this->shop_id;
+            $shop_cipher = $this->shop_cipher;
 
             $params = [
                 'access_token' => $access_token,
