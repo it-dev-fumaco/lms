@@ -1013,8 +1013,7 @@ class OrderController extends Controller
                 switch ($status) {
                     case 'pending':
                         $tiktok_status = 100; // Unpaid
-                        $tiktok_status2 = 105; // On Hold
-                        $tiktok_status = 111; // Awaiting Shipment
+                        $tiktok_status2 = 111; // Awaiting Shipment
                         break;
                     case 'ready_to_ship':
                         $tiktok_status2 = 112; // Awaiting Collection
