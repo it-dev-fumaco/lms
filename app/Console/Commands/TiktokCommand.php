@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 use App\Traits\TikTokTrait;
@@ -27,7 +26,20 @@ class TiktokCommand extends Command
     protected $description = 'Command description';
 
     /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        // Ensure to call the parent constructor
+        parent::__construct();
+    }
+
+    /**
      * Execute the console command.
+     *
+     * @return mixed
      */
     public function handle()
     {
