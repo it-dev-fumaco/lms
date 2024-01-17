@@ -291,20 +291,20 @@ class OrderController extends Controller
 
     public function getTiktokOrders(Request $request){
         try {
-            // if(!$request->ajax()){
-            //     $platform = 'tiktok';
-            //     $user = $group = null;
-            //     $ldap_groups = env('LDAP_GROUPS', '');
-            //     $allowed_groups = $ldap_groups ? explode(',', $ldap_groups) : [];
-            //     if(Session::has('logged_user')){
-            //         $user_data = Session::get("logged_user");
-            //         $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
-            //         $user = isset($user_data['name']) ? $user_data['name'] : $username;
-            //         $group = $user_data['user_group'];
-            //     }
+            if(!$request->ajax()){
+                $platform = 'tiktok';
+                $user = $group = null;
+                $ldap_groups = env('LDAP_GROUPS', '');
+                $allowed_groups = $ldap_groups ? explode(',', $ldap_groups) : [];
+                if(Session::has('logged_user')){
+                    $user_data = Session::get("logged_user");
+                    $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
+                    $user = isset($user_data['name']) ? $user_data['name'] : $username;
+                    $group = $user_data['user_group'];
+                }
 
-            //     return view('index', compact('user', 'group', 'allowed_groups', 'username', 'platform'));
-            // }
+                return view('index', compact('user', 'group', 'allowed_groups', 'username', 'platform'));
+            }
             
             $search_order_id = $request->order_number ?? null;
             $status = $request->status ?? null;
