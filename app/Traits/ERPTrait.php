@@ -62,7 +62,7 @@ trait ERPTrait
         }
 
         $parameters = [
-            ['customer', '=', 'LAZADA E-SERVICES PHILIPPINES, INC.'],
+            // ['customer', '=', 'LAZADA E-SERVICES PHILIPPINES, INC.'],
             ['barcode', '=', $sku]
         ];
 
