@@ -117,7 +117,7 @@
                         $dashboard_pages = ['lazada_orders', 'tiktok_orders', 'orders_list', 'pending_sales_invoice'];
                     @endphp
                     <li class="nav-item menu-open">
-                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
+                        <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
                             <p>Dashboard</p>
                         </a>
