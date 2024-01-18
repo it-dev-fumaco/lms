@@ -46,7 +46,7 @@
         <div class="card card-outline card-success">
             <div class="card-body">
                 <div class="row mb-2">
-                    <div class="col-3 offset-6 d-flex justify-content-end align-items-center">
+                    <div class="col-3 offset-9 d-flex justify-content-end align-items-center">
                         <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#sync-modal"><i class="fas fa-sync"></i> Sync Items</button>
 
                         <div class="modal fade" id="sync-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -69,9 +69,6 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
-                    <div class="col-3 pl-0">
-                        <select name="item[]" class="items-selection width-100" required></select>
                     </div>
                 </div>
                 <div class="row" id="items-list"></div>
@@ -100,16 +97,14 @@
         }
 
         const load = () => {
-            const q = $('.items-selection').val()
             $.ajax({
                 type: 'get',
                 url: `/items/list`,
-                data: {q},
                 success: (response) => {
                     $('#items-list').html(response)
                 },
                 error: (error, xhr, e) => {
-                    showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                    showNotification("danger", xhr, "fa fa-info")
                 }
             })
         }
@@ -123,7 +118,7 @@
                     $('#' + item_code + '-container').html(response)
                 },
                 error: (error, xhr, e) => {
-                    showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                    showNotification("danger", xhr, "fa fa-info")
                 }
             })
         }
@@ -145,8 +140,8 @@
 
         $(document).on('click', '.open-items-modal', function (e){
             e.preventDefault()
-            const item_code = $(this).data('item-code');
-            load_item(item_code)
+            const sku = $(this).data('sku');
+            load_item(sku)
         })
 
         $(document).on('click', '.add-barcode-row', function (e){
@@ -159,11 +154,6 @@
             $(this).closest('.row').remove();
         })
 
-        $(document).on('change', '.items-selection', function (e) {
-            e.preventDefault();
-            load()
-        })
-
         $(document).on('submit', '.sku-form', function (e){
             e.preventDefault();
             const form = $(this)
@@ -173,11 +163,9 @@
                 url: form.attr('action'),
                 data: form.serialize(),
                 success: (response) => {
-                    if(response.success){
-                        showNotification("success", response.message, "fa fa-info")
-                        $('.modal').modal('hide')
-                        load()
-                    }
+                    showNotification("success", 'Item SKU has been updated!', "fa fa-info")
+                    $('.modal').modal('hide')
+                    load()
                 },
                 error: (error, xhr, e) => {
                     showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
@@ -208,29 +196,6 @@
                 }
             })
         })
-
-        $('.items-selection').select2({
-            allowClear: true,
-            placeholder: 'Select an Item',
-            dropdownCssClass: "font-responsive",
-            ajax: {
-                url: '/get_items',
-                method: 'GET',
-                dataType: 'json',
-                data: (data) => {
-                    return {
-                        q: data.term // search term
-                    };
-                },
-                processResults: (response) => {
-                    return {
-                        results: response.items
-                    };
-                },
-                cache: true
-            }
-        });
-
     })
 </script>
 @endsection

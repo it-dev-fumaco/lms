@@ -14,17 +14,20 @@
         @foreach ($items as $item)
             <tr>
                 <td>
-                    <img src="https://athena.fumaco.org/storage/{{ $item['item_image_path'] }}" alt="" class="w-100">
+                    <img src="{{ $item['image'] }}" class="w-100">
                 </td>
                 <td>
-                    <b>{{ $item['item_code'] }}</b> - {{ strip_tags($item['description']) }}
+                    <b>{{ $item['sku_id'] }}</b>
+                    <br>
+                    <small class="text-muted">{{ $item['variant'] }}</small> <br>
+                    <small class="text-muted">{{ substr(strip_tags($item['name']), 0, 120) }}...</small>
                 </td>
                 <td class="text-center">
-                    <button class="btn btn-sm btn-primary open-items-modal" data-item-code="{{ $item['item_code'] }}"><i class="fa fa-edit"></i></button>
+                    <button class="btn btn-sm btn-primary open-items-modal" data-sku="{{ $item['sku_id'] }}"><i class="fa fa-edit"></i></button>
 
-                    <div class="modal fade" id="item-{{ $item['item_code'] }}-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                        <div class="modal-dialog modal-xl" role="document">
-                            <div id="{{ $item['item_code'] }}-container" class="modal-content"></div>
+                    <div class="modal fade" id="item-{{ $item['sku_id'] }}-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-lg" role="document">
+                            <div id="{{ $item['sku_id'] }}-container" class="modal-content"></div>
                         </div>
                     </div>
                 </td>

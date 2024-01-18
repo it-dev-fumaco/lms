@@ -278,6 +278,81 @@ trait LazadaTrait
         }
     }
 
+    public function lazGetItems($skus = []){
+        try {
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/products/get', 'GET');
+            if($skus){
+                $skus = json_encode($skus);
+                $lazRequest->addApiParam('sku_seller_list', $skus);
+            }
+
+            $products = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+            if($products->code){
+                return $products;
+                throw new \ErrorException('An error occured while getting Lazada Products', 500);
+            }
+
+            $products = $products->data->products;
+
+            $items = [];
+
+            $lazada_product_properties = [
+                'Status',
+                'quantity',
+                'Images',
+                'SellerSku',
+                'ShopSku',
+                'Url',
+                'saleProp',
+                'multiWarehouseInventories',
+                'package_width',
+                'package_height',
+                'fblWarehouseInventories',
+                'special_price',
+                'price',
+                'channelInventories',
+                'package_length',
+                'Available',
+                'package_weight',
+                'SkuId',
+            ];
+
+            foreach ($products as $product) {
+                $variants = $product->skus;
+            
+                foreach ($variants as $variant) {
+                    $sku_id = $variant->SellerSku;
+                    $name = $product->attributes->name ?? null;
+                    $image = isset($product->images[0]) ? $product->images[0] : null;
+            
+                    $attributes = array_diff(array_keys(collect($variant)->toArray()), $lazada_product_properties);
+                    $attributes = collect($attributes)->sort()->toArray();
+                    $variant_description = implode(', ', array_map(function ($attribute) use ($variant) {
+                        $attribute_value = $variant->$attribute;
+                        return "$attribute: $attribute_value";
+                    }, $attributes));
+            
+                    $items[] = [
+                        'parent_item_id' => $product->item_id,
+                        'sku_id' => $sku_id,
+                        'product_url' => $variant->Url,
+                        'image' => $image,
+                        'name' => $name,
+                        'variant' => $variant_description,
+                        'qty' => $variant->quantity,
+                        'price' => $variant->price
+                    ];
+                }
+            }
+
+            // return $products;
+            return $items;
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function lazGetOrderTrace($orderId){
         try {
             $lazOp = $this->createLazopClient();

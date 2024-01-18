@@ -27,13 +27,7 @@ class MainController extends Controller
     public function item_list(Request $request){
         try {
             if($request->ajax()){
-                $items = $this->getItems($request);
-                $items = (object) json_decode(json_encode($items), true);
-
-                $items = collect($items->original['items'])->map(function ($item){
-                    $item['item_image_path'] = $item['item_image_path'] ? '/img/'.$item['item_image_path'] : '/icon/no_img.png';
-                    return $item;
-                });
+                $items = $this->lazGetItems();
 
                 return view('tbl_item_list', compact('items'));
             }
@@ -44,25 +38,34 @@ class MainController extends Controller
         }
     }
 
-    public function item_details_modal($item_code){
+    public function item_details_modal($sku){
         try {
-            $item_data = $this->erpOperation('get', 'Item', [], $item_code);
-            $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+            $item_code = $this->getItemCode($sku);
 
-            $parameters = [
-                ['item_code', '=', $item_code]
-            ];
-            $parameters = json_encode($parameters);
+            $product_details = $this->lazGetItems([$sku]);
+            $product_details = collect($product_details)->where('sku_id', $sku)->first();
 
-            $item_image = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_image_path"]&filters='.$parameters);
-            $item_image = collect($item_image['data'])->first();
-            $item_image = isset($item_image['item_image_path']) ? '/img/'.$item_image['item_image_path'] : '/icon/no_img.png';
-            $item_data['item_image_path'] = $item_image;
+            $item_image = $product_details['image'] ?? 'https://athena.fumaco.org/storage/icon/no_img.png';
+            $item_data = $barcodes = [];
+            if($item_code){
+                $item_data = $this->erpOperation('get', 'Item', [], $item_code);
+                $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+    
+                $parameters = [
+                    ['item_code', '=', $item_code]
+                ];
+                $parameters = json_encode($parameters);
+    
+                $item_image = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_image_path"]&filters='.$parameters);
+                $item_image = collect($item_image['data'])->first();
+                $item_image = isset($item_image['item_image_path']) ? 'https://athena.fumaco.org/storage/img/'.$item_image['item_image_path'] : $item_image;
+                $item_data['item_image_path'] = $item_image;
+                
+                $barcodes = collect($item_data['barcodes'])->groupBy('customer');
+                $barcodes = isset($barcodes['LAZADA E-SERVICES PHILIPPINES, INC.']) ? $barcodes['LAZADA E-SERVICES PHILIPPINES, INC.'] : [];
+            }
 
-            $barcodes = collect($item_data['barcodes'])->groupBy('customer');
-            $barcodes = isset($barcodes['LAZADA E-SERVICES PHILIPPINES, INC.']) ? $barcodes['LAZADA E-SERVICES PHILIPPINES, INC.'] : [];
-
-            return view('modal_item_list', compact('item_data', 'barcodes', 'item_image'));
+            return view('modal_item_list', compact('product_details', 'item_data', 'barcodes', 'item_image', 'item_code'));
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -128,7 +131,7 @@ class MainController extends Controller
                 }
             }
 
-            return redirect()->back()->with('success', 'Barcodes Updated!');
+            return redirect()->back()->with('success', 'Item SKU has been updated!');
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', $th->getMessage());
         }
