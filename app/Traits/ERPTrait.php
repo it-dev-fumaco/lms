@@ -446,31 +446,34 @@ trait ERPTrait
             $filters_json = json_encode($filters);
     
             $sales_order_data = $this->erpOperation('get', 'Sales Order', [], "?fields=[\"name\", \"customer\"]&filters={$filters_json}&limit_page_length=500");
-            $sales_order_ids = collect($sales_order_data['data'])->pluck('name');
+
+            $sales_order_ids = $items = [];
+            if(isset($sales_order_data['data'])){
+                $sales_order_ids = collect($sales_order_data['data'])->pluck('name');
     
-            $filters = [
-                ['parent', 'in', $sales_order_ids]
-            ];
-            $filters_json = json_encode($filters);
-            $sales_order_items = $this->erpOperation('get', 'Sales Order Item', [], "?parent=Sales%20Order&filters={$filters_json}&fields=[\"item_code\", \"description\", \"stock_uom\", \"parent\", \"qty\"]&order_by=qty%20desc&limit_page_length=500");
-            $sales_order_items = $sales_order_items['data'];
-
-            $items = [];
-            foreach($sales_order_items as $item){
-                $item_code = $item['item_code'];
-
-                if(isset($items[$item_code])){
-                    $items[$item_code]['qty'] += $item['qty'];
-                }else{
-                    $items[$item_code] = [
-                        'item_code' => $item_code,
-                        'qty' => $item['qty'],
-                        'uom' => $item['stock_uom'],
-                        'description' => $item['description'],
-                    ];
+                $filters = [
+                    ['parent', 'in', $sales_order_ids]
+                ];
+                $filters_json = json_encode($filters);
+                $sales_order_items = $this->erpOperation('get', 'Sales Order Item', [], "?parent=Sales%20Order&filters={$filters_json}&fields=[\"item_code\", \"description\", \"stock_uom\", \"parent\", \"qty\"]&order_by=qty%20desc&limit_page_length=500");
+                $sales_order_items = $sales_order_items['data'];
+    
+                foreach($sales_order_items as $item){
+                    $item_code = $item['item_code'];
+    
+                    if(isset($items[$item_code])){
+                        $items[$item_code]['qty'] += $item['qty'];
+                    }else{
+                        $items[$item_code] = [
+                            'item_code' => $item_code,
+                            'qty' => $item['qty'],
+                            'uom' => $item['stock_uom'],
+                            'description' => $item['description'],
+                        ];
+                    }
                 }
             }
-
+            
             return collect($items)->sortByDesc('qty')->take(5)->values()->all();
         } catch (\Throwable $th) {
             throw $th;
