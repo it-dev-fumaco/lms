@@ -114,23 +114,23 @@
                         </div>
                     </div>
                     @php
-                        $dashboard_pages = ['dashboard', 'lazada_orders', 'tiktok_orders', 'orders_list', 'pending_sales_invoice'];
+                        $dashboard_pages = ['lazada_orders', 'tiktok_orders', 'orders_list', 'pending_sales_invoice'];
                     @endphp
-                    <li class="nav-item {{ in_array($activePage, $dashboard_pages) ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ in_array($activePage, $dashboard_pages) ? 'active' : '' }}">
+                    <li class="nav-item menu-open">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
+                            <p>Dashboard</p>
+                        </a>
+                    </li>
+                    <li class="nav-item menu-open">
+                        <a href="#" class="nav-link {{ in_array($activePage, $dashboard_pages) ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-shopping-cart"></i>
                             <p>
-                                Orders
+                                Orders &nbsp; 
                                 <i class="right fas fa-angle-left"></i>
                             </p>
                         </a>
                         <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Dashboard</p>
-                                </a>
-                            </li>
                             <li class="nav-item">
                                 <a href="/orders/lazada" class="nav-link {{ in_array($activePage, ['lazada_orders']) ? 'active' : '' }}">
                                     <div class="row">
@@ -157,7 +157,7 @@
                             </li>
                             <li class="nav-item">
                                 <a href="/orders/unpaid" class="nav-link {{ in_array($activePage, ['pending_sales_invoice']) ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
+                                    <i class="nav-icon fas fa-file-invoice"></i>
                                     <p>Unpaid Orders</p>
                                 </a>
                             </li>
