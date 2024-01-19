@@ -27,9 +27,23 @@ class MainController extends Controller
     public function item_list(Request $request){
         try {
             if($request->ajax()){
-                $items = $this->lazGetItems();
+                $item_list = $this->lazGetItems();
+                $item_list = $this->paginateCollection(collect($item_list));
+                $items = $item_list->items();
 
-                return view('tbl_item_list', compact('items'));
+                $sku_array = collect($items)->pluck('sku_id');
+                $barcode_data = $this->getItemCodes($sku_array);
+
+                $items = collect($items)->map(function ($item) use ($barcode_data){
+                    $item['item_code'] = isset($barcode_data[$item['sku_id']]) ? $barcode_data[$item['sku_id']][0]['parent'] : null;
+
+                    return $item;
+                });
+
+                $bin_data = $this->getBinData(collect($items)->pluck('item_code'));
+                $bin_data = collect($bin_data)->groupBy('item_code');
+
+                return view('tbl_item_list', compact('item_list', 'items', 'bin_data'));
             }
             
             return view('item_list');
@@ -43,7 +57,7 @@ class MainController extends Controller
             $item_code = $this->getItemCode($sku);
 
             $product_details = $this->lazGetItems([$sku]);
-            $product_details = collect($product_details)->where('sku_id', $sku)->first();
+            $product_details = $product_details ? collect($product_details)->where('sku_id', $sku)->first() : [];
 
             $item_image = $product_details['image'] ?? 'https://athena.fumaco.org/storage/icon/no_img.png';
             $item_data = $barcodes = [];
@@ -56,9 +70,9 @@ class MainController extends Controller
                 ];
                 $parameters = json_encode($parameters);
     
-                $item_image = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_image_path"]&filters='.$parameters);
-                $item_image = collect($item_image['data'])->first();
-                $item_image = isset($item_image['item_image_path']) ? 'https://athena.fumaco.org/storage/img/'.$item_image['item_image_path'] : $item_image;
+                $image_data = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_image_path"]&filters='.$parameters);
+                $image_data = collect($image_data['data'])->first();
+                $item_image = isset($image_data['item_image_path']) ? 'https://athena.fumaco.org/storage/img/'.$image_data['item_image_path'] : $item_image;
                 $item_data['item_image_path'] = $item_image;
                 
                 $barcodes = collect($item_data['barcodes'])->groupBy('customer');

@@ -29,7 +29,7 @@
             </colgroup>
             <thead>
                 <tr>
-                    <th class="text-center">Assigned Item</th>
+                    <th class="text-center">Assigned ERP Item Code</th>
                     <th class="text-center">
                         <div class="row">
                             <div class="col-8">
@@ -51,14 +51,18 @@
                     </td>
                     <td class="barcode-input text-center">
                         @forelse ($barcodes as $barcode)
-                            <div class="row p-0">
-                                <div class="col-11">
-                                    <input type="text" class="form-control mb-1" name="barcodes[{{ $barcode['barcode'] }}]" value="{{ $barcode['barcode'] }}">
+                            @if ($loop->first)
+                                <input type="text" class="form-control mb-1" name="barcodes[{{ $barcode['barcode'] }}]" value="{{ $barcode['barcode'] }}">
+                            @else
+                                <div class="row p-0">
+                                    <div class="col-11">
+                                        <input type="text" class="form-control mb-1" name="barcodes[{{ $barcode['barcode'] }}]" value="{{ $barcode['barcode'] }}">
+                                    </div>
+                                    <div class="col-1 d-flex justify-content-center align-items-center">
+                                        <i class="fa fa-remove text-danger remove-row cursor-pointer"></i>
+                                    </div>
                                 </div>
-                                <div class="col-1 d-flex justify-content-center align-items-center">
-                                    <i class="fa fa-remove text-danger remove-row cursor-pointer"></i>
-                                </div>
-                            </div>
+                            @endif
                         @empty
                             <input type="text" class="form-control mb-1" name="barcodes[{{ $product_details['sku_id'] }}]" value="{{ $product_details['sku_id'] }}">
                         @endforelse

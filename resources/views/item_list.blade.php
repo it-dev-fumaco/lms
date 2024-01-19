@@ -71,7 +71,13 @@
                         </div>
                     </div>
                 </div>
-                <div class="row" id="items-list"></div>
+                <div class="row" id="items-list">
+                    <div class="text-center container">
+                        <div class="spinner-border" role="status">
+                            <span class="sr-only">Loading...</span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -96,10 +102,11 @@
             })
         }
 
-        const load = () => {
+        const load = (page = 1) => {
             $.ajax({
                 type: 'get',
                 url: `/items/list`,
+                data: { page },
                 success: (response) => {
                     $('#items-list').html(response)
                 },
@@ -196,6 +203,12 @@
                 }
             })
         })
+
+        $(document).on('click', '#tbl-pagination a', function(e){
+            e.preventDefault();
+            const page = $(this).attr('href').split('page=')[1];
+            load(page);
+        });
     })
 </script>
 @endsection
