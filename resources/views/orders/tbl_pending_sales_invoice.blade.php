@@ -18,18 +18,40 @@
                 $order_badge = 'secondary';
                 break;
         }
+
+        switch ($order['customer']) {
+            case 'SHOPEE PHILIPPINES':
+                $icon = 'Shopee-logo 2.png';
+                $platform = 'shopee';
+                break;
+            case 'TIKTOK SHOP PHILIPPINES':
+                $icon = 'tiktok-logo-3.png';
+                $platform = 'tiktok';
+                break;
+            default:
+                $icon = 'Lazada-Logo 2.png';
+                $platform = 'lazada';
+                break;
+        }
     @endphp
     <div class="card mt-1 mb-2">
         <div class="row border rounded mr-0 ml-0">
             <div class="col-12 border-bottom pt-2 pb-2 pl-0 pr-0">
                 <div class="d-flex flex-row justify-content-between align-items-center">
-                    <div class="col-8 col-md-3">
-                        <h6 class="m-0">
-                            <span class="text-muted">Order Number:</span>
-                            <a href="/orders/lazada/{{ $order['po_no'] }}" data-id="{{ $order['po_no'] }}" class="font-weight-bold m-0 p-0">
-                                {{ $order['po_no'] }}
-                            </a>
-                        </h6>
+                    <div class="col-6">
+                        <div class="row">
+                            <div class="col-1 d-flex justify-content-center align-items-center">
+                                <img src='{{ asset("images/$icon") }}' alt="" class="w-100">
+                            </div>
+                            <div class="col-11 d-flex justify-content-start align-items-center">
+                                <h6 class="m-0">
+                                    <span class="text-muted">Order Number:</span>
+                                    <a href="/orders/lazada/{{ $order['po_no'] }}" data-id="{{ $order['po_no'] }}" class="font-weight-bold m-0 p-0">
+                                        {{ $order['po_no'] }}
+                                    </a>
+                                </h6>
+                            </div>
+                        </div>
                     </div>
                     <div class="col-2 d-none d-md-inline">
                         <small class="m-0 text-muted">No. of Item(s): <b>{{ count($order['items']) }} {{ count($order['items']) > 1 ? 'items' : 'item' }}</b></small>

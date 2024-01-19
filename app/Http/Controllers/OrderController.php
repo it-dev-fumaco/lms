@@ -999,10 +999,11 @@ class OrderController extends Controller
         try {
             $page = $request->page ?? 1;
             $offset = ($page - 1) * 20;
+            $customers = ['LAZADA E-SERVICES PHILIPPINES, INC.', 'SHOPEE PHILIPPINES', 'TIKTOK SHOP PHILIPPINES'];
             $so_filters = [
                 ['per_billed', '<', 100],
                 ['docstatus', '=', 1],
-                ['customer', 'in', ['LAZADA E-SERVICES PHILIPPINES, INC.', 'SHOPEE PHILIPPINES']],
+                ['customer', 'in', $customers],
                 ['status', 'not in', ['Completed', 'Closed', 'Canceled']]
             ];
 

@@ -104,7 +104,7 @@ class MainController extends Controller
             switch ($platform) {
                 case 'tiktok':
                     $order_details = $this->tiktokGetOrderDetails([$orderId]);
-                    $tracking_code = $order_details[0]['tracking_number'];
+                    $tracking_code = isset($order_details[0]['tracking_number']) ? $order_details[0]['tracking_number'] : 'not_set';
 
                     if(isset($order_details[0]['item_list'])){
                         $ordered_items = collect($order_details[0]['item_list'])->map(function ($item) use ($tracking_code){
@@ -122,6 +122,7 @@ class MainController extends Controller
                     break;
                 default:
                     $ordered_items = $this->lazGetOrderItems($orderId);
+                    $ordered_items = $ordered_items->data;
 
                     break;
             }
