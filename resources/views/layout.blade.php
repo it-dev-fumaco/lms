@@ -19,6 +19,17 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('/dist/css/dynamic.css.php') }}">
     @include('includes.gtag')
     <style nonce="{{ csp_nonce() }}">
+        .modal-xl {
+            max-width: 80% !important;
+        }
+
+        .modal-xxl {
+            max-width: 90% !important;
+        }
+
+        .select2-container{
+            width: 100% !important;
+        }
 
         .height-auto{
             height: auto;
@@ -34,6 +45,10 @@
             background-color: #e6afb4 !important;
             border: 1px solid #DC3545 !important;
             color: #DC3545 !important;
+        }
+
+        .cursor-pointer{
+            cursor: pointer;
         }
 
         .badge-orange{
@@ -69,7 +84,7 @@
         @endphp
         <!-- Preloader -->
         <div class="preloader flex-column justify-content-center align-items-center">
-            <img class="animation__shake" src="{{asset('/images/fumaco_logo.png')}}" width="10%">
+            <img class="animation__shake" src="{{ asset('/images/fumaco_logo.png') }}" width="10%">
         </div>
         <nav class="main-header navbar navbar-expand navbar-white navbar-light">
             <ul class="navbar-nav">
@@ -113,11 +128,8 @@
                             <a href="#" class="d-block text-capitalize">{{ $user }}</a>
                         </div>
                     </div>
-                    @php
-                        $dashboard_pages = ['lazada_orders', 'tiktok_orders', 'orders_list', 'pending_sales_invoice'];
-                    @endphp
-                    <li class="nav-item menu-open">
-                        <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
+                    <li class="nav-item {{ in_array($activePage, ['dashboard', 'item_list']) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard', 'item_list']) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
                             <p>Dashboard</p>
                         </a>
@@ -159,6 +171,14 @@
                                 <a href="/orders/unpaid" class="nav-link {{ in_array($activePage, ['pending_sales_invoice']) ? 'active' : '' }}">
                                     <i class="nav-icon fas fa-file-invoice"></i>
                                     <p>Unpaid Orders</p>
+                                </a>
+                            </li>
+                        </ul>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a href="/items/list" class="nav-link {{ in_array($activePage, ['item_list']) ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Items List</p>
                                 </a>
                             </li>
                         </ul>

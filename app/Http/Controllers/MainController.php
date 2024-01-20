@@ -24,6 +24,67 @@ class MainController extends Controller
         return view('dashboard/dashboard', compact('user', 'group', 'allowed_groups', 'username'));
     }
 
+    public function item_list(Request $request){
+        try {
+            if($request->ajax()){
+                $item_list = $this->lazGetItems();
+                $item_list = $this->paginateCollection(collect($item_list));
+                $items = $item_list->items();
+
+                $sku_array = collect($items)->pluck('sku_id');
+                $barcode_data = $this->getItemCodes($sku_array);
+
+                $items = collect($items)->map(function ($item) use ($barcode_data){
+                    $item['item_code'] = isset($barcode_data[$item['sku_id']]) ? $barcode_data[$item['sku_id']][0]['parent'] : null;
+
+                    return $item;
+                });
+
+                $bin_data = $this->getBinData(collect($items)->pluck('item_code'));
+                $bin_data = collect($bin_data)->groupBy('item_code');
+
+                return view('tbl_item_list', compact('item_list', 'items', 'bin_data'));
+            }
+            
+            return view('item_list');
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function item_details_modal($sku){
+        try {
+            $item_code = $this->getItemCode($sku);
+
+            $product_details = $this->lazGetItems([$sku]);
+            $product_details = $product_details ? collect($product_details)->where('sku_id', $sku)->first() : [];
+
+            $item_image = $product_details['image'] ?? 'https://athena.fumaco.org/storage/icon/no_img.png';
+            $item_data = $barcodes = [];
+            if($item_code){
+                $item_data = $this->erpOperation('get', 'Item', [], $item_code);
+                $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+    
+                $parameters = [
+                    ['item_code', '=', $item_code]
+                ];
+                $parameters = json_encode($parameters);
+    
+                $image_data = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_image_path"]&filters='.$parameters);
+                $image_data = collect($image_data['data'])->first();
+                $item_image = isset($image_data['item_image_path']) ? 'https://athena.fumaco.org/storage/img/'.$image_data['item_image_path'] : $item_image;
+                $item_data['item_image_path'] = $item_image;
+                
+                $barcodes = collect($item_data['barcodes'])->groupBy('customer');
+                $barcodes = isset($barcodes['LAZADA E-SERVICES PHILIPPINES, INC.']) ? $barcodes['LAZADA E-SERVICES PHILIPPINES, INC.'] : [];
+            }
+
+            return view('modal_item_list', compact('product_details', 'item_data', 'barcodes', 'item_image', 'item_code'));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function getItems(Request $request){
         $search_string = $request->q;
         $parameters = [
@@ -33,12 +94,12 @@ class MainController extends Controller
         ];
 
         if($search_string){
-            $parameters = collect($parameters)->push(['item_code', 'like', "%${search_string}%"]);
+            $parameters = collect($parameters)->push(['item_code', 'like', "%$search_string%"]);
         }
 
         $parameters = json_encode($parameters);
 
-        $response = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_name", "description", "item_image_path", "item_classification"]&filters='.$parameters);
+        $response = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_name", "description", "item_image_path", "item_classification"]&limit_page_length=10&filters='.$parameters);
         $items = [];
 
         if(isset($response['data'])){
@@ -84,9 +145,75 @@ class MainController extends Controller
                 }
             }
 
-            return redirect()->back()->with('success', 'Barcodes Updated!');
+            return redirect()->back()->with('success', 'Item SKU has been updated!');
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', $th->getMessage());
+        }
+    }
+
+    private function clearSKU($item_code, $customer){
+        $item_data = $this->erpOperation('get', 'Item', [], $item_code);
+        $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+
+        $item_barcodes = collect($item_data['barcodes'])->where('customer', '!=', $customer);
+
+        // Clear current barcodes for selected customer
+        $item_data['barcodes'] = $item_barcodes;
+        $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
+
+        return 1;
+    }
+
+    public function saveSKU(Request $request){
+        try {
+            $item_code = $request->item_code;
+            $customer = $request->customer;
+
+            // Clear current barcodes for selected customer
+            $this->clearSKU($item_code, $customer);
+            $barcodes = collect($request->barcode)->filter()->values()->all();
+
+            $item_data = $this->getItemData($item_code);
+
+            $item_barcodes = collect($item_data['barcodes'])->where('customer', '!=', $customer);
+
+            foreach($barcodes as $barcode){
+                $item_barcodes[] = [
+                    'barcode' => $barcode,
+                    'customer' => $customer
+                ];
+            }
+
+            $item_data['barcodes'] = $item_barcodes;
+
+            $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
+
+            if(!isset($response['data'])){
+                throw new \ErrorException('An error occured. Please try again.');
+            }
+
+            return response()->json([
+                'success' => 1,
+                'message' => 'Item SKU has been updated'
+            ]);
+
+        } catch (\Throwable $th) {
+            return response()->json([
+                'success' => 0,
+                'message' => 'An error occured. Please try again.'
+            ]);
+
+        }
+    }
+
+    public function syncItems(){
+        try {
+            $this->lazSyncItems();
+
+            return response()->json(['success' => 1, 'message' => 'Items Synced!']);
+        } catch (\Throwable $th) {
+            //throw $th;
+            return response()->json(['success' => 0, 'message' => 'An error occured. Please try again.']);
         }
     }
 

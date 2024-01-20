@@ -85,7 +85,8 @@ trait ERPTrait
             $website_warehouse = isset($item_data['website_warehouse']) ? $item_data['website_warehouse'] : null;
             $warehouse = $warehouse ?? $website_warehouse;
 
-            $bin_warehouse = $bin_actual_qty = $bin_reserved_qty = $bin_consigned_qty = $bin_consignment_price = null;
+            $bin_warehouse = null;
+            $bin_actual_qty = $bin_reserved_qty = $bin_consigned_qty = $bin_consignment_price = 0;
             if($warehouse){
                 $filters = [
                     ['item_code', '=', $item_code],
@@ -95,20 +96,86 @@ trait ERPTrait
                 $filters_json = json_encode($filters);
     
                 $bin_data = $this->erpOperation('get', 'Bin', [], "?filters={$filters_json}&fields=[\"name\", \"item_code\", \"warehouse\", \"reserved_qty\", \"actual_qty\", \"consigned_qty\", \"consignment_price\"]");
+
+                if(isset($bin_data['data'][0])){
+                    $bin_data = $bin_data['data'][0];
     
-                $bin_data = $bin_data['data'][0];
-    
-                $bin_warehouse = $bin_data['warehouse'];
-                $bin_actual_qty = $bin_data['actual_qty'];
-                $bin_reserved_qty = $bin_data['reserved_qty'];
-                $bin_consigned_qty = $bin_data['consigned_qty'];
-                $bin_consignment_price = $bin_data['consignment_price'];
+                    $bin_warehouse = $bin_data['warehouse'];
+                    $bin_actual_qty = $bin_data['actual_qty'];
+                    $bin_reserved_qty = $bin_data['reserved_qty'];
+                    $bin_consigned_qty = $bin_data['consigned_qty'];
+                    $bin_consignment_price = $bin_data['consignment_price'];
+                }
             }
             $item_data['warehouse'] = $bin_warehouse;
             $item_data['actual_qty'] = $bin_actual_qty;
             $item_data['reserved_qty'] = $bin_reserved_qty;
             $item_data['consigned_qty'] = $bin_consigned_qty;
             $item_data['consignment_price'] = $bin_consignment_price;
+
+            return $item_data;
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function getItemCodes($sku_array){
+        try {
+            $parameters = [
+                ['barcode', 'in', $sku_array]
+            ];
+    
+            $parameters = json_encode($parameters);
+            $item_codes = $this->erpOperation('get', 'Item Barcode', [], '?parent=Item&fields=["parent", "customer", "barcode"]&filters='.$parameters);
+            $item_codes = collect($item_codes['data'])->groupBy('barcode');
+    
+            return $item_codes;
+        } catch (\Throwable $th) {
+            //throw $th;
+        }
+    }
+
+    public function getBinData($item_codes){
+        try {
+            $filters = [
+                ['item_code', 'in', $item_codes]
+            ];
+    
+            $filters_json = json_encode($filters);
+
+            $item_data = $this->erpOperation('get', 'Item', [], "?filters={$filters_json}&fields=[\"name\", \"item_code\", \"website_warehouse\", \"item_name\", \"description\", \"item_image_path\", \"stock_uom\"]");
+            $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+
+            $warehouses = collect($item_data)->pluck('website_warehouse');
+
+            $filters = [
+                ['item_code', 'in', $item_codes],
+                ['warehouse', 'in', $warehouses]
+            ];
+    
+            $filters_json = json_encode($filters);
+
+            $bin_data = $this->erpOperation('get', 'Bin', [], "?filters={$filters_json}&fields=[\"name\", \"item_code\", \"warehouse\", \"reserved_qty\", \"actual_qty\", \"consigned_qty\", \"consignment_price\"]");
+
+            $bin = [];
+            if(isset($bin_data['data'][0])){
+                $bin_data = $bin_data['data'][0];
+
+                $bin = [
+                    'warehouse' => $bin_data['warehouse'],
+                    'actual_qty' => $bin_data['actual_qty'],
+                    'reserved_qty' => $bin_data['reserved_qty'],
+                    'consigned_qty' => $bin_data['consigned_qty'],
+                    'consignment_price' => $bin_data['consignment_price']
+                ];
+            }
+
+            $item_data = collect($item_data)->map(function ($item) use ($bin) {
+                $item['actual_qty'] = isset($bin['actual_qty']) ? $bin['actual_qty'] : 0;
+                $item['warehouse'] = isset($bin['warehouse']) ? $bin['warehouse'] : null;
+                $item['item_image_path'] = $item['item_image_path'] ?? '/icon/no_img.png';
+                return $item;
+            });
 
             return $item_data;
         } catch (\Throwable $th) {

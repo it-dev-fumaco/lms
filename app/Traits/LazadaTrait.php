@@ -40,6 +40,58 @@ trait LazadaTrait
         }
     }
 
+    public function lazSyncItems(){
+        try {
+            $lazOp = $this->createLazopClient();
+
+            $lazRequest = new LazopRequest('/products/get', 'GET');
+            $products = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+            $products = $products->data->products;
+            
+            $unable_to_sync = [];
+            $payload = '<Request><Product>'; 
+            foreach($products as $product){
+                $ItemId = $product->item_id;
+                
+                $payload .= '<Skus>';
+                foreach($product->skus as $sku){
+                    set_time_limit(60); // reset max execution time to prevent timeout error
+                    $seller_sku = $sku->SellerSku;
+                    $skuId = $sku->SkuId;
+                    $item_code = $this->getItemCode($seller_sku);
+                    if(!$item_code){
+                        $unable_to_sync[] = $seller_sku;
+                        continue;
+                    }
+                    $item_data = $this->getItemData($item_code);
+
+                    $actual_qty = $item_data['actual_qty'];
+
+                    $payload .= '<Sku>';
+                        $payload .= "<ItemId>$ItemId</ItemId>";
+                        $payload .= "<SkuId>$skuId</SkuId>";
+                        $payload .= "<Quantity>$actual_qty</Quantity>";
+                    $payload .= '</Sku>';
+                }
+                $payload .= '</Skus>';
+            }
+
+            $payload .= '</Product></Request>';
+
+            $lazRequest = new LazopRequest('/product/price_quantity/update', 'POST');
+
+            $lazRequest->addApiParam('payload', $payload);
+
+            if($unable_to_sync){ // save for reference
+                $this->saveJson(Carbon::now()->format('Y-m-d').'-unable-to-sync-lazada-items', $unable_to_sync);
+            }
+
+            return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function lazGetOrder($orderId) {
         try {
             $lazOp = $this->createLazopClient();
@@ -223,6 +275,81 @@ trait LazadaTrait
             return $laz_execute;
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while updating Lazada Order as "Ready to Ship".', 500);
+        }
+    }
+
+    public function lazGetItems($skus = []){
+        try {
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/products/get', 'GET');
+            if($skus){
+                $skus = json_encode($skus);
+                $lazRequest->addApiParam('sku_seller_list', $skus);
+            }
+
+            $products = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+            if($products->code){
+                return $products;
+                throw new \ErrorException('An error occured while getting Lazada Products', 500);
+            }
+
+            $products = $products->data->products;
+
+            $items = [];
+
+            $lazada_product_properties = [
+                'Status',
+                'quantity',
+                'Images',
+                'SellerSku',
+                'ShopSku',
+                'Url',
+                'saleProp',
+                'multiWarehouseInventories',
+                'package_width',
+                'package_height',
+                'fblWarehouseInventories',
+                'special_price',
+                'price',
+                'channelInventories',
+                'package_length',
+                'Available',
+                'package_weight',
+                'SkuId',
+            ];
+
+            foreach ($products as $product) {
+                $variants = $product->skus;
+            
+                foreach ($variants as $variant) {
+                    $sku_id = $variant->SellerSku;
+                    $name = $product->attributes->name ?? null;
+                    $image = isset($product->images[0]) ? $product->images[0] : null;
+            
+                    $attributes = array_diff(array_keys(collect($variant)->toArray()), $lazada_product_properties);
+                    $attributes = collect($attributes)->sort()->toArray();
+                    $variant_description = implode(', ', array_map(function ($attribute) use ($variant) {
+                        $attribute_value = $variant->$attribute;
+                        return "$attribute: $attribute_value";
+                    }, $attributes));
+            
+                    $items[] = [
+                        'parent_item_id' => $product->item_id,
+                        'sku_id' => $sku_id,
+                        'product_url' => $variant->Url,
+                        'image' => $image,
+                        'name' => $name,
+                        'variant' => $variant_description,
+                        'qty' => $variant->quantity,
+                        'price' => $variant->price
+                    ];
+                }
+            }
+
+            // return $products;
+            return $items;
+        } catch (\Throwable $th) {
+            throw $th;
         }
     }
 

@@ -28,11 +28,19 @@ Route::group(['middleware' => ['throttle:global']], function(){
     Route::group(['middleware' => ['session_auth']], function(){
         Route::get('/', 'MainController@index');
         Route::get('/get_items', 'MainController@getItems');
+        
         Route::post('/save_barcodes', 'MainController@saveBarcodes');
 
         Route::prefix('create')->group(function () {
             Route::post('/sales_order', 'MainController@createSalesOrder');
             Route::post('/sales_invoice', 'OrderController@setOrderAsCompleted');
+        });
+
+        Route::prefix('items')->group(function () {
+            Route::get('/list', 'MainController@item_list');
+            Route::get('/sync', 'MainController@syncItems');
+            Route::get('/{id}', 'MainController@item_details_modal');
+            Route::post('/barcodes/save', 'MainController@saveSKU');
         });
 
         Route::prefix('orders')->group(function () {
