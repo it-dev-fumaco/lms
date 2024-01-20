@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use App\Traits\GeneralTrait;
 use App\Traits\LazadaTrait;
+use App\Traits\TikTokTrait;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -15,6 +16,7 @@ class SettingsController extends Controller
 {    
     use LazadaTrait;
     use GeneralTrait;
+    use TikTokTrait;
     public function viewForm($platform){
         return view('settings.api', compact('platform'));
     }
@@ -52,14 +54,27 @@ class SettingsController extends Controller
                 throw new \ErrorException('Authentication Code is required');
             }
 
-            $response = $this->lazGenerateAccessToken($request->code);
-            if($response->code != 0){
-                return redirect('/settings/api/' . $platform)->with("error", $response->code . ": " . $response->message);
+            $code = 0;
+            $message = null;
+            if($platform == 'lazada'){
+                $response = $this->lazGenerateAccessToken($request->code);
+
+                $code = $response->code;
+                $message = $response->message;
+            }else if($platform == 'tiktok'){
+                $response = $this->tiktokGenerateAccessToken($request->code);
+
+                $code = $response['code'];
+                $message = $response['message'];
             }
 
-            return redirect('/settings/api/' . $platform)->with("success", 'Lazada access token has been generated!');
+            if($code){
+                return redirect('/settings/api/' . $platform)->with("error", "$code : $message");
+            }
+            
+            return redirect('/settings/api/' . $platform)->with("success", ucwords($platform).' access token has been generated!');
         } catch (\Throwable $th) {
-            return redirect('/settings/api/' . $platform)->with("error", 'An error occured while generating Lazada access token.');
+            return redirect('/settings/api/' . $platform)->with("error", 'An error occured while generating '.ucwords($platform).' access token.');
         }
     }
 

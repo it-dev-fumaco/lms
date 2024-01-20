@@ -7,11 +7,17 @@ use Illuminate\Support\Facades\Http;
 use Session;
 
 use App\Traits\LazadaTrait;
+use App\Traits\TikTokTrait;
 trait ERPTrait
 {
     use LazadaTrait;
+    use TikTokTrait;
 
-    protected $lazCustomer = "LAZADA E-SERVICES PHILIPPINES, INC.";
+    // protected $lazCustomer = "LAZADA E-SERVICES PHILIPPINES, INC.";
+    protected $ecom_customers = [
+        'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+        'tiktok' => "TIKTOK SHOP PHILIPPINES"
+    ];
     protected $branch =  "Plant 2";
     protected $lazTinName = "LAZADA ONLINE STORE-Main";
     protected $lazTinNo = "008-220-457-000";
@@ -42,6 +48,7 @@ trait ERPTrait
         }else if($response->status() === 404){
             return [];
         } else {
+            return $response;
             throw new \Exception($response->getMessage(), 500);
         }
     }
@@ -55,7 +62,7 @@ trait ERPTrait
         }
 
         $parameters = [
-            ['customer', '=', 'LAZADA E-SERVICES PHILIPPINES, INC.'],
+            // ['customer', '=', 'LAZADA E-SERVICES PHILIPPINES, INC.'],
             ['barcode', '=', $sku]
         ];
 
@@ -63,7 +70,7 @@ trait ERPTrait
         $check_sku = $this->erpOperation('get', 'Item Barcode', [], '?parent=Item&fields=["parent", "customer"]&filters='.$parameters);
 
         $item_code = null;
-        if($check_sku['data']){
+        if(isset($check_sku['data'][0])){
             $item_code = $check_sku['data'][0]['parent'];
         }
 
@@ -176,7 +183,7 @@ trait ERPTrait
         }
     }
 
-    public function erpCreateSalesOrder($orderId) {
+    public function erpCreateSalesOrder($platform, $orderId) {
         $currentDate = Carbon::now();
         try {
             $current_user = Session::get('logged_user')['username'];
@@ -195,19 +202,73 @@ trait ERPTrait
                 throw new \Exception("Sales Order for Order Number $orderId already exists. <br/> See <a href='$url' target='_blank'>$existing_so</a> for your reference.");
             }
 
-            $orderDetails = $this->lazGetOrder($orderId);
+            switch ($platform) {
+                case 'tiktok':
+                    $order_fn = 'tiktokGetOrderDetails';
+
+                    $id = [(string) $orderId];
+                    break;
+                default:
+                    $order_fn = 'lazGetOrder';
+
+                    $id = $orderId;
+                    break;
+            }
+
+            $orderDetails = $this->$order_fn($id);
             
-            if ($orderDetails->code > 0) {
+            if (!$orderDetails || isset($orderDetails->code) && $orderDetails->code) {
                 return response()->json([ 'message' => 'Order ID not found.'], 400);
             }
 
-            $orderItems = $this->lazGetOrderItems($orderId);
+            switch ($platform) {
+                case 'tiktok':
+                    $order_data = isset($orderDetails[0]) ? (object) $orderDetails[0] : [];
+                    $order_number = $order_data->order_id;
+
+                    $address_details = (object) $order_data->recipient_address;
+                    $customer_information = [
+                        'full_name' => ucwords($address_details->name),
+                        'shipping_information' => $address_details,
+                        'billing_information' => $address_details
+                    ];
+
+                    $orderItems = $order_data->item_list;
+                    break;
+                default:
+                    $order_data = $orderDetails->data ?? [];
+
+                    $order_number = $order_data->order_number;
+
+                    $customer_information = [
+                        'first_name' => $order_data->customer_first_name,
+                        'last_name' => $order_data->customer_last_name,
+                        'shipping_information' => $order_data->address_shipping,
+                        'billing_information' => $order_data->address_billing
+                    ];
+
+                    $orderItems = $this->lazGetOrderItems($orderId);
+                    $orderItems = $orderItems->data;
+                    break;
+            }
+
+            $customer_information = json_encode($customer_information);
 
             $items = [];
-            foreach ($orderItems->data as $item) {
-                $sku = $item->sku;
-                $item_code = $this->getItemCode($sku);
-
+            foreach ($orderItems as $item) {
+                switch ($platform) {
+                    case 'tiktok':
+                        $sku = $item['sku_id'];
+                        $item_code = $item['seller_sku'];
+                        $rate = $item['sku_original_price'];
+                        break;
+                    default:
+                        $sku = $item->sku;
+                        $item_code = $this->getItemCode($sku);
+                        $rate = $item->item_price;
+                        break;
+                }
+                
                 if(!$item_code){
                     throw new \ErrorException("Item SKU $sku is not to any Item in ERP");
                 }
@@ -217,7 +278,7 @@ trait ERPTrait
                 } else {
                     $items[$sku] = [
                         'qty' => 1,
-                        'rate' => $item->item_price,
+                        'rate' => $rate,
                         'item_code' => $item_code,
                         'delivery_date' => $currentDate->format('Y-m-d'),
                         'owner' => $current_user,
@@ -225,10 +286,16 @@ trait ERPTrait
                 }
             }
 
+            $customers = $this->ecom_customers;
+            if(!isset($customers[$platform])){
+                throw new \ErrorException("Customer not found!");
+            }
+            $customer = $customers[$platform];
+
             $body = [
                 'docstatus' => 1,
                 'owner' => $current_user,
-                'customer' => $this->lazCustomer,
+                'customer' => $customer,
                 'order_type' => "Shopping Cart",
                 'sales_type' => "Sales DR",
                 'sales_person' => $this->branch,
@@ -236,15 +303,17 @@ trait ERPTrait
                 'status' => "To Deliver and Bill",
                 'transaction_date' => $currentDate->format('Y-m-d'),
                 'delivery_date' => $currentDate->format('Y-m-d'),
-                'po_no' => $orderDetails->data->order_number,
+                'po_no' => $order_number,
                 'order_type_1' => "DR Only",
-                'po_date' => Carbon::parse($orderDetails->data->created_at)->format('Y-m-d'),
+                'po_date' => Carbon::parse($order_data->created_at)->format('Y-m-d'),
                 'tc_name' => "Cash",
                 'items' => array_values($items),
+                'additional_notes' => $customer_information
             ];
 
             return $this->erpOperation('POST', 'Sales Order', $body);
         } catch (\Throwable $th) {
+            throw $th;
             throw new \Exception($th->getMessage(), 500);
         }
     }
@@ -259,7 +328,7 @@ trait ERPTrait
 
             $grouped_by_tn = $grouped_by_tn->map(function ($group) {
                 return $group->groupBy('sku')->map(function ($skuGroup) {
-                    $firstItem = $skuGroup->first();
+                    $firstItem = (object) $skuGroup->first();
             
                     return [
                         'sku' => $firstItem->sku,
@@ -330,7 +399,7 @@ trait ERPTrait
                 $custom_remarks .= '</tbody></table>';
             }
 
-            $this->erpOperation('put', 'Sales Order', compact('custom_remarks'), $salesOrderNo);
+            return $this->erpOperation('put', 'Sales Order', compact('custom_remarks'), $salesOrderNo);
 
             return 1;
         } catch (\Throwable $th) {
@@ -408,6 +477,73 @@ trait ERPTrait
             return $this->erpOperation('PUT', 'Delivery Note', $drBody, $drNoteId);
         } catch (\Throwable $th) {
             throw new \Exception('An error occured while submitting Delivery Receipt. Please contact your system administrator.', 500);
+        }
+    }
+
+    public function erpGetTotalSales($customer, $params = []){
+        try {
+            $filters = [
+                ['customer', '=', $customer],
+            ];
+
+            if($params){
+                $filters = collect($filters)->merge($params);
+            }
+
+            $filters_json = json_encode($filters);
+    
+            $data = $this->erpOperation('get', 'Sales Order', [], "?filters={$filters_json}&fields=[\"sum(base_grand_total) as total_sales\"]");
+            $total_sales = isset($data['data'][0]['total_sales']) ? $data['data'][0]['total_sales'] : 0;
+
+            return $total_sales;
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function erpGetTrendingItems($params = []){
+        try {
+            $customers = collect($this->ecom_customers)->values()->all();
+            $filters = [
+                ['customer', 'in', $customers],
+            ];
+            if($params){
+                $filters = collect($filters)->merge($params);
+            }
+            $filters_json = json_encode($filters);
+    
+            $sales_order_data = $this->erpOperation('get', 'Sales Order', [], "?fields=[\"name\", \"customer\"]&filters={$filters_json}&limit_page_length=500");
+
+            $sales_order_ids = $items = [];
+            if(isset($sales_order_data['data'])){
+                $sales_order_ids = collect($sales_order_data['data'])->pluck('name');
+    
+                $filters = [
+                    ['parent', 'in', $sales_order_ids]
+                ];
+                $filters_json = json_encode($filters);
+                $sales_order_items = $this->erpOperation('get', 'Sales Order Item', [], "?parent=Sales%20Order&filters={$filters_json}&fields=[\"item_code\", \"description\", \"stock_uom\", \"parent\", \"qty\"]&order_by=qty%20desc&limit_page_length=500");
+                $sales_order_items = $sales_order_items['data'];
+    
+                foreach($sales_order_items as $item){
+                    $item_code = $item['item_code'];
+    
+                    if(isset($items[$item_code])){
+                        $items[$item_code]['qty'] += $item['qty'];
+                    }else{
+                        $items[$item_code] = [
+                            'item_code' => $item_code,
+                            'qty' => $item['qty'],
+                            'uom' => $item['stock_uom'],
+                            'description' => $item['description'],
+                        ];
+                    }
+                }
+            }
+            
+            return collect($items)->sortByDesc('qty')->take(5)->values()->all();
+        } catch (\Throwable $th) {
+            throw $th;
         }
     }
 

@@ -30,8 +30,11 @@ Route::group(['middleware' => ['throttle:global']], function(){
         Route::get('/get_items', 'MainController@getItems');
         
         Route::post('/save_barcodes', 'MainController@saveBarcodes');
-        Route::post('/create/sales_order', 'MainController@createSalesOrder');
-        Route::post('/create/sales_invoice', 'OrderController@setOrderAsCompleted');
+
+        Route::prefix('create')->group(function () {
+            Route::post('/sales_order', 'MainController@createSalesOrder');
+            Route::post('/sales_invoice', 'OrderController@setOrderAsCompleted');
+        });
 
         Route::prefix('items')->group(function () {
             Route::get('/list', 'MainController@item_list');
@@ -41,13 +44,31 @@ Route::group(['middleware' => ['throttle:global']], function(){
         });
 
         Route::prefix('orders')->group(function () {
-            Route::get('/lazada', 'OrderController@getLazadaOrders');
-            Route::get('/lazada/{id}', 'OrderController@getLazadaOrder');
-            Route::post('/lazada/utils/print', 'OrderController@printAWB');
-            Route::post('/lazada/utils/print-manifest/{id}', 'OrderController@printManifest');
-            Route::get('/lazada/utils/print/manifest/{id}/{tracking_number}', 'OrderController@printManifestManual');
-            Route::get('/lazada/utils/print/sales_order/{so}', 'OrderController@printSalesOrder');
-            Route::get('/track/{id}', 'OrderController@trackOrder');
+            Route::get('/', 'OrderController@ordersIndex');
+            Route::get('/list', 'OrderController@getOrders');
+            Route::get('/unpaid', 'OrderController@getUnpaidOrders');
+
+            Route::get('/get_total_sales', 'OrderController@getTotalSales');
+            Route::get('/get_trending_products', 'OrderController@getTrendingProducts');
+
+            Route::get('/track/{platform}/{id}', 'OrderController@trackOrder');
+            Route::get('/{platform}/{id}', 'OrderController@getOrder');
+
+            Route::prefix('lazada')->group(function () {
+                Route::get('/', 'OrderController@getLazadaOrders');
+                Route::post('/confirm_order', 'OrderController@confirmOrder');
+                Route::post('/utils/print', 'OrderController@printAWB');
+                Route::post('/utils/print-manifest/{id}', 'OrderController@printManifest');
+                Route::get('/utils/print/sales_order/{so}', 'OrderController@printSalesOrder');
+                Route::get('/utils/print/manifest/{id}/{tracking_number}', 'OrderController@printManifestManual');
+            });
+            
+            Route::prefix('tiktok')->group(function () {
+                Route::get('/', 'OrderController@getTiktokOrders');
+                Route::post('/confirm_order', 'OrderController@confirmTiktokOrder');
+                Route::post('/utils/print', 'OrderController@printTiktokAWB');
+                Route::get('/utils/print/manifest/{id}', 'OrderController@printTiktokManifestManual');
+            });
         });
         
         Route::prefix('settings')->group(function () {
@@ -65,7 +86,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
         });
         
         Route::get('/generate_access_token/{platform}', 'SettingsController@generateAccessToken');
-        Route::post('/confirm_order', 'OrderController@confirmOrder');
+        // Route::post('/confirm_order', 'OrderController@confirmOrder');
         Route::post('/ready_to_ship', 'OrderController@readyToShip');
         Route::get('/count_orders/{status?}', 'OrderController@countOrders');
     });

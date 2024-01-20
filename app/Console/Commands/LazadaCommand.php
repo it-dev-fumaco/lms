@@ -43,21 +43,39 @@ class LazadaCommand extends Command
      */
     public function handle()
     {
-        if (config('lazada.access_token')) {
-            $now = Carbon::now();
-            $tokenLastUpdate = Carbon::parse(config('lazada.last_updated'));
-            $expiryDate = Carbon::parse($tokenLastUpdate)->addSeconds(config('lazada.refresh_expires_in'));
-
-            $diffInSeconds = $expiryDate->diffInSeconds($now);
-
-            if ($diffInSeconds <= 1800) {
+        try {
+            if (config('lazada.access_token')) {
                 $this->lazRefreshAccessToken(config('lazada.refresh_token'));
                 info('Lazada Refresh Token');
+            } else {
+                $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
             }
-        } else {
-            $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
+            
+            return 1;
+        } catch (\Throwable $th) {
+            //throw $th;
+            $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh');
+            return 0;
         }
-        
-        return 0;
     }
+
+    // public function handle()
+    // {
+    //     if (config('lazada.access_token')) {
+    //         $now = Carbon::now();
+    //         $tokenLastUpdate = Carbon::parse(config('lazada.last_updated'));
+    //         $expiryDate = Carbon::parse($tokenLastUpdate)->addSeconds(config('lazada.refresh_expires_in'));
+
+    //         $diffInSeconds = $now->diffInSeconds($expiryDate, false);
+
+    //         if ($diffInSeconds <= 1800) {
+    //             $this->lazRefreshAccessToken(config('lazada.refresh_token'));
+    //             info('Lazada Refresh Token');
+    //         }
+    //     } else {
+    //         $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
+    //     }
+        
+    //     return 0;
+    // }
 }

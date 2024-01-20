@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use Mail;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -72,6 +73,21 @@ trait GeneralTrait
             });
 
             return 1;
+        } catch (\Throwable $th) {
+            // throw $th;
+            return 0;
+        }
+    }
+
+    public function timestampFromMilisecond($timestamp, $format = null){
+        try {
+            $timestampInSeconds = $timestamp / 1000;
+
+            $time = Carbon::createFromTimestamp($timestampInSeconds)->toDateTimeString();
+            if($format){
+                $time = Carbon::parse($time)->format($format);
+            }
+            return $time;
         } catch (\Throwable $th) {
             // throw $th;
             return 0;
