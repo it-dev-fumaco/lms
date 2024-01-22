@@ -54,6 +54,7 @@ trait LazadaTrait
                 $ItemId = $product->item_id;
                 
                 foreach($product->skus as $i => $sku){
+                    set_time_limit(60);
                     $seller_sku = $sku->SellerSku;
                     $skuId = $sku->SkuId;
                     $item_code = $this->getItemCode($seller_sku);
