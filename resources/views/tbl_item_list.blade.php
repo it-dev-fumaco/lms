@@ -19,9 +19,9 @@
     <tbody>
         @forelse ($items as $item)
             @php
-                $erp_qty = isset($bin_data[$item['item_code']]) ? number_format($bin_data[$item['item_code']][0]['actual_qty']) : '-';
-                $warehouse = isset($bin_data[$item['item_code']]) ? $bin_data[$item['item_code']][0]['warehouse'] : '-';
-                $uom = isset($bin_data[$item['item_code']]) ? $bin_data[$item['item_code']][0]['stock_uom'] : null;
+                $erp_qty = isset($bin_data[$item['item_code']]) ? number_format($bin_data[$item['item_code']]['actual_qty']) : '-';
+                $warehouse = isset($bin_data[$item['item_code']]) ? $bin_data[$item['item_code']]['warehouse'] : '-';
+                $uom = isset($bin_data[$item['item_code']]) ? $bin_data[$item['item_code']]['stock_uom'] : null;
             @endphp
             <tr>
                 <td>

@@ -53,9 +53,7 @@ trait LazadaTrait
             foreach($products as $product){
                 $ItemId = $product->item_id;
                 
-                $payload .= '<Skus>';
-                foreach($product->skus as $sku){
-                    set_time_limit(60); // reset max execution time to prevent timeout error
+                foreach($product->skus as $i => $sku){
                     $seller_sku = $sku->SellerSku;
                     $skuId = $sku->SkuId;
                     $item_code = $this->getItemCode($seller_sku);
@@ -63,22 +61,32 @@ trait LazadaTrait
                         $unable_to_sync[] = $seller_sku;
                         continue;
                     }
-                    $item_data = $this->getItemData($item_code);
+                    $item_data = $this->getItemData($item_code, null);
 
                     if(!$item_data){
                         $unable_to_sync[] = $seller_sku;
                         continue;
                     }
-
-                    $actual_qty = $item_data['actual_qty'];
-
+    
+                    $actual_qty = $item_data['actual_qty'] * 1;
+                    if($sku->quantity == $actual_qty){
+                        continue;
+                    }
+    
+                    if($i == 0){
+                        $payload .= '<Skus>';
+                    }
+    
                     $payload .= '<Sku>';
                         $payload .= "<ItemId>$ItemId</ItemId>";
                         $payload .= "<SkuId>$skuId</SkuId>";
                         $payload .= "<Quantity>$actual_qty</Quantity>";
                     $payload .= '</Sku>';
+    
+                    if(count($product->skus) - 1 == $i){
+                        $payload .= '</Skus>';
+                    }
                 }
-                $payload .= '</Skus>';
             }
 
             $payload .= '</Product></Request>';

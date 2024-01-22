@@ -40,8 +40,12 @@ class MainController extends Controller
                     return $item;
                 });
 
-                $bin_data = $this->getBinData(collect($items)->pluck('item_code'));
-                $bin_data = collect($bin_data)->groupBy('item_code');
+                $bin_data = [];
+                foreach(collect($items)->pluck('item_code') as $item_code){
+                    $data = $this->getItemData($item_code);
+                    if($data)
+                    $bin_data[$item_code] = $data;
+                }
 
                 return view('tbl_item_list', compact('item_list', 'items', 'bin_data'));
             }
