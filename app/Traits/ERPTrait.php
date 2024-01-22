@@ -436,11 +436,12 @@ trait ERPTrait
 
             $items = DB::table('tabSales Order as so')
                 ->join('tabSales Order Item as soi', 'soi.parent', 'so.name')
+                ->join('tabItem as i', 'i.item_code', 'soi.item_code')
                 ->where('so.docstatus', 1)->where('so.company', 'FUMACO Inc.')
                 ->whereIn('so.customer', $customers)
                 ->whereBetween('so.creation', [$start, $end])
-                ->select('soi.item_code', 'soi.description', 'soi.stock_uom as uom', DB::raw('SUM(soi.qty) as qty'))
-                ->groupBy('soi.item_code', 'soi.description', 'soi.stock_uom')
+                ->select('soi.item_code', 'soi.description', 'soi.stock_uom as uom', 'i.item_image_path', DB::raw('SUM(soi.qty) as qty'))
+                ->groupBy('soi.item_code', 'soi.description', 'soi.stock_uom', 'i.item_image_path')
                 ->orderByDesc('qty')
                 ->limit(5)
                 ->get();
