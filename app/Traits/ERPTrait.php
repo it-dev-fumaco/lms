@@ -55,60 +55,44 @@ trait ERPTrait
     }
 
     public function getItemCode($sku){
-        $checker = $this->erpOperation('get', 'Item', [], $sku);
-        $exists_in_erp = isset($checker['data']) ? 1 : 0;
+        $item_exists = DB::table('tabItem')->where('item_code', $sku)->exists();
 
-        if($exists_in_erp){
+        if($item_exists){
             return $sku;
         }
 
-        $parameters = [
-            // ['customer', '=', 'LAZADA E-SERVICES PHILIPPINES, INC.'],
-            ['barcode', '=', $sku]
-        ];
-
-        $parameters = json_encode($parameters);
-        $check_sku = $this->erpOperation('get', 'Item Barcode', [], '?parent=Item&fields=["parent", "customer"]&filters='.$parameters);
-
-        $item_code = null;
-        if(isset($check_sku['data'][0])){
-            $item_code = $check_sku['data'][0]['parent'];
-        }
+        $item_code = DB::table('tabItem Barcode')->where('barcode', $sku)->pluck('parent')->first();
 
         return $item_code;
     }
 
     public function getItemData($item_code, $warehouse = null){
         try {
-            $item_data = $this->erpOperation('get', 'Item', [], $item_code);
-            $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+            $item_data = DB::table('tabItem')->where('name', $item_code)->first();
 
-            $website_warehouse = isset($item_data['website_warehouse']) ? $item_data['website_warehouse'] : null;
-            $warehouse = $warehouse ?? $website_warehouse;
-
-            $bin_warehouse = null;
-            $bin_actual_qty = $bin_reserved_qty = $bin_consigned_qty = $bin_consignment_price = 0;
-            if($warehouse){
-                $filters = [
-                    ['item_code', '=', $item_code],
-                    ['warehouse', '=', $warehouse]
-                ];
-        
-                $filters_json = json_encode($filters);
-    
-                $bin_data = $this->erpOperation('get', 'Bin', [], "?filters={$filters_json}&fields=[\"name\", \"item_code\", \"warehouse\", \"reserved_qty\", \"actual_qty\", \"consigned_qty\", \"consignment_price\"]");
-
-                if(isset($bin_data['data'][0])){
-                    $bin_data = $bin_data['data'][0];
-    
-                    $bin_warehouse = $bin_data['warehouse'];
-                    $bin_actual_qty = $bin_data['actual_qty'];
-                    $bin_reserved_qty = $bin_data['reserved_qty'];
-                    $bin_consigned_qty = $bin_data['consigned_qty'];
-                    $bin_consignment_price = $bin_data['consignment_price'];
-                }
+            if(!$item_data){
+                return 0;
             }
-            $item_data['warehouse'] = $bin_warehouse;
+
+            $warehouse = $warehouse ?? $item_data->website_warehouse;
+            $warehouse = $warehouse ?? 'B Warehouse P2 - FI';
+
+            $barcodes = DB::table('tabItem Barcode')->where('parent', $item_code)->get();
+
+            $bin_data = DB::table('tabBin')->where('item_code', $item_code)->where('warehouse', $warehouse)->first();
+            $bin_actual_qty = $bin_reserved_qty = $bin_consigned_qty = $bin_consignment_price = 0;
+
+            if($bin_data){
+                $bin_actual_qty = $bin_data->actual_qty;
+                $bin_reserved_qty = $bin_data->reserved_qty;
+                $bin_consigned_qty = $bin_data->consigned_qty;
+                $bin_consignment_price = $bin_data->consignment_price;
+            }
+
+            $item_data = (array) $item_data;
+
+            $item_data['barcodes'] = $barcodes;
+            $item_data['warehouse'] = $warehouse;
             $item_data['actual_qty'] = $bin_actual_qty;
             $item_data['reserved_qty'] = $bin_reserved_qty;
             $item_data['consigned_qty'] = $bin_consigned_qty;

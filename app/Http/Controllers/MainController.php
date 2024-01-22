@@ -175,6 +175,13 @@ class MainController extends Controller
 
             $item_data = $this->getItemData($item_code);
 
+            if(!$item_data){
+                return response()->json([
+                    'success' => 0,
+                    'message' => 'Item not found!'
+                ]);
+            }
+
             $item_barcodes = collect($item_data['barcodes'])->where('customer', '!=', $customer);
 
             foreach($barcodes as $barcode){
