@@ -65,6 +65,11 @@ trait LazadaTrait
                     }
                     $item_data = $this->getItemData($item_code);
 
+                    if(!$item_data){
+                        $unable_to_sync[] = $seller_sku;
+                        continue;
+                    }
+
                     $actual_qty = $item_data['actual_qty'];
 
                     $payload .= '<Sku>';
