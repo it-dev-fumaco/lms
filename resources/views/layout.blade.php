@@ -128,8 +128,11 @@
                             <a href="#" class="d-block text-capitalize">{{ $user }}</a>
                         </div>
                     </div>
-                    <li class="nav-item {{ in_array($activePage, ['dashboard', 'item_list']) ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard', 'item_list']) ? 'active' : '' }}">
+                    @php
+                        $dashboard_pages = ['lazada_orders', 'tiktok_orders', 'pending_sales_invoice', 'item_list', 'orders_list'];
+                    @endphp
+                    <li class="nav-item {{ in_array($activePage, ['dashboard']) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
                             <p>Dashboard</p>
                         </a>
@@ -177,7 +180,7 @@
                         <ul class="nav nav-treeview">
                             <li class="nav-item">
                                 <a href="/items/list" class="nav-link {{ in_array($activePage, ['item_list']) ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
+                                    <i class="fas fa-list-ul nav-icon"></i>
                                     <p>Items List</p>
                                 </a>
                             </li>

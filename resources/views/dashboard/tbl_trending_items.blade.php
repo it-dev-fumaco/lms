@@ -12,10 +12,10 @@
     <tbody>
         @forelse ($items as $item)
             <tr>
-                <td class="text-justify font-size-11pt"><b>{{ $item['item_code'] }}</b> - {{ strip_tags($item['description']) }}</td>
+                <td class="text-justify font-size-11pt"><b>{{ $item->item_code }}</b> - {{ strip_tags($item->description) }}</td>
                 <td class="text-center font-size-11pt">
-                    <b>{{ $item['qty'] }}</b> <br>
-                    <small>{{ $item['uom'] }}</small>
+                    <b>{{ number_format($item->qty) }}</b> <br>
+                    <small>{{ $item->uom }}</small>
                 </td>
             </tr>
         @empty

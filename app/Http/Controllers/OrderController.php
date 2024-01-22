@@ -1147,8 +1147,7 @@ class OrderController extends Controller
         try {
             $year = $request->year ?? Carbon::now()->format('Y');
             $month = $request->month ?? Carbon::now()->format('F');
-            $start = Carbon::parse($month.' 1,'.$year)->startOfMonth();
-            $end = Carbon::parse($month.' 1,'.$year)->endOfMonth();
+            $date = Carbon::parse($month.' 1, '.$year);
 
             $customers = [
                 'Lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
@@ -1158,14 +1157,12 @@ class OrderController extends Controller
             $labels = $data = [];
             foreach ($customers as $label => $customer) {
                 $labels[] = $label;
-                $sales[] = $this->erpGetTotalSales($customer, [['creation', '>=', $start], ['creation', '<=', $end]]);
+                $sales[] = $this->erpGetTotalSales($customer, $date);
             }
 
             $total_sales = '₱ '.number_format(collect($sales)->sum(), 2);
 
-            $data = compact('labels', 'sales', 'total_sales');
-
-            return response()->json($data);
+            return response()->json(compact('labels', 'sales', 'total_sales'));
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -1178,7 +1175,7 @@ class OrderController extends Controller
             $start = Carbon::parse($month.' 1,'.$year)->startOfMonth();
             $end = Carbon::parse($month.' 1,'.$year)->endOfMonth();
 
-            $items = $this->erpGetTrendingItems([['creation', '>=', $start], ['creation', '<=', $end]]);
+            $items = $this->erpGetTrendingItems($start, $end);
 
             return view('dashboard.tbl_trending_items', compact('items'));
         } catch (\Throwable $th) {

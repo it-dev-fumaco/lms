@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use Carbon\Carbon;
+use DB;
 use Illuminate\Support\Facades\Http;
 use Session;
 
@@ -480,20 +481,12 @@ trait ERPTrait
         }
     }
 
-    public function erpGetTotalSales($customer, $params = []){
+    public function erpGetTotalSales($customer, $date){
         try {
-            $filters = [
-                ['customer', '=', $customer],
-            ];
-
-            if($params){
-                $filters = collect($filters)->merge($params);
-            }
-
-            $filters_json = json_encode($filters);
-    
-            $data = $this->erpOperation('get', 'Sales Order', [], "?filters={$filters_json}&fields=[\"sum(base_grand_total) as total_sales\"]");
-            $total_sales = isset($data['data'][0]['total_sales']) ? $data['data'][0]['total_sales'] : 0;
+            $total_sales = DB::table('tabSales Order')
+                ->where('docstatus', 1)->where('company', 'FUMACO Inc.')->where('customer', $customer)
+                ->whereBetween('creation', [Carbon::parse($date)->startOfMonth(), Carbon::parse($date)->endOfMonth()])
+                ->sum('base_grand_total');
 
             return $total_sales;
         } catch (\Throwable $th) {
@@ -501,47 +494,22 @@ trait ERPTrait
         }
     }
 
-    public function erpGetTrendingItems($params = []){
+    public function erpGetTrendingItems($start, $end){
         try {
             $customers = collect($this->ecom_customers)->values()->all();
-            $filters = [
-                ['customer', 'in', $customers],
-            ];
-            if($params){
-                $filters = collect($filters)->merge($params);
-            }
-            $filters_json = json_encode($filters);
-    
-            $sales_order_data = $this->erpOperation('get', 'Sales Order', [], "?fields=[\"name\", \"customer\"]&filters={$filters_json}&limit_page_length=500");
 
-            $sales_order_ids = $items = [];
-            if(isset($sales_order_data['data'])){
-                $sales_order_ids = collect($sales_order_data['data'])->pluck('name');
-    
-                $filters = [
-                    ['parent', 'in', $sales_order_ids]
-                ];
-                $filters_json = json_encode($filters);
-                $sales_order_items = $this->erpOperation('get', 'Sales Order Item', [], "?parent=Sales%20Order&filters={$filters_json}&fields=[\"item_code\", \"description\", \"stock_uom\", \"parent\", \"qty\"]&order_by=qty%20desc&limit_page_length=500");
-                $sales_order_items = $sales_order_items['data'];
-    
-                foreach($sales_order_items as $item){
-                    $item_code = $item['item_code'];
-    
-                    if(isset($items[$item_code])){
-                        $items[$item_code]['qty'] += $item['qty'];
-                    }else{
-                        $items[$item_code] = [
-                            'item_code' => $item_code,
-                            'qty' => $item['qty'],
-                            'uom' => $item['stock_uom'],
-                            'description' => $item['description'],
-                        ];
-                    }
-                }
-            }
+            $items = DB::table('tabSales Order as so')
+                ->join('tabSales Order Item as soi', 'soi.parent', 'so.name')
+                ->where('so.docstatus', 1)->where('so.company', 'FUMACO Inc.')
+                ->whereIn('so.customer', $customers)
+                ->whereBetween('so.creation', [$start, $end])
+                ->select('soi.item_code', 'soi.description', 'soi.stock_uom as uom', DB::raw('SUM(soi.qty) as qty'))
+                ->groupBy('soi.item_code', 'soi.description', 'soi.stock_uom')
+                ->orderByDesc('qty')
+                ->limit(5)
+                ->get();
             
-            return collect($items)->sortByDesc('qty')->take(5)->values()->all();
+            return $items;
         } catch (\Throwable $th) {
             throw $th;
         }
