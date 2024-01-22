@@ -271,7 +271,7 @@ class OrderController extends Controller
 
             $details = $this->$fn($id);
             if(!$details){
-                return redirect('/orders')->with('error', 'Order Number not found!');
+                return redirect("/orders/$platform")->with('error', 'Order Number not found!');
             }
 
             $data = isset($details['data']) ? $details['data'] : [];
@@ -854,12 +854,14 @@ class OrderController extends Controller
     public function getLazadaOrder($order_id){
         try {
             $data = $this->lazGetOrder($order_id);
-            $data = $data->data ? $data->data : [];
+            $data = isset($data->data) && $data->data ? $data->data : [];
 
             if($data){
                 $data->customer_name = trim($data->customer_first_name.' '.$data->customer_last_name);
                 $data->address_billing->full_name = trim($data->address_billing->first_name.' '.$data->address_billing->last_name);
                 $data->address_shipping->full_name = trim($data->address_shipping->first_name.' '.$data->address_shipping->last_name);
+            }else{
+                return [];
             }
 
             $erp = $this->getERPInformation('lazada', $order_id);
