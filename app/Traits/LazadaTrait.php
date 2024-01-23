@@ -40,14 +40,25 @@ trait LazadaTrait
         }
     }
 
-    public function lazSyncItems(){
+    public function lazSyncItems($sku = null){
         try {
             $lazOp = $this->createLazopClient();
 
             $lazRequest = new LazopRequest('/products/get', 'GET');
+
+            if($sku){
+                $lazRequest->addApiParam('sku_seller_list', json_encode($sku));
+            }
+
             $products = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
             $products = $products->data->products;
-            
+
+            if($sku){
+                $products = collect($products)->filter(function ($q) use ($sku){
+                    return collect($q->skus)->where('SellerSku', $sku)->isNotEmpty();
+                });
+            }
+
             $unable_to_sync = [];
             $payload = '<Request><Product>'; 
             foreach($products as $product){

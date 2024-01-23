@@ -19,6 +19,19 @@
         border: 1px solid #58C266 !important;
         color: #58C266 !important;
     }
+
+    .max-width-500px{
+        max-width: 500px;
+    }
+
+    .select2-container {
+      width: 100%;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 15px !important;
+        margin-top: 0 !important;
+    }
 </style>
 @endsection
 
@@ -46,7 +59,17 @@
         <div class="card p-2 card-outline card-success">
             <div class="card-body pt-1 pb-2 pl-2 pr-2">
                 <div class="row mb-2">
-                    <div class="col-3 offset-9 d-flex justify-content-end align-items-center">
+                    <div class="col-4">
+                        <div class="row">
+                            <div class="col-8">
+                                <input type="text" class="form-control" name="search" placeholder="Search...">
+                            </div>
+                            <div class="col-4">
+                                <button class="btn btn-primary search-item"><i class="fa fa-search"></i>&nbsp;Search</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-3 offset-5 d-flex justify-content-end align-items-center">
                         <button class="btn btn-sm btn-info" data-toggle="modal" data-target="#sync-modal"><i class="fas fa-sync"></i> Sync Inventory</button>
 
                         <div class="modal fade" id="sync-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -103,15 +126,17 @@
         }
 
         const load = (page = 1) => {
+            const search = $('input[name="search"]').val()
+
             $.ajax({
                 type: 'get',
                 url: `/items/list`,
-                data: { page },
+                data: { page, search },
                 success: (response) => {
                     $('#items-list').html(response)
                 },
                 error: (error, xhr, e) => {
-                    showNotification("danger", xhr, "fa fa-info")
+                    showNotification("danger", "An error occured. Please try again", "fa fa-info")
                 }
             })
         }
@@ -125,7 +150,7 @@
                     $('#' + item_code + '-container').html(response)
                 },
                 error: (error, xhr, e) => {
-                    showNotification("danger", xhr, "fa fa-info")
+                    showNotification("danger", "An error occured. Please try again", "fa fa-info")
                 }
             })
         }
@@ -144,12 +169,6 @@
 
 			$('.barcode-input').append(row);
 		}
-
-        $(document).on('click', '.open-items-modal', function (e){
-            e.preventDefault()
-            const sku = $(this).data('sku');
-            load_item(sku)
-        })
 
         $(document).on('click', '.add-barcode-row', function (e){
             e.preventDefault();
@@ -185,9 +204,12 @@
 
             $('.loading-icon').removeClass('d-none')
 
+            const sku = $(this).data('sku') !== undefined ? $(this).data('sku') : '';
+
             $.ajax({
                 type: 'get',
                 url: '/items/sync',
+                data: { sku },
                 success: (response) => {
                     if(response.success){
                         showNotification("success", response.message, "fa fa-info")
@@ -202,6 +224,11 @@
                     showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
                 }
             })
+        })
+
+        $(document).on('click', '.search-item', function (e){
+            e.preventDefault()
+            load()
         })
 
         $(document).on('click', '#tbl-pagination a', function(e){

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Traits\ERPTrait;
+use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Session;
 
@@ -27,7 +28,15 @@ class MainController extends Controller
     public function item_list(Request $request){
         try {
             if($request->ajax()){
-                $item_list = $this->lazGetItems();
+                $search_string = $request->search ?? null;
+                return $item_list = $this->lazGetItems();
+
+                if($search_string){
+                    $item_list = collect($item_list)->filter(function ($item) use ($search_string) {
+                        return Str::contains($item['name'], $search_string) || Str::contains($item['sku_id'], $search_string);
+                    })->values()->all();
+                }
+
                 $item_list = $this->paginateCollection(collect($item_list));
                 $items = $item_list->items();
 
@@ -217,13 +226,14 @@ class MainController extends Controller
         }
     }
 
-    public function syncItems(){
+    public function syncItems(Request $request){
         try {
-            $this->lazSyncItems();
+            $sku = $request->sku ?? null;
+            $this->lazSyncItems($sku);
 
             return response()->json(['success' => 1, 'message' => 'Items Synced!']);
         } catch (\Throwable $th) {
-            //throw $th;
+            throw $th;
             return response()->json(['success' => 0, 'message' => 'An error occured. Please try again.']);
         }
     }

@@ -19,6 +19,10 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('/dist/css/dynamic.css.php') }}">
     @include('includes.gtag')
     <style nonce="{{ csp_nonce() }}">
+        .modal{
+            background-color: rgba(0,0,0,0.4)
+        }
+
         .modal-xl {
             max-width: 80% !important;
         }
