@@ -1,5 +1,5 @@
 @extends('layout', [
-'namePage' => 'Items List',
+'namePage' => 'Products',
 'activePage' => 'item_list',
 'user' => isset($user) ? $user : null
 ])
@@ -27,12 +27,12 @@
     <div class="container-fluid pl-2 pr-2">
         <div class="row">
             <div class="col-sm-6">
-                <h3>Items List</h3>
+                <h3>Products</h3>
             </div><!-- /.col -->
             <div class="col-sm-6">
                 <ol class="breadcrumb float-sm-right">
                     <li class="breadcrumb-item"><a href="/">Home</a></li>
-                    <li class="breadcrumb-item active"><a href="/">Items List</a></li>
+                    <li class="breadcrumb-item active">Products</li>
                 </ol>
             </div><!-- /.col -->
         </div><!-- /.row -->
@@ -42,12 +42,12 @@
 
 @section('content')
 <section class="content">
-    <div class="container-fluid">
-        <div class="card card-outline card-success">
-            <div class="card-body">
+    <div class="container-fluid p-0">
+        <div class="card p-2 card-outline card-success">
+            <div class="card-body pt-1 pb-2 pl-2 pr-2">
                 <div class="row mb-2">
                     <div class="col-3 offset-9 d-flex justify-content-end align-items-center">
-                        <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#sync-modal"><i class="fas fa-sync"></i> Sync Items</button>
+                        <button class="btn btn-sm btn-info" data-toggle="modal" data-target="#sync-modal"><i class="fas fa-sync"></i> Sync Inventory</button>
 
                         <div class="modal fade" id="sync-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                             <div class="modal-dialog" role="document">

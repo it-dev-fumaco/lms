@@ -41,7 +41,7 @@ class MainController extends Controller
                 });
 
                 $bin_data = [];
-                foreach(collect($items)->pluck('item_code') as $item_code){
+                foreach(collect($items)->pluck('item_code')->filter() as $item_code){
                     $data = $this->getItemData($item_code);
                     if($data)
                     $bin_data[$item_code] = $data;

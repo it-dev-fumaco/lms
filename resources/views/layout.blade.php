@@ -129,7 +129,7 @@
                         </div>
                     </div>
                     @php
-                        $dashboard_pages = ['lazada_orders', 'tiktok_orders', 'pending_sales_invoice', 'item_list', 'orders_list'];
+                        $dashboard_pages = ['lazada_orders', 'tiktok_orders', 'pending_sales_invoice', 'orders_list'];
                     @endphp
                     <li class="nav-item {{ in_array($activePage, ['dashboard']) ? 'menu-open' : '' }}">
                         <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
@@ -177,14 +177,12 @@
                                 </a>
                             </li>
                         </ul>
-                        <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="/items/list" class="nav-link {{ in_array($activePage, ['item_list']) ? 'active' : '' }}">
-                                    <i class="fas fa-list-ul nav-icon"></i>
-                                    <p>Items List</p>
-                                </a>
-                            </li>
-                        </ul>
+                    </li>
+                    <li class="nav-item {{ in_array($activePage, ['item_list']) ? 'menu-open' : '' }}">
+                        <a href="/items/list" class="nav-link {{ in_array($activePage, ['item_list']) ? 'active' : '' }}">
+                            <i class="fas fa-tag nav-icon"></i>
+                            <p>Products</p>
+                        </a>
                     </li>
                     @if (in_array($group, $allowed_groups))
                         @php
