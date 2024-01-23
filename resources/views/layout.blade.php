@@ -61,6 +61,11 @@
             color: #fff;
         }
 
+        .bg-erp-blue{
+            background-color: #0089FF;
+            color: #fff
+        }
+
         #tracker{
             max-height: 80vh;
             overflow: auto;

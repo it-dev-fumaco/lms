@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Session;
+use DB;
 
 class OrderController extends Controller
 {
@@ -999,63 +1000,37 @@ class OrderController extends Controller
 
     public function getUnpaidOrders(Request $request){
         try {
-            $page = $request->page ?? 1;
-            $offset = ($page - 1) * 20;
-            $customers = ['LAZADA E-SERVICES PHILIPPINES, INC.', 'SHOPEE PHILIPPINES', 'TIKTOK SHOP PHILIPPINES'];
-            $so_filters = [
-                ['per_billed', '<', 100],
-                ['docstatus', '=', 1],
-                ['customer', 'in', $customers],
-                ['status', 'not in', ['Completed', 'Closed', 'Canceled']]
-            ];
-
-            $so_filters_json = json_encode($so_filters);
-            $so_parameters = "?fields=[\"name\", \"creation\", \"customer\", \"status\", \"owner\", \"po_no\"]&filters={$so_filters_json}&limit_start=$offset";
-
-            $sales_order_data = $this->erpOperation('get', 'Sales Order', [], $so_parameters);
-            $sales_order_data = isset($sales_order_data['data']) ? $sales_order_data['data'] : [];
-
-            if(!$sales_order_data){
-                throw new \ErrorException('Reached Max Page');
-            }
-
-            $sales_order_numbers = collect($sales_order_data)->pluck('name');
-
-            $dr_filters = [
-                ['sales_order', 'in', $sales_order_numbers]
-            ];
-
-            $dr_filters_json = json_encode($dr_filters);
-            $dr_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\", \"sales_order\"]&filters={$dr_filters_json}";
-
-            $delivery_note_data = $this->erpOperation('get', 'Delivery Note', [], $dr_parameter);
-            $delivery_note = isset($delivery_note_data['data']) ? $delivery_note_data['data'] : [];
-
-            $delivery_note_details = collect($delivery_note)->groupBy('sales_order');
-
-            $soi_filters = [
-                ['parent', 'in', $sales_order_numbers]
-            ];
-
-            $soi_filters_json = json_encode($soi_filters);
-            $soi_parameters = "?parent=Sales%20Order&fields=[\"name\", \"creation\", \"parent\", \"item_code\", \"delivery_date\", \"description\", \"qty\", \"uom\", \"rate\", \"amount\"]&filters={$soi_filters_json}&limit_page_length=100";
-
-            $sales_order_item_data = $this->erpOperation('get', 'Sales Order Item', [], $soi_parameters);
-            $sales_order_item_data = isset($sales_order_item_data['data']) ? $sales_order_item_data['data'] : [];
-
-            $sales_order_item_details = collect($sales_order_item_data)->groupBy('parent');
-
-            $sales_order_data = collect($sales_order_data)->map(function ($order) use ($sales_order_item_details, $delivery_note_details){
-                $items = isset($sales_order_item_details[$order['name']]) ? $sales_order_item_details[$order['name']] : [];
-                $delivery_note = isset($delivery_note_details[$order['name']]) ? $delivery_note_details[$order['name']][0] : [];
-                $order['creation'] = Carbon::parse($order['creation'])->format('M. d, Y - h:i a');
-                $order['items'] = $items;
-                $order['delivery_note'] = $delivery_note;
-                return $order;
-            });
-
             if($request->ajax()){
-                return view('orders.tbl_pending_sales_invoice', compact('sales_order_data', 'page'));
+                $customers = ['LAZADA E-SERVICES PHILIPPINES, INC.', 'TIKTOK SHOP PHILIPPINES'];
+
+                $get_count = $request->get_count ?? 0;
+
+                if($get_count){
+                    $sales_order_data = DB::table('tabSales Order as so')
+                        ->where('so.docstatus', 1)->where('so.per_billed', '<', 100)
+                        ->whereNotIn('so.status', ['Completed', 'Closed', 'Canceled'])->whereIn('so.customer', $customers)
+                        ->count();
+
+                    return response()->json(['count' => $sales_order_data]);
+                }
+
+                $sales_order_data = DB::table('tabSales Order as so')
+                    ->leftJoin('tabDelivery Note as dr', function ($q){
+                        return $q->on('dr.sales_order', 'so.name');
+                    })
+                    ->where('so.docstatus', 1)->where('so.per_billed', '<', 100)
+                    ->whereNotIn('so.status', ['Completed', 'Closed', 'Canceled'])->whereIn('so.customer', $customers)
+                    ->select('so.name as sales_order_id', 'so.creation', 'so.customer', 'so.status', 'so.owner', 'so.po_no', 'dr.name as delivery_note_id', 'dr.creation as dr_creation', 'dr.owner as dr_owner', 'dr.status as dr_status')
+                    ->orderByDesc('so.creation')
+                    ->paginate(20);
+                    
+                $sales_order_ids = collect($sales_order_data->items())->pluck("sales_order_id");
+
+                $sales_order_item = DB::table('tabSales Order Item')->whereIn('parent', $sales_order_ids)
+                    ->select('name', 'creation', 'parent', 'item_code', 'delivery_date', 'description', 'qty', 'uom', 'rate', 'amount')
+                    ->get()->groupBy('parent');
+
+                return view('orders.tbl_pending_sales_invoice', compact('sales_order_data', 'sales_order_item'));
             }
 
             return view('orders.pending_sales_invoice');
@@ -1151,15 +1126,24 @@ class OrderController extends Controller
             $month = $request->month ?? Carbon::now()->format('F');
             $date = Carbon::parse($month.' 1, '.$year);
 
+            if($request->sales_today){
+                $sales = $this->erpGetTotalSales($date, 0);
+                $sales = '₱ '.number_format($sales, 2);
+                return response()->json(compact('sales'));
+            }
+
             $customers = [
                 'Lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
                 'Tiktok' => "TIKTOK SHOP PHILIPPINES"
             ];
 
+            $sales_data = $this->erpGetTotalSales($date);
+            $sales_data = collect($sales_data)->groupBy('customer');
+
             $labels = $data = [];
             foreach ($customers as $label => $customer) {
                 $labels[] = $label;
-                $sales[] = $this->erpGetTotalSales($customer, $date);
+                $sales[] = isset($sales_data[$customer]) ? $sales_data[$customer][0]->grand_total : 0;
             }
 
             $total_sales = '₱ '.number_format(collect($sales)->sum(), 2);

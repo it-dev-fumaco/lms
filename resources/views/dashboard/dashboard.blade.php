@@ -48,22 +48,7 @@
 <section class="content">
     <div class="container-fluid">
         <div class="row">
-            <div class="col-lg-3 col-6">
-                <div class="small-box bg-olive">
-                    <div class="row p-2">
-                        <div class="col-9">
-                            <h3 id="-order-count">0</h3>
-
-                            <p>New Order(s)</p>
-                        </div>
-                        <div class="col-3 d-flex justify-content-center align-items-center">
-                            <i class="fa fa-shopping-bag font-size-28pt"></i>
-                        </div>
-                    </div>
-                    <a href="/orders/lazada" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
-                </div>
-            </div>
-            <div class="col-lg-3 col-6">
+            <div class="col-3">
                 <div class="small-box badge-orange">
                     <div class="row p-2">
                         <div class="col-9">
@@ -78,7 +63,7 @@
                     <a href="/orders/lazada" class="small-box-footer text-white">More info <i class="fas fa-arrow-circle-right"></i></a>
                 </div>
             </div>
-            <div class="col-lg-3 col-6">
+            <div class="col-3">
                 <div class="small-box bg-white">
                     <div class="row p-2">
                         <div class="col-9">
@@ -91,6 +76,36 @@
                         </div>
                     </div>
                     <a href="/orders/tiktok" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="small-box bg-warning">
+                    <div class="row p-2">
+                        <div class="col-9">
+                            <h3 id="unpaid-order-count">0</h3>
+
+                            <p>Unpaid Order(s)</p>
+                        </div>
+                        <div class="col-3 d-flex justify-content-center align-items-center">
+                            <i class="fas fa-file-invoice font-size-28pt"></i>
+                        </div>
+                    </div>
+                    <a href="/orders/unpaid" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="small-box bg-erp-blue height-88">
+                    <div class="row p-2">
+                        <div class="col-9">
+                            <h3 id="sales-today">0</h3>
+
+                            <p>Total Sales (Today)</p>
+                        </div>
+                        <div class="col-3 d-flex justify-content-center align-items-center">
+                            <i class="fas fa-chart-line font-size-28pt"></i>
+                        </div>
+                    </div>
+                    {{-- <a href="/orders/lazada" class="small-box-footer text-white">More info <i class="fas fa-arrow-circle-right"></i></a> --}}
                 </div>
             </div>
         </div>
@@ -203,6 +218,23 @@
                 }
             })
         }
+
+        const get_sales_today = () => {
+            $.ajax({
+                type: 'get',
+                url: `/orders/get_total_sales`,
+                data: {
+                    sales_today: 1
+                },
+                success: (response) => {
+                    $('#sales-today').text(response.sales)
+                    // console.log(count)
+                },
+                error: (error, xhr, e) => {
+                    showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                }
+            })
+        }
         
         const load_chart = () => {
             const month = $('select[name="month"]').val()
@@ -276,16 +308,33 @@
             load_chart()
         })
 
+        const count_unpaid = () => {
+            $.ajax({
+                type: 'get',
+                url: `/orders/unpaid`,
+                data: {get_count: 1},
+                success: (response) => {
+                    $('#unpaid-order-count').text(response.count)
+                    // console.log(count)
+                },
+                error: (error, xhr, e) => {
+                    showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                }
+            })
+        }
+        
+
         $(document).on('change', '.trending-filter', function (e){
             e.preventDefault()
             load_trending_tbl()
         })
 
-        count_orders()
         count_orders('lazada')
         count_orders('tiktok')
+        get_sales_today()
         load_chart()
         load_trending_tbl()
+        count_unpaid()
     })
 </script>
 @endsection

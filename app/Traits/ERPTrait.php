@@ -417,12 +417,18 @@ trait ERPTrait
         }
     }
 
-    public function erpGetTotalSales($customer, $date){
+    public function erpGetTotalSales($date, $grouped = 1){
         try {
             $total_sales = DB::table('tabSales Order')
-                ->where('docstatus', 1)->where('company', 'FUMACO Inc.')->where('customer', $customer)
-                ->whereBetween('creation', [Carbon::parse($date)->startOfMonth(), Carbon::parse($date)->endOfMonth()])
-                ->sum('base_grand_total');
+                ->where('docstatus', 1)->where('company', 'FUMACO Inc.')->whereIn('customer', collect($this->ecom_customers)->values()->all())
+                ->when($grouped, function ($q) use ($date){
+                    return $q->whereBetween('creation', [Carbon::parse($date)->startOfMonth(), Carbon::parse($date)->endOfMonth()])
+                    ->select('customer', DB::raw('sum(base_grand_total) as grand_total'))
+                    ->groupBy('customer')
+                    ->get();
+                })->when(!$grouped, function ($q){
+                    return $q->whereDate('creation', Carbon::now()->toDateString())->sum('base_grand_total');
+                });
 
             return $total_sales;
         } catch (\Throwable $th) {

@@ -45,7 +45,13 @@
                 <div class="col-1 text-center">Actions</div>
             </div>
         </div>
-        <div id="orders"></div>
+        <div id="orders">
+            <div class="container text-center align-middle mt-3">
+                <div class="spinner-border" role="status">
+                    <span class="sr-only">Loading...</span>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 @endsection
@@ -86,26 +92,11 @@
 
             load()
 
-            $(document).on('click', '.orders-pagination li a', function (e){
-                e.preventDefault()
-                if($(this).data('disabled')){
-                    return
-                }
-
-                var status = $(this).closest('ul').data('status')
-
-                const action = $(this).data('action')
-                const current_page = $(this).closest('ul').data('current-page')
-
-                const actions = {
-                    prev: current_page - 1,
-                    next: current_page + 1,
-                }
-
-                load(actions[action])
+            $(document).on('click', '#tbl-pagination a', function(e){
+                e.preventDefault();
+                const page = $(this).attr('href').split('page=')[1];
+                load(page);
             })
-            
-            
         })
     </script>
 @endsection
