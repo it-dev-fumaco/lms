@@ -29,7 +29,7 @@ class MainController extends Controller
         try {
             if($request->ajax()){
                 $search_string = $request->search ?? null;
-                return $item_list = $this->lazGetItems();
+                $item_list = $this->lazGetItems();
 
                 if($search_string){
                     $item_list = collect($item_list)->filter(function ($item) use ($search_string) {
