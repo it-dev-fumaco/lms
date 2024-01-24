@@ -197,6 +197,7 @@
                             @php
                                 switch ($delivery_note['status']) {
                                     case 'Approved':
+                                    case 'Completed':
                                         $dr_badge = 'success';
                                         break;
                                     case 'Draft':
@@ -229,6 +230,9 @@
                                 switch ($sales_invoice['status']) {
                                     case 'Paid':
                                         $si_badge = 'success';
+                                        break;
+                                    case 'Unpaid':
+                                        $si_badge = 'warning';
                                         break;
                                     case 'Draft':
                                     case 'Overdue':
