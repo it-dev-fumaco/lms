@@ -1022,7 +1022,7 @@ class OrderController extends Controller
                     ->paginate(20);
                 $sales_order_ids = collect($sales_order_data->items())->pluck("sales_order_id");
 
-                $delivery_note_data = DB::table('tabDelivery Note')->whereIn('sales_order', $sales_order_ids)->get(['name', 'creation', 'owner', 'status'])->groupBy('sales_order');
+                $delivery_note_data = DB::table('tabDelivery Note')->whereIn('sales_order', $sales_order_ids)->get(['name', 'creation', 'owner', 'status', 'sales_order'])->groupBy('sales_order');
 
                 $sales_order = collect($sales_order_data->items())->map(function ($q) use ($delivery_note_data){
                     $delivery_note_id = $dr_creation = $dr_owner = $dr_status = null;
