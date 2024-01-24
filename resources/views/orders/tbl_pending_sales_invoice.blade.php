@@ -2,7 +2,7 @@
     $is_production = Session::has('is_production') ? Session::get('is_production') : false;
     $erp_url = config('erp.base_url');
 @endphp
-@forelse ($sales_order_data as $order)
+@forelse ($sales_order as $order)
     @php
         $sales_order_id = $order->sales_order_id;
         switch ($order->status) {

@@ -1014,23 +1014,38 @@ class OrderController extends Controller
                     return response()->json(['count' => $sales_order_data]);
                 }
 
-                $sales_order_data = DB::table('tabSales Order as so')
-                    ->leftJoin('tabDelivery Note as dr', function ($q){
-                        return $q->on('dr.sales_order', 'so.name');
-                    })
-                    ->where('so.docstatus', 1)->where('so.per_billed', '<', 100)
-                    ->whereNotIn('so.status', ['Completed', 'Closed', 'Canceled'])->whereIn('so.customer', $customers)
-                    ->select('so.name as sales_order_id', 'so.creation', 'so.customer', 'so.status', 'so.owner', 'so.po_no', 'dr.name as delivery_note_id', 'dr.creation as dr_creation', 'dr.owner as dr_owner', 'dr.status as dr_status')
-                    ->orderByDesc('so.creation')
+                $sales_order_data = DB::table('tabSales Order')
+                    ->where('docstatus', 1)->where('per_billed', '<', 100)
+                    ->whereNotIn('status', ['Completed', 'Closed', 'Canceled'])->whereIn('customer', $customers)
+                    ->select('name as sales_order_id', 'creation', 'customer', 'status', 'owner', 'po_no')
+                    ->orderByDesc('creation')
                     ->paginate(20);
-                    
                 $sales_order_ids = collect($sales_order_data->items())->pluck("sales_order_id");
+
+                $delivery_note_data = DB::table('tabDelivery Note')->whereIn('sales_order', $sales_order_ids)->get(['name', 'creation', 'owner', 'status'])->groupBy('sales_order');
+
+                $sales_order = collect($sales_order_data->items())->map(function ($q) use ($delivery_note_data){
+                    $delivery_note_id = $dr_creation = $dr_owner = $dr_status = null;
+                    if(isset($delivery_note_data[$q->sales_order_id])){
+                        $dr = $delivery_note_data[$q->sales_order_id][0];
+                        $delivery_note_id = $dr->name;
+                        $dr_creation = $dr->creation;
+                        $dr_owner = $dr->owner;
+                        $dr_status = $dr->status;
+                    }
+                    $q->delivery_note_id = $delivery_note_id;
+                    $q->dr_creation = $dr_creation;
+                    $q->dr_owner = $dr_owner;
+                    $q->dr_status = $dr_status;
+
+                    return $q;
+                });
 
                 $sales_order_item = DB::table('tabSales Order Item')->whereIn('parent', $sales_order_ids)
                     ->select('name', 'creation', 'parent', 'item_code', 'delivery_date', 'description', 'qty', 'uom', 'rate', 'amount')
                     ->get()->groupBy('parent');
 
-                return view('orders.tbl_pending_sales_invoice', compact('sales_order_data', 'sales_order_item'));
+                return view('orders.tbl_pending_sales_invoice', compact('sales_order_data', 'sales_order', 'sales_order_item'));
             }
 
             return view('orders.pending_sales_invoice');
