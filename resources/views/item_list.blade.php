@@ -32,6 +32,9 @@
         line-height: 15px !important;
         margin-top: 0 !important;
     }
+    .min-width-50 {
+        min-width: 50%;
+    }
 </style>
 @endsection
 
@@ -62,7 +65,7 @@
                     <div class="col-4">
                         <div class="row">
                             <div class="col-8">
-                                <input type="text" class="form-control" name="search" placeholder="Search...">
+                                <input type="text" class="form-control" name="search" placeholder="Search Item SKU / Description">
                             </div>
                             <div class="col-4">
                                 <button class="btn btn-primary search-item"><i class="fa fa-search"></i>&nbsp;Search</button>
@@ -70,7 +73,7 @@
                         </div>
                     </div>
                     <div class="col-3 offset-5 d-flex justify-content-end align-items-center">
-                        <button class="btn btn-sm btn-info" data-toggle="modal" data-target="#sync-modal"><i class="fas fa-sync"></i> Sync Inventory</button>
+                        <button class="btn btn-info" data-toggle="modal" data-target="#sync-modal"><i class="fas fa-sync"></i> Sync Inventory</button>
 
                         <div class="modal fade" id="sync-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                             <div class="modal-dialog" role="document">
@@ -83,7 +86,7 @@
                                     </div>
                                     <div class="modal-body text-center">
                                         <h4>Sync Lazada Product Qty with ERP Stocks?</h4> <br>
-                                        <small><b>Note: </b> Product Qty will be synced with Inventory Stocks in Warehouse B</small>
+                                        <small><b>Note: </b> Product stock qty will be synced with ERP actual qty in warehouse assigned per item.</small>
                                     </div>
                                     <div class="modal-footer">
                                         <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>

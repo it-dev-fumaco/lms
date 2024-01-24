@@ -59,7 +59,7 @@
                     <button class="btn btn-sm btn-secondary open-items-modal" data-sku="{{ $product_sku }}" data-toggle="modal" data-target="#item-{{ $product_sku }}-modal"><i class="far fa-edit"></i> Edit</button>
 
                     <div class="modal fade" id="item-{{ $product_sku }}-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                        <div class="modal-dialog modal-lg" role="document">
+                        <div class="modal-dialog min-width-50" role="document">
                             <div id="{{ $product_sku }}-container" class="modal-content">
                                 <form class="sku-form" action="/save_barcodes" method="post">
                                     <div class="modal-header bg-teal">
@@ -75,62 +75,62 @@
                                             <div class="col-2">
                                                 <img src="{{ $item['image'] }}" class="w-100">
                                             </div>
-                                            <div class="col-6 font-size-12pt text-justify">
+                                            <div class="col-6 font-size-12pt text-justify p-3">
                                                 <b>{{ $product_sku }}</b>
-                                                @if ($item_code)
-                                                    <span class="badge badge-primary">{{ $item_code }}</span>
-                                                @endif
                                                 @if ($item['variant'])
                                                     <span class="d-block">{{ $item['variant'] }}</span>
                                                 @endif
                                                 <small class="text-muted d-block">{{ strip_tags($item['name']) }}</small>
+                                                @if ($item_code)
+                                                <p class="mt-2">
+                                                    <span class="font-weight-bold">ERP Item Code: </span>
+                                                    <span class="badge badge-primary">{{ $item_code }}</span>
+                                                </p>
+                                            @endif
                                             </div>
                                             <div class="col-4" id="{{ $product_sku }}-select-container">
+                                                <h6 class="text-center font-weight-bold">Assign ERP Item Code</h6>
                                                 <div class="row">
-                                                    <div class="col-12 mb-2 d-flex justify-content-center align-items-center">
+                                                    <div class="col-9 mb-2 d-flex justify-content-center align-items-center">
                                                         <select id="{{ $product_sku }}-select2" name="item[{{ $product_sku }}]" class="items-selection width-100 h-100 max-width-500px" value="{{ $item_code }}" required></select>
                                                         <input type="hidden" class="form-control font-responsive" name="barcodes[{{ $product_sku }}]" value="{{ $product_sku }}" required>
                                                     </div>
-                                                    @php
-                                                        $save_column = 'col-12';
-                                                        if($warehouse && number_format($item['qty']) != $erp_qty){
-                                                            $save_column = 'col-4';
-                                                        }
-                                                    @endphp
-                                                    @if ($warehouse && number_format($item['qty']) != $erp_qty)
-                                                        <div class="col-8">
-                                                            <button type="button" class="btn btn-sm btn-primary w-100" data-toggle="modal" data-target="#sync-{{ $product_sku }}-modal"><i class="fas fa-sync"></i> Sync Inventory</button>
+                                                    <div class="col-3">
+                                                        <button type="submit" class="btn btn-sm btn-info w-100"><i class="fa fa-check"></i> Save</button>
+                                                    </div>
+                                                    @if ($warehouse != 'No Assigned ERP Item Code' && number_format($item['qty']) != $erp_qty)
+                                                    <div class="col-12 mt-2 p-3">
+                                                        <button type="button" class="btn btn-primary pl-3 pr-3 pt-2 pb-2" data-toggle="modal" data-target="#sync-{{ $product_sku }}-modal">
+                                                            <i class="fas fa-sync"></i> Sync Inventory
+                                                        </button>
 
-                                                            <div class="modal fade" id="sync-{{ $product_sku }}-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                                                <div class="modal-dialog" role="document">
-                                                                    <div class="modal-content">
-                                                                        <div class="modal-header bg-teal">
-                                                                            <h5 class="modal-title" id="exampleModalLabel">Sync Items</h5>
-                                                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                                                <span aria-hidden="true">&times;</span>
-                                                                            </button>
-                                                                        </div>
-                                                                        <div class="modal-body text-center">
-                                                                            <h4>Sync Lazada Product Qty with ERP Stocks?</h4> <br>
-                                                                            <small><b>Note: </b> Product Qty will be synced with Inventory Stocks in Warehouse B</small>
-                                                                        </div>
-                                                                        <div class="modal-footer">
-                                                                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                                                                            <button type="button" class="btn btn-primary sync-items" data-sku="{{ $product_sku }}">Sync <i class="fa fa-sync fa-spin loading-icon d-none"></i></button>
-                                                                        </div>
+                                                        <div class="modal fade" id="sync-{{ $product_sku }}-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                                            <div class="modal-dialog modal-lg" role="document">
+                                                                <div class="modal-content">
+                                                                    <div class="modal-header bg-teal">
+                                                                        <h5 class="modal-title" id="exampleModalLabel">Sync Items</h5>
+                                                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                                            <span aria-hidden="true">&times;</span>
+                                                                        </button>
+                                                                    </div>
+                                                                    <div class="modal-body text-center">
+                                                                        <h4>Sync Lazada Product Qty with ERP Stocks?</h4> <br>
+                                                                        <small><b>Note: </b> Product stock qty will be synced with ERP actual qty in warehouse <b>{{ $warehouse }}</b></small>
+                                                                    </div>
+                                                                    <div class="modal-footer">
+                                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                                                        <button type="button" class="btn btn-primary sync-items" data-sku="{{ $product_sku }}">Sync <i class="fa fa-sync fa-spin loading-icon d-none"></i></button>
                                                                     </div>
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                    @endif
-                                                    <div class="{{ $save_column }}">
-                                                        <button type="submit" class="btn btn-sm btn-primary w-100"><i class="fa fa-check"></i> Save</button>
                                                     </div>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </div>
                                         <hr>
-                                        <div class="row">
+                                        <div class="row mb-3">
                                             <div class="col-4 text-center p-1">
                                                 <b>Lazada Price</b>
                                             </div>
@@ -141,14 +141,14 @@
                                                 <b>ERP Qty</b>
                                             </div>
 
-                                            <div class="col-4 text-center p-1">
+                                            <div class="col-4 text-center p-1 h5">
                                                 ₱ {{ number_format($item['price'], 2) }}
                                             </div>
-                                            <div class="col-4 text-center p-1">
+                                            <div class="col-4 text-center p-1 h5">
                                                 <b>{{ number_format($item['qty']) }}</b>
                                                 <small class="d-block">{{ $uom }}</small>
                                             </div>
-                                            <div class="col-4 text-center p-1">
+                                            <div class="col-4 text-center p-1 h5">
                                                 @if ($erp_qty)
                                                     <b>{{ $erp_qty }}</b>
                                                     <small class="d-block">{{ $uom }}</small>

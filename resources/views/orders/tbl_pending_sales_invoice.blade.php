@@ -46,7 +46,7 @@
                     <div class="col-6">
                         <div class="row">
                             <div class="col-1 d-flex justify-content-center align-items-center">
-                                <img src='{{ asset("images/$icon") }}' alt="" class="w-100">
+                                <img src='{{ asset("images/$icon") }}' alt="" class="w-75">
                             </div>
                             <div class="col-11 d-flex justify-content-start align-items-center">
                                 <h6 class="m-0">
