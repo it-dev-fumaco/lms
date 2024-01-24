@@ -4,12 +4,12 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 
-use App\Traits\TikTokTrait;
+use App\Traits\TKTrait;
 use App\Traits\GeneralTrait;
 
 class TiktokCommand extends Command
 {
-    use TikTokTrait;
+    use TKTrait;
     use GeneralTrait;
     /**
      * The name and signature of the console command.

@@ -8,11 +8,11 @@ use Illuminate\Support\Facades\Http;
 use Session;
 
 use App\Traits\LazadaTrait;
-use App\Traits\TikTokTrait;
+use App\Traits\TKTrait;
 trait ERPTrait
 {
     use LazadaTrait;
-    use TikTokTrait;
+    use TKTrait;
 
     // protected $lazCustomer = "LAZADA E-SERVICES PHILIPPINES, INC.";
     protected $ecom_customers = [

@@ -23,7 +23,8 @@ class CustomCspPolicy extends Basic
             'https://*.google-analytics.com',
             'https://*.googletagmanager.com',
             'https://*.fumaco.org',
-            'https://p16-oec-va.ibyteimg.com'
+            'https://p16-oec-va.ibyteimg.com',
+            'https://athena.fumaco.org'
         ];
 
         foreach ($allowed_resources as $resource) {

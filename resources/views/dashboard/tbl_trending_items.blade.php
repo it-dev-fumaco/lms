@@ -18,7 +18,7 @@
                 <td class="text-justify font-size-11pt">
                     <div class="row">
                         <div class="col-1 align-middle">
-                            <img src="http://athenaerp.fumaco.local/storage/{{ $image }}" class="w-100">
+                            <img src="https://athena.fumaco.org/storage/{{ $image }}" class="w-100">
                         </div>
                         <div class="col-11">
                             <b>{{ $item->item_code }}</b> - {{ strip_tags($item->description) }}
