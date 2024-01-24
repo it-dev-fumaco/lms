@@ -57,7 +57,7 @@
 @endsection
 
 @section('script')
-    <script>
+    <script nonce="{{ csp_nonce() }}">
         $(document).ready(function (){
             const showNotification = (color, message, icon) => {
                 $.notify({
