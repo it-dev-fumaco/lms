@@ -165,7 +165,7 @@
                         <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                             <div class="modal-dialog" role="document">
                                 <div class="modal-content text-left">
-                                    <form action="/create/sales_order" method="post">
+                                    <form action="/create/sales_order" class="trigger-form" method="post">
                                         @csrf
                                         <div class="modal-header bg-success">
                                             <h5 class="modal-title font-weight-bold">Create a Sales Order</h5>
@@ -177,10 +177,16 @@
                                             <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
                                             <input type="hidden" name="order_number" value="{{ $data->order_number }}">
                                             <input type="hidden" name="platform" value="{{ $platform }}">
+                                            
+                                            <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                <span class="sr-only">Loading...</span>
+                                            </div>
                                         </div>
                                         <div class="modal-footer">
                                             <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                            <button type="submit" class="btn btn-primary"><i class="fa fa-plus"></i> Create</button>
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="fa fa-plus"></i> Create
+                                            </button>
                                         </div>
                                     </form>
                                 </div>
@@ -290,7 +296,7 @@
                                         </button>
 
                                         <div class="modal fade" id="confirm-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                            <form action="/orders/{{ $platform }}/confirm_order" method="POST">
+                                            <form action="/orders/{{ $platform }}/confirm_order" class="trigger-form" method="POST">
                                                 @csrf
                                                 <div class="modal-dialog" role="document">
                                                     <div class="modal-content">
@@ -307,10 +313,16 @@
                                                             <div class="callout callout-info">
                                                                 <small><b>* Note: Confirming this order will automatically generate<br/>an approved Sales Order and a Draft Delivery Receipt</b></small>
                                                             </div>
+
+                                                            <div class="text-center">
+                                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                                    <span class="sr-only">Loading...</span>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                         <div class="modal-footer">
                                                             <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                            <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Confirm</button>
+                                                            <button type="submit" class="btn btn-primary trigger-preloader"><i class="fas fa-check"></i> Confirm</button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -325,7 +337,7 @@
 
                                         <div class="modal fade" id="arrange-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                             <div class="modal-dialog" role="document">
-                                                <form action="/ready_to_ship" method="POST">
+                                                <form action="/ready_to_ship" class="trigger-form" method="POST">
                                                     @csrf
                                                     <div class="modal-content">
                                                         <div class="modal-header bg-info">
@@ -340,6 +352,12 @@
                                                             <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
                                                             <div class="callout callout-info">
                                                                 <small><b>* Note: Updating this order will automatically submit its Delivery Receipt</b></small>
+                                                            </div>
+
+                                                            <div class="text-center">
+                                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                                    <span class="sr-only">Loading...</span>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">
@@ -360,7 +378,7 @@
                                         <div class="modal fade" id="create-si-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                             <div class="modal-dialog" role="document">
                                                 <div class="modal-content text-left">
-                                                    <form action="/create/sales_invoice" method="post">
+                                                    <form action="/create/sales_invoice" class="trigger-form" method="post">
                                                         @csrf
 
                                                         <div class="modal-header bg-success">
@@ -374,6 +392,12 @@
                                                             <input type="hidden" name="salesOrderId" value="{{ $sales_order['name'] }}">
                                                             <div class="callout callout-info">
                                                                 <small><b>* Note: Completing this order will automatically generate a submitted Sales Invoice</b></small>
+                                                            </div>
+
+                                                            <div class="text-center">
+                                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                                    <span class="sr-only">Loading...</span>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">
@@ -601,7 +625,7 @@
                                 <div class="modal fade" id="print-all-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <div class="modal-content">
-                                            <form action="/orders/{{ $platform }}/utils/print" id="print-form" method="post">
+                                            <form action="/orders/{{ $platform }}/utils/print" id="print-form" method="post" data-target="_blank">
                                                 @csrf
                                                 <div class="modal-header bg-warning">
                                                     <h5 class="modal-title font-weight-bold">Print AWB</h5>
@@ -613,6 +637,10 @@
                                                     <p class="text-center">Print all AWB for Order <b>{{ $data->order_id }}</b> ?</p>
                                                     <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
                                                     <input type="hidden" name="document" required value="SHIPPING_LABEL">
+
+                                                    <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                        <span class="sr-only">Loading...</span>
+                                                    </div>
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
@@ -943,6 +971,30 @@
             $(document).on('click', '#print-sales-order', function (e){
                 e.preventDefault()
                 $("#sales-order-print-container").printThis({removeInline: false})
+            })
+
+            $(document).on('submit', '.trigger-form', function (e){
+                e.preventDefault()
+                const form = $(this)
+
+                $(this).find('.action-preloader').removeClass('d-none')
+                $(this).find(':submit').attr('disabled', true)
+
+                $.ajax({
+                    type: 'POST',
+                    url: form.attr('action'),
+                    data: form.serialize(),
+                    success: (response) => {
+                        location.reload()
+                        $('.modal').modal('hide')
+                        form.find('.action-preloader').addClass('d-none')
+                    },
+                    error: (error, xhr, e) => {
+                        form.find('.action-preloader').addClass('d-none')
+                        form.find(':submit').attr('disabled', false)
+                        showNotification("danger", 'An error occured while loading order.', "fa fa-info")
+                    }
+                })
             })
 
             $(document).on('submit', '#print-form', function (e){
