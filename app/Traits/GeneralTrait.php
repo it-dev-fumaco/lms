@@ -45,7 +45,7 @@ trait GeneralTrait
     public function getJson($file){
         try {
             $log_data = [];
-            if(Storage::disk('public')->exists($file)){
+            if(Storage::disk('public')->exists("$file.json")){
                 $log_data = json_decode(file_get_contents(storage_path("/app/public/$file.json")), true);
             }
 

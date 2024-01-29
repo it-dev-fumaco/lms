@@ -197,7 +197,7 @@ class LoginController extends Controller
             Session::put('logged_user.verified', 1);
             $user_arr = Session::get('logged_user');
 
-            $log_data = $this->getJson('logs.json');
+            $log_data = $this->getJson('logs');
             $log_data = isset($log_data['login']) ? $log_data['login'] : [];
 
             $log_data = collect($log_data)->merge([$user_arr]);
