@@ -170,37 +170,47 @@ class LoginController extends Controller
     }
 
     public function verifyForm(){
-        if(!Cache::has('OTP')){
+        try {
+            if(!Cache::has('OTP')){
+                return redirect('/login');
+            }
+
+            return view('verify_login');
+        } catch (\Throwable $th) {
+            $this->flushCurrentUser();
             return redirect('/login');
         }
-
-        return view('verify_login');
     }
 
     public function verify(Request $request){
-        if(!Cache::has('OTP')){
-            return redirect('/login')->withErrors('OTP has expired. Please login again.');
+        try {
+            if(!Cache::has('OTP')){
+                return redirect('/login')->withErrors('OTP has expired. Please login again.');
+            }
+
+            $otp = Cache::get('OTP');
+            if($otp != $request->otp){
+                return redirect()->back()->withErrors('Incorrect OTP. Please try again');
+            }
+
+            Cache::forget('OTP');
+            Session::put('logged_user.verified', 1);
+            $user_arr = Session::get('logged_user');
+
+            $log_data = $this->getJson('logs.json');
+            $log_data = isset($log_data['login']) ? $log_data['login'] : [];
+
+            $log_data = collect($log_data)->merge([$user_arr]);
+
+            $log['login'] = $log_data;
+
+            Storage::disk('public')->put('logs.json', json_encode($log));
+
+            return redirect('/');
+        } catch (\Throwable $th) {
+            $this->flushCurrentUser();
+            return redirect('/login');
         }
-
-        $otp = Cache::get('OTP');
-        if($otp != $request->otp){
-            return redirect()->back()->withErrors('Incorrect OTP. Please try again');
-        }
-
-        Cache::forget('OTP');
-        Session::put('logged_user.verified', 1);
-        $user_arr = Session::get('logged_user');
-
-        $log_data = $this->getJson('logs.json');
-        $log_data = isset($log_data['login']) ? $log_data['login'] : [];
-
-        $log_data = collect($log_data)->merge([$user_arr]);
-
-        $log['login'] = $log_data;
-
-        Storage::disk('public')->put('logs.json', json_encode($log));
-
-        return redirect('/');
     }
 
     public function failedLogin($data){
@@ -229,10 +239,16 @@ class LoginController extends Controller
     }
 
     public function logout(){
+        $this->flushCurrentUser();
+
+        return redirect('/login');
+    }
+
+    private function flushCurrentUser(){
         Cache::forget('OTP');
         Session::forget('logged_user');
         Session::flush();
 
-        return redirect('/login');
+        return 1;
     }
 }
