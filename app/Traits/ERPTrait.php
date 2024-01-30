@@ -213,7 +213,7 @@ trait ERPTrait
                 }
                 
                 if(!$item_code){
-                    throw new \ErrorException("Item SKU $sku is not to any Item in ERP");
+                    throw new \ErrorException("Item SKU $sku is not assigned to any Item in ERP");
                 }
 
                 if (array_key_exists($sku, $items)) {
