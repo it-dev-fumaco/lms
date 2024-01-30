@@ -198,12 +198,18 @@ trait ERPTrait
                         $sku = $item['sku_id'];
                         $item_code = $item['seller_sku'];
                         $rate = $item['sku_original_price'];
+                        $status = $item['status'];
                         break;
                     default:
                         $sku = $item->sku;
                         $item_code = $this->getItemCode($sku);
                         $rate = $item->item_price;
+                        $status = $item->status;
                         break;
+                }
+
+                if($status == 'canceled'){
+                    continue;
                 }
                 
                 if(!$item_code){
@@ -495,7 +501,7 @@ trait ERPTrait
 
             return $this->erpOperation('POST', 'Sales Invoice', $body);
         } catch (\Throwable $th) {
-            throw new \Exception('An error occured while creating Sales Invoice. Please contact your system administrator.', 500);
+            throw $th;
         }
     }
 }

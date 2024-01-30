@@ -275,6 +275,10 @@ class MainController extends Controller
                     break;
             }
 
+            $ordered_items = collect($ordered_items)->filter(function ($q){
+                return $q->status != 'canceled';
+            })->values()->all();
+
             $sales_order_data = $response['data'];
             $salesOrderNo = $sales_order_data['name'];
 
@@ -284,6 +288,7 @@ class MainController extends Controller
 
             return redirect()->back()->with('success', 'Sales Order Created!');
         } catch (\Throwable $th) {
+            throw $th;
             return redirect()->back()->with('error', $th->getMessage());
         }
     }

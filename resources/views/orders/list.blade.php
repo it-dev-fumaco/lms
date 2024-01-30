@@ -109,7 +109,7 @@
             @foreach ($order['order_items'] as $tracking_code => $items)
                 @foreach ($items as $item_code => $item)
                     @php
-                        switch ($order['order_status']) {
+                        switch ($item['status']) {
                             case 'confirmed':
                             case 'shipped_back_success':
                             case 'shipped':
@@ -166,8 +166,8 @@
                         </div>
                         <div class="col-2 text-center">
                             @if ($loop->first)
-                            <span class="badge badge-{{ $status }} text-uppercase">{{ str_replace('_', ' ', $order['order_status']) }}</span> <br>
-                            @if (!in_array($order['order_status'], ['confirmed', 'delivered', 'completed', 'canceled']))
+                            <span class="badge badge-{{ $status }} text-uppercase">{{ str_replace('_', ' ', $item['status']) }}</span> <br>
+                            @if (!in_array($item['status'], ['confirmed', 'delivered', 'completed', 'canceled']))
                                 @if ($item['sla_diff'])
                                     <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
                                 @else
