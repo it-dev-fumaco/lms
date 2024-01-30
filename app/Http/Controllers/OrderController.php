@@ -1189,13 +1189,12 @@ class OrderController extends Controller
             $salesOrderId = $request->salesOrderId;
 
             $response = $this->erpCreateSalesInvoice($salesOrderId);
-            $response = json_decode($response, true);
 
             if(!isset($response['data'])){
                 throw new \ErrorException("Error Processing Request", 1);
             }
 
-            return redirect()->back()->with(['success' => 'Order Completed']);
+            return redirect()->back()->with(['success' => 'Order Completed!']);
         } catch (\Throwable $th) {
             return redirect()->back()->with(['error' => 'An error occured while updating order.']);
         }
