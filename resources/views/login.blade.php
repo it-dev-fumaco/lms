@@ -52,7 +52,7 @@
 @section('script')
     <script nonce="{{ csp_nonce() }}">
         $(document).ready(function (){
-            const lockoutKey = 'lockout_{{ request()->old("email") }}'
+            const lockoutKey = 'lockout_{{ str_replace(".", null, request()->old("email")) }}'
 
             const clearLockout = () => {
                 $.ajax({

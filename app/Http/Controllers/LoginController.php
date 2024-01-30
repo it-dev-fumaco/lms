@@ -45,11 +45,13 @@ class LoginController extends Controller
 
     public function login(Request $request){
         try {
-            $lockoutKey = 'lockout_' . $request->email;
+            $username = str_replace('@fumaco.local', null, $request->email);
+            $lock_username = str_replace('.', null, $request->email);
+            $lockoutKey = 'lockout_' . $lock_username;
 
             if(Cache::get($lockoutKey)){
                 $log = [
-                    'username' => $request->email,
+                    'username' => $username,
                     'ip' => $request->ip(),
                     'timestamp' => Carbon::now()->toDateTimeString(),
                     'attempts' => 1,
@@ -71,7 +73,6 @@ class LoginController extends Controller
                 return redirect()->back()->withErrors($validator)->withInput($request->except('password'));
             }
 
-            $username = str_replace('@fumaco.local', null, $request->email);
             $full_username = $username . '@fumaco.local';
 
             $ldap_groups = env('LDAP_GROUPS', '');
@@ -126,20 +127,18 @@ class LoginController extends Controller
                 }
 
                 $attempts = Cache::increment($lockoutKey.'_attempts', 1);
-                // $locked_out = 0;
 
                 $log = [
                     'username' => $request->email,
                     'ip' => $request->ip(),
                     'timestamp' => Carbon::now()->toDateTimeString(),
-                    'attempts' => $attempts
-                    // 'locked_out' => $locked_out
+                    'attempts' => $attempts,
+                    'lockout_key' => $lockoutKey
                 ];
 
                 if ($attempts >= 3) {
                     Cache::put($lockoutKey, true, Carbon::now()->addMinutes(45));
                     Cache::put($lockoutKey.'_timestamp', Carbon::now()->toDateTimeString(), Carbon::now()->addMinutes(45));
-                    // $locked_out = 1;
     
                     $error = 'Too many failed attempts. Please try again later.';
                     $this->sendMail('it@fumaco.com', 'LMS - A User has been locked out', 'mail_templates/lockout', $log);
@@ -170,47 +169,37 @@ class LoginController extends Controller
     }
 
     public function verifyForm(){
-        try {
-            if(!Cache::has('OTP')){
-                return redirect('/login');
-            }
-
-            return view('verify_login');
-        } catch (\Throwable $th) {
-            $this->flushCurrentUser();
+        if(!Cache::has('OTP')){
             return redirect('/login');
         }
+
+        return view('verify_login');
     }
 
     public function verify(Request $request){
-        try {
-            if(!Cache::has('OTP')){
-                return redirect('/login')->withErrors('OTP has expired. Please login again.');
-            }
-
-            $otp = Cache::get('OTP');
-            if($otp != $request->otp){
-                return redirect()->back()->withErrors('Incorrect OTP. Please try again');
-            }
-
-            Cache::forget('OTP');
-            Session::put('logged_user.verified', 1);
-            $user_arr = Session::get('logged_user');
-
-            $log_data = $this->getJson('logs');
-            $log_data = isset($log_data['login']) ? $log_data['login'] : [];
-
-            $log_data = collect($log_data)->merge([$user_arr]);
-
-            $log['login'] = $log_data;
-
-            Storage::disk('public')->put('logs.json', json_encode($log));
-
-            return redirect('/');
-        } catch (\Throwable $th) {
-            $this->flushCurrentUser();
-            return redirect('/login');
+        if(!Cache::has('OTP')){
+            return redirect('/login')->withErrors('OTP has expired. Please login again.');
         }
+
+        $otp = Cache::get('OTP');
+        if($otp != $request->otp){
+            return redirect()->back()->withErrors('Incorrect OTP. Please try again');
+        }
+
+        Cache::forget('OTP');
+        Session::put('logged_user.verified', 1);
+        $user_arr = Session::get('logged_user');
+
+        $log_data = $this->getJson('logs.json');
+        $log_data = isset($log_data['login']) ? $log_data['login'] : [];
+
+        $log_data = collect($log_data)->merge([$user_arr]);
+
+        $log['login'] = $log_data;
+
+        Storage::disk('public')->put('logs.json', json_encode($log));
+
+        return redirect('/');
     }
 
     public function failedLogin($data){
@@ -239,16 +228,10 @@ class LoginController extends Controller
     }
 
     public function logout(){
-        $this->flushCurrentUser();
-
-        return redirect('/login');
-    }
-
-    private function flushCurrentUser(){
         Cache::forget('OTP');
         Session::forget('logged_user');
         Session::flush();
 
-        return 1;
+        return redirect('/login');
     }
 }

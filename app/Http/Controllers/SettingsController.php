@@ -125,7 +125,7 @@ class SettingsController extends Controller
 
     public function loginLogs(Request $request){
         try {
-            $logs = $this->getJson('logs');
+            $logs = $this->getJson('logs.json');
             $logs = isset($logs['login']) ? $logs['login'] : [];
 
             $logs = collect($logs)->map(function ($q){
@@ -144,19 +144,17 @@ class SettingsController extends Controller
     public function unlockAccount(Request $request){
         try {
             $key = $request->key;
-            $ip = $request->ip;
             $locked_users = Cache::get('lockedout_users');
-
-            if(isset($locked_users)){
-                unset($locked_users[$key]);
-            }
             
-            $locked_users = collect($locked_users)->values()->all();
+            $locked_users = collect($locked_users)->filter(function ($user) use ($key){
+                return $user['lockout_key'] != $key;
+            })->values()->all();
 
             Cache::forget('lockedout_users');
-            Cache::forget("lockout_$ip");
-            Cache::forget("lockout_${ip}_attempts");
-            Cache::forget("lockout_${ip}_timestamp");
+            Cache::forget($key);
+            Cache::forget("${key}_attempts");
+            Cache::forget("${key}_timestamp");
+
             Cache::put('lockedout_users', $locked_users);
 
             return response()->json(['success' => 1, 'message' => "Account Unlocked!"]);
