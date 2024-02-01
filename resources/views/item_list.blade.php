@@ -220,11 +220,6 @@
 
         load()
 
-        $(document).on('click', '.remove-row', function (e){
-            e.preventDefault();
-            $(this).closest('.row').remove();
-        })
-
         $(document).on('submit', '.sku-form', function (e){
             e.preventDefault();
             const form = $(this)
