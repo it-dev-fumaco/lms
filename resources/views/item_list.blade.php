@@ -220,24 +220,6 @@
 
         load()
 
-        const add_store_row = () => {
-            const row = '<div class="row p-0">' +
-                '<div class="col-11">' +
-                    '<input type="text" class="form-control mb-1" name="barcode[]" value="">' +
-                '</div>' +
-                '<div class="col-1 d-flex justify-content-center align-items-center">' +
-                    '<i class="fa fa-remove text-danger remove-row"></i>' +
-                '</div>' +
-            '</div>';
-
-			$('.barcode-input').append(row);
-		}
-
-        $(document).on('click', '.add-barcode-row', function (e){
-            e.preventDefault();
-            add_store_row()
-        })
-
         $(document).on('click', '.remove-row', function (e){
             e.preventDefault();
             $(this).closest('.row').remove();
