@@ -107,7 +107,7 @@
                                                         <input type="hidden" class="form-control font-responsive" name="barcodes[{{ $product_sku }}]" value="{{ $product_sku }}" required>
                                                     </div>
                                                     <div class="col-3">
-                                                        <button type="submit" class="btn btn-sm btn-info w-100">
+                                                        <button type="submit" class="btn btn-sm btn-info w-100 save-barcode-btn">
                                                             <i class="fa fa-save"></i>
 
                                                             <div class="spinner-border spinner-border-sm d-none" role="status">

@@ -248,8 +248,9 @@
             const form = $(this)
             const page = $('#current-page').val()
 
-            const saveIcon = form.find('.fa-save').addClass('d-none')
-            const spinner = form.find('.spinner-border').removeClass('d-none')
+            form.find('.fa-save').addClass('d-none')
+            form.find('.spinner-border').removeClass('d-none')
+            form.find('.save-barcode-btn').attr('disabled', true)
 
             $.ajax({
                 type: 'post',
@@ -261,6 +262,9 @@
                     load(page)
                 },
                 error: (error, xhr, e) => {
+                    form.find('.fa-save').removeClass('d-none')
+                    form.find('.spinner-border').addClass('d-none')
+                    form.find('.save-barcode-btn').attr('disabled', false)
                     showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
                 }
             })
