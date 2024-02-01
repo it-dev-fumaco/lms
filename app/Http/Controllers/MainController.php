@@ -248,7 +248,7 @@ class MainController extends Controller
     public function syncItems(Request $request){
         try {
             $sku = $request->sku ?? null;
-            return $this->lazSyncItems($sku);
+            $this->lazSyncItems($sku);
 
             return response()->json(['success' => 1, 'message' => 'Items Synced!']);
         } catch (\Throwable $th) {
