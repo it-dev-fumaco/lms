@@ -246,7 +246,10 @@
         $(document).on('submit', '.sku-form', function (e){
             e.preventDefault();
             const form = $(this)
-            const page = $('#current-page').val();
+            const page = $('#current-page').val()
+
+            const saveIcon = form.find('.fa-save').addClass('d-none')
+            const spinner = form.find('.spinner-border').removeClass('d-none')
 
             $.ajax({
                 type: 'post',

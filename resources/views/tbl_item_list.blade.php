@@ -107,7 +107,13 @@
                                                         <input type="hidden" class="form-control font-responsive" name="barcodes[{{ $product_sku }}]" value="{{ $product_sku }}" required>
                                                     </div>
                                                     <div class="col-3">
-                                                        <button type="submit" class="btn btn-sm btn-info w-100"><i class="fa fa-save"></i></button>
+                                                        <button type="submit" class="btn btn-sm btn-info w-100">
+                                                            <i class="fa fa-save"></i>
+
+                                                            <div class="spinner-border spinner-border-sm d-none" role="status">
+                                                                <span class="sr-only">Loading...</span>
+                                                            </div>
+                                                        </button>
                                                     </div>
                                                     @if ($warehouse != 'No Assigned ERP Item Code' && number_format($item['qty']) != $erp_qty)
                                                     <div class="col-12 mt-2 p-3">
