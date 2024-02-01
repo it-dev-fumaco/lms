@@ -39,6 +39,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
         Route::prefix('items')->group(function () {
             Route::get('/list', 'MainController@item_list');
             Route::get('/sync', 'MainController@syncItems');
+            Route::post('/allow_sync', 'MainController@allow_sync');
             Route::get('/{id}', 'MainController@item_details_modal');
             Route::post('/barcodes/save', 'MainController@saveSKU');
         });

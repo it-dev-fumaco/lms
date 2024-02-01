@@ -75,7 +75,7 @@ trait LazadaTrait
                     }
                     $item_data = $this->getItemData($item_code, null);
 
-                    if(!$item_data){
+                    if(!$item_data || !$item_data['sync_inventory']){
                         $unable_to_sync[] = $seller_sku;
                         continue;
                     }
@@ -84,7 +84,7 @@ trait LazadaTrait
                     if($sku->quantity == $actual_qty){
                         continue;
                     }
-    
+
                     if($i == 0){
                         $payload .= '<Skus>';
                     }

@@ -1,7 +1,8 @@
 <table class="table table-striped table-bordered">
     <colgroup>
         <col class="width-6">
-        <col class="width-54">
+        <col class="width-44">
+        <col class="width-10">
         <col class="width-10">
         <col class="width-10">
         <col class="width-10">
@@ -13,6 +14,7 @@
             <th class="text-center p-1">Lazada Price</th>
             <th class="text-center p-1">Lazada Qty</th>
             <th class="text-center p-1">ERP Qty</th>
+            <th class="text-center p-1">Allow Sync</th>
             <th class="text-center p-1">Action</th>
         </tr>
     </thead>
@@ -25,6 +27,7 @@
                 $erp_qty = isset($bin_data[$item_code]) ? number_format($bin_data[$item_code]['actual_qty']) : null;
                 $warehouse = isset($bin_data[$item_code]) ? $bin_data[$item_code]['warehouse'] : 'No Assigned ERP Item Code';
                 $uom = isset($bin_data[$item_code]) ? $bin_data[$item_code]['stock_uom'] : null;
+                $sync_inventory = isset($bin_data[$item_code]) ? $bin_data[$item_code]['sync_inventory'] : 0;
             @endphp
             <tr>
                 <td>
@@ -54,6 +57,14 @@
                     <small class="d-block">{{ $uom }}</small>
                     @endif
                     <span class="font-size-8pt text-muted d-block">{{ $warehouse }}</span>
+                </td>
+                <td class="text-center">
+                    <center>
+                        <label class="switch">
+                            <input type="checkbox" class="toggle" name="allow_sync" value="{{ $item_code }}" data-disabled={{ !$item_code ? 1 : 0 }} {{ $sync_inventory ? 'checked' : null }}/>
+                            <span class="slider round"></span>
+                        </label>
+                    </center>
                 </td>
                 <td class="text-center">
                     <button class="btn btn-sm btn-secondary open-items-modal" data-sku="{{ $product_sku }}" data-toggle="modal" data-target="#item-{{ $product_sku }}-modal"><i class="far fa-edit"></i> Edit</button>
@@ -172,7 +183,7 @@
         @endforelse
     </tbody>
 </table>
-
+<input type="hidden" id="current-page" value="{{ $page }}">
 <div id="tbl-pagination" class="float-right mt-2">
     {{ $item_list->withQueryString()->links('pagination::bootstrap-4') }}
 </div>

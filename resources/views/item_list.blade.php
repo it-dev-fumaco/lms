@@ -35,6 +35,66 @@
     .min-width-50 {
         min-width: 50%;
     }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 30px;
+        height: 16px;
+    }
+
+    .switch input { 
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 10px;
+        width: 10px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        -webkit-transition: .4s;
+        transition: .4s;
+    }
+
+    input:checked + .slider {
+        background-color: #2196F3;
+    }
+
+    input:focus + .slider {
+        box-shadow: 0 0 1px #2196F3;
+    }
+
+    input:checked + .slider:before {
+        -webkit-transform: translateX(16px);
+        -ms-transform: translateX(16px);
+        transform: translateX(16px);
+    }
+
+    /* Rounded sliders */
+    .slider.round {
+        border-radius: 34px;
+    }
+
+    .slider.round:before {
+        border-radius: 50%;
+    }
 </style>
 @endsection
 
@@ -186,6 +246,7 @@
         $(document).on('submit', '.sku-form', function (e){
             e.preventDefault();
             const form = $(this)
+            const page = $('#current-page').val();
 
             $.ajax({
                 type: 'post',
@@ -194,7 +255,7 @@
                 success: (response) => {
                     showNotification("success", 'Item SKU has been updated!', "fa fa-info")
                     $('.modal').modal('hide')
-                    load()
+                    load(page)
                 },
                 error: (error, xhr, e) => {
                     showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
@@ -208,6 +269,7 @@
             $('.loading-icon').removeClass('d-none')
 
             const sku = $(this).data('sku') !== undefined ? $(this).data('sku') : '';
+            const page = $('#current-page').val();
 
             $.ajax({
                 type: 'get',
@@ -218,7 +280,7 @@
                         showNotification("success", response.message, "fa fa-info")
                         $('.loading-icon').addClass('d-none')
                         $('.modal').modal('hide')
-                        load()
+                        load(page)
                     }else{
                         showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
                     }
@@ -239,6 +301,33 @@
             const page = $(this).attr('href').split('page=')[1];
             load(page);
         });
+
+        $(document).on('change', 'input[name="allow_sync"]', function (e){
+            const checkbox = $(this)
+            const item_code = checkbox.val()
+            const sync = checkbox.prop('checked') == true ? 1 : 0
+            const _token = "{{ csrf_token() }}"
+
+            if(checkbox.data('disabled')){
+                checkbox.prop('checked', sync ? false : true)
+                showNotification("danger", 'No Assigned ERP Item Code. Please assign an Item Code to allow inventory syncing', "fa fa-info")
+
+                return false
+            }
+
+            $.ajax({
+                type: 'post',
+                url: '/items/allow_sync',
+                data: { item_code, sync, _token },
+                success: (response) => {
+                    showNotification("success", response.message, "fa fa-info")
+                },
+                error: (error, xhr, e) => {
+                    checkbox.prop('checked', sync ? false : true)
+                    showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                }
+            })
+        })
     })
 </script>
 @endsection

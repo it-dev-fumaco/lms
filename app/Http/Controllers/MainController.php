@@ -6,6 +6,7 @@ use App\Traits\ERPTrait;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Session;
+use DB;
 
 class MainController extends Controller
 {
@@ -30,6 +31,7 @@ class MainController extends Controller
             if($request->ajax()){
                 $search_string = $request->search ?? null;
                 $item_list = $this->lazGetItems();
+                $page = $request->page ?? 1;
 
                 if($search_string){
                     $item_list = collect($item_list)->filter(function ($item) use ($search_string) {
@@ -56,7 +58,7 @@ class MainController extends Controller
                     $bin_data[$item_code] = $data;
                 }
 
-                return view('tbl_item_list', compact('item_list', 'items', 'bin_data'));
+                return view('tbl_item_list', compact('item_list', 'items', 'bin_data', 'page'));
             }
             
             return view('item_list');
@@ -93,6 +95,23 @@ class MainController extends Controller
             }
 
             return view('modal_item_list', compact('product_details', 'item_data', 'barcodes', 'item_image', 'item_code'));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function allow_sync(Request $request){
+        try {
+            $item_code = $request->item_code;
+            $sync = $request->sync;
+
+            $update = DB::table('tabItem')->where('name', $item_code)->update(['sync_inventory' => $sync]);
+
+            if(!$update){
+                throw new \ErrorException('An error occured. Please try again');
+            }
+
+            return response()->json(['success' => 1, 'message' => 'Item Updated!']);
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -229,7 +248,7 @@ class MainController extends Controller
     public function syncItems(Request $request){
         try {
             $sku = $request->sku ?? null;
-            $this->lazSyncItems($sku);
+            return $this->lazSyncItems($sku);
 
             return response()->json(['success' => 1, 'message' => 'Items Synced!']);
         } catch (\Throwable $th) {
