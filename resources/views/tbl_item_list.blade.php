@@ -52,7 +52,7 @@
                     <small class="d-block">{{ $uom }}</small>
                 </td>
                 <td class="text-center">
-                    @if ($erp_qty)
+                    @if ($erp_qty != null)
                     <b>{{ $erp_qty }}</b>
                     <small class="d-block">{{ $uom }}</small>
                     @endif
