@@ -7,6 +7,7 @@ use Illuminate\Console\Command;
 
 use App\Traits\LazadaTrait;
 use App\Traits\GeneralTrait;
+use Illuminate\Support\Facades\Cache;
 
 class LazadaCommand extends Command
 {
@@ -45,6 +46,7 @@ class LazadaCommand extends Command
     {
         try {
             if (config('lazada.access_token')) {
+                Cache::forget('refresh_lazada_token_notification');
                 $this->lazRefreshAccessToken(config('lazada.refresh_token'));
                 info('Lazada Refresh Token');
             } else {
@@ -54,7 +56,10 @@ class LazadaCommand extends Command
             return 1;
         } catch (\Throwable $th) {
             //throw $th;
-            $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh');
+            if(!Cache::get('refresh_lazada_token_notification')){
+                Cache::put('refresh_lazada_token_notification', true, Carbon::now()->addMinutes(45));
+                $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh');
+            }
             return 0;
         }
     }
