@@ -57,7 +57,7 @@ class LazadaCommand extends Command
         } catch (\Throwable $th) {
             //throw $th;
             if(!Cache::get('refresh_lazada_token_notification')){
-                Cache::put('refresh_lazada_token_notification', true, Carbon::now()->addMinutes(45));
+                Cache::forever('refresh_lazada_token_notification', true);
                 $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh');
             }
             return 0;

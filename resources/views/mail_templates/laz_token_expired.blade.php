@@ -10,7 +10,7 @@
                 To continue access to Lazada services, please use the link below to generate a new access token: 
             </p>
             <p class="d-block line-height-15px font-size-14pt">
-                <a href="{{ url('/').'/settings/api/lazada' }}">{{ url('/').'/settings/api/lazada' }}</a>
+                <a href="{{ 'https://lms.fumaco.com/settings/api/lazada' }}">{{ 'https://lms.fumaco.com/settings/api/lazada' }}</a>
             </p>
             <br>
             <hr>
