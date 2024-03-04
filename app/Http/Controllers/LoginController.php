@@ -114,6 +114,7 @@ class LoginController extends Controller
     
                     return redirect('/login/verify');
                 } else {
+                    Session::forget('logged_user');
                     return redirect()->back()->withErrors('User not allowed.')
                         ->withInput($request->except('password'));
                 }
