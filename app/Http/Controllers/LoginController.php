@@ -21,7 +21,7 @@ class LoginController extends Controller
             return redirect('/');
         }
 
-        if(Cache::has('OTP')){
+        if($user && $verified == 0){
             return redirect('/login/verify');
         }
 
@@ -170,23 +170,16 @@ class LoginController extends Controller
     }
 
     public function verifyForm(){
-        if(!Cache::has('OTP')){
-            return redirect('/login');
+        $user = Session::get('logged_user');
+        $verified = isset($user['verified']) ? $user['verified'] : 0;
+        if($user && $verified){
+            return redirect('/');
         }
 
         return view('verify_login');
     }
 
     public function verify(Request $request){
-        if(!Cache::has('OTP')){
-            return redirect('/login')->withErrors('OTP has expired. Please login again.');
-        }
-
-        $otp = Cache::get('OTP');
-        if($otp != $request->otp){
-            return redirect()->back()->withErrors('Incorrect OTP. Please try again');
-        }
-
         Cache::forget('OTP');
         Session::put('logged_user.verified', 1);
         $user_arr = Session::get('logged_user');

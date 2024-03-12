@@ -16,7 +16,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
     Route::prefix('login')->group(function () {
         Route::get('/', 'LoginController@loginForm');
         Route::post('/', 'LoginController@login');
-        Route::group(['middleware' => ['session_verify']], function(){
+        Route::group(['middleware' => ['session_auth']], function(){
             Route::get('/verify', 'LoginController@verifyForm');
             Route::post('/verify', 'LoginController@verify');
             Route::get('/send_otp/{number}', 'LoginController@sendOTP');
@@ -27,7 +27,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
     Route::get('/get_lockout_remaining_time/{lockoutKey}', 'LoginController@checkLockout');
     Route::get('/clear_lockout/{lockoutKey}', 'LoginController@clearLockout');
 
-    Route::group(['middleware' => ['session_auth']], function(){
+    Route::group(['middleware' => ['session_auth', 'session_verify']], function(){
         Route::get('/', 'MainController@index');
         Route::get('/get_items', 'MainController@getItems');
         
