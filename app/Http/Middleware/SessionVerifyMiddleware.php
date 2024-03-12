@@ -18,11 +18,16 @@ class SessionVerifyMiddleware
     {
         $user = Session::get('logged_user');
 
-        $is_production = isset($user['user_group']) && $user['user_group'] == 'Production Team'  ? true : false;
-        Session::put('is_production', $is_production);
-
         if($user){
-            return $next($request);
+            $verified = isset($user['verified']) ? $user['verified'] : 0;
+            if($verified == 1){
+                $is_production = isset($user['user_group']) && $user['user_group'] == 'Production Team'  ? true : false;
+                Session::put('is_production', $is_production);
+
+                return $next($request);
+            }else{
+                return redirect('/login/verify');
+            }
         }else{
             return redirect('/login');
         }
