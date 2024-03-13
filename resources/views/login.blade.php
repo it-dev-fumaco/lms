@@ -13,12 +13,12 @@
 
         <!-- Login Tab -->
         <div class="tab-pane fade show active position-relative" id="login-tab" role="tabpanel" aria-labelledby="login-tab">
-            <div id="login-overlay" class="container d-none justify-content-center align-items-center w-100 h-100 position-absolute top-0 right-0" style="z-index: 99; background-color: rgba(255, 255, 255, .4)">
+            <div id="login-overlay" class="container d-none justify-content-center align-items-center w-100 h-100 position-absolute top-0 right-0" style="z-index: 99 !important; background-color: rgba(255, 255, 255, .4) !important">
                 <div class="spinner-border" role="status">
                     <span class="sr-only">Loading...</span>
                 </div>
             </div>
-            <form action="/login" method="post" id="login-form">
+            <form action="/login" method="post" id="login-form" style="z-index: 90 !important">
                 @csrf
                 @if(session('error'))
                 <small class="text-danger">* {{ session('error') }}</small>
@@ -64,12 +64,12 @@
 
         <!-- Verify Tab -->
         <div class="tab-pane fade position-relative" id="verify-tab" role="tabpanel" aria-labelledby="verify-tab">
-            <div id="verify-overlay" class="container d-none justify-content-center align-items-center w-100 h-100 position-absolute top-0 right-0" style="z-index: 99; background-color: rgba(255, 255, 255, .4)">
+            <div id="verify-overlay" class="container d-none justify-content-center align-items-center w-100 h-100 position-absolute top-0 right-0" style="z-index: 99 !important; background-color: rgba(255, 255, 255, .4) !important">
                 <div class="spinner-border" role="status">
                     <span class="sr-only">Loading...</span>
                 </div>
             </div>
-            <form id="verify-form" action="/login/verify" method="post">
+            <form id="verify-form" action="/login/verify" method="post" style="z-index: 90 !important;">
                 @csrf
                 <h5 class="font-weight-bold text-center text-dark mb-3">OTP Verification</h5>
                 <p class="text-center d-block mb-3">Please enter the code that was sent to <b class="user-email"></b></p>
