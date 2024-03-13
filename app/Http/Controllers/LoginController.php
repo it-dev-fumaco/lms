@@ -21,10 +21,6 @@ class LoginController extends Controller
             return redirect('/');
         }
 
-        if($user && $verified == 0){
-            return redirect('/login/verify');
-        }
-
         return view('login');
     }
 
@@ -46,7 +42,7 @@ class LoginController extends Controller
     public function login(Request $request){
         try {
             $username = str_replace('@fumaco.local', null, $request->email);
-            $lock_username = str_replace('.', null, $request->email);
+            $lock_username = str_replace('.', null, $username);
             $lockoutKey = 'lockout_' . $lock_username;
 
             if(Cache::get($lockoutKey)){
@@ -60,7 +56,7 @@ class LoginController extends Controller
 
                 $this->failedLogin($log);
 
-                return redirect()->back()->withErrors('Too many failed attempts. Please try again later.')->withInput($request->except('password'));
+                return response()->json(['success' => 0, 'message' => 'Too many failed attempts. Please try again later.', 'locked' => $lockoutKey]);
             }
 
             $rules = array(
@@ -70,7 +66,7 @@ class LoginController extends Controller
             $validator = Validator::make($request->all(), $rules);
 
             if ($validator->fails()) {
-                return redirect()->back()->withErrors($validator)->withInput($request->except('password'));
+                return response()->json(['success' => 0, 'message' => 'All fields are required.']);
             }
 
             $full_username = $username . '@fumaco.local';
@@ -98,8 +94,7 @@ class LoginController extends Controller
                 if ($isAllowed) {
                     $otp = $this->sendOTP($username);
                     if(!$otp){
-                        return redirect()->back()->withErrors('An error occured while sending OTP. Please try again.')
-                            ->withInput($request->except('password'));
+                        return response()->json(['success' => 0, 'message' => 'An error occured while sending OTP. Please try again.']);
                     }
 
                     $user_arr = [
@@ -112,11 +107,10 @@ class LoginController extends Controller
             
                     Session::put('logged_user', $user_arr);
     
-                    return redirect('/login/verify');
+                    return response()->json(['success' => 1, 'message' => 'User allowed.', 'user' => $full_username]);
                 } else {
                     Session::forget('logged_user');
-                    return redirect()->back()->withErrors('User not allowed.')
-                        ->withInput($request->except('password'));
+                    return response()->json(['success' => 0, 'message' => 'User not allowed.']);
                 }
             } else {
                 Session::forget('logged_user');
@@ -147,11 +141,15 @@ class LoginController extends Controller
 
                 $this->failedLogin($log);
 
-                return redirect()->back()->withErrors($error)->withInput($request->except('password'));
+                sleep(5);
+                return response()->json(['success' => 0, 'message' => $error]);
+                // return redirect()->back()->withErrors($error)->withInput($request->except('password'));
             }
         } catch (\Throwable $th) {
             Session::forget('logged_user');
-            return redirect()->back()->withErrors('An error occured. Please try again')->withInput($request->except('password'));
+            throw $th;
+            return response()->json(['success' => 0, 'message' => 'An error occured. Please try again']);
+            // return redirect()->back()->withErrors('An error occured. Please try again')->withInput($request->except('password'));
         }
     }
 
@@ -165,6 +163,7 @@ class LoginController extends Controller
 
             return 1;
         } catch (\Throwable $th) {
+            // throw $th;
             return 0;
         }
     }
@@ -180,6 +179,16 @@ class LoginController extends Controller
     }
 
     public function verify(Request $request){
+        if(!Cache::has('OTP')){
+            return response()->json(['success' => 0, 'message' => 'OTP has expired. Please login again.']);
+        }
+
+        $otp = Cache::get('OTP');
+        if($otp != $request->otp){
+            sleep(5);
+            return response()->json(['success' => 0, 'message' => 'Incorrect OTP. Please try again.']);
+        }
+
         Cache::forget('OTP');
         Session::put('logged_user.verified', 1);
         $user_arr = Session::get('logged_user');
@@ -193,7 +202,7 @@ class LoginController extends Controller
 
         Storage::disk('public')->put('logs.json', json_encode($log));
 
-        return redirect('/');
+        return response()->json(['success' => 1, 'message' => 'Verified!']);
     }
 
     public function failedLogin($data){

@@ -1,60 +1,145 @@
 @extends('login_layout')
 
 @section('content')
-    <form action="/login" method="post">
-        @csrf
-        @if(session('error'))
-        <small class="text-danger">* {{ session('error') }}</small>
-        @endif
-        <div id="timer-container" class="d-none mb-3">
-            <span class="text-danger text-center">
-                * Your account is temporarily locked due to several failed login attempts. Try again later, and if you still have trouble, contact your System Administrator
-            </span>
-            {{-- <div class="callout callout-danger">
-                <small>
-                    * Your account is temporarily locked due to several login attempts failed, please wait <span id="countdown"></span> to login again, or contact System Administrator
-                </small>
-            </div> --}}
+    <ul class="d-none nav nav-tabs" id="myTab" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" id="login-ctrl" data-toggle="tab" href="#login-tab" role="tab" aria-controls="login-tab" aria-selected="true">Login</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="verify-ctrl" data-toggle="tab" href="#verify-tab" role="tab" aria-controls="verify-tab" aria-selected="false">Verify</a>
+        </li>
+    </ul>
+    <div class="tab-content" id="tab-container">
+
+        <!-- Login Tab -->
+        <div class="tab-pane fade show active position-relative" id="login-tab" role="tabpanel" aria-labelledby="login-tab">
+            <div id="login-overlay" class="container d-none justify-content-center align-items-center w-100 h-100 position-absolute top-0 right-0" style="z-index: 99; background-color: rgba(255, 255, 255, .4)">
+                <div class="spinner-border" role="status">
+                    <span class="sr-only">Loading...</span>
+                </div>
+            </div>
+            <form action="/login" method="post" id="login-form">
+                @csrf
+                @if(session('error'))
+                <small class="text-danger">* {{ session('error') }}</small>
+                @endif
+                <div id="timer-container" class="d-none mb-3">
+                    <span class="text-danger">
+                        * Your account is temporarily locked due to several failed login attempts. Try again later, and if you still have trouble, contact your System Administrator
+                    </span>
+                </div>
+                <div class="input-group mb-3">
+                    <input type="text" name="email" class="form-control" placeholder="Email" required>
+                    <div class="input-group-append">
+                        <div class="input-group-text">
+                            <span class="fas fa-envelope"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="input-group mb-3">
+                    <input type="password" name="password" class="form-control" placeholder="Password" required>
+                    <div class="input-group-append">
+                        <div class="input-group-text">
+                            <span class="fas fa-lock"></span>
+                        </div>
+                    </div>
+                </div>
+                @if ($errors->any())
+                    <div class="input-group mb-2">
+                        @foreach ($errors->all() as $error)
+                            <small class="text-danger">* {{ $error }}</small> <br>
+                        @endforeach
+                    </div>
+                @endif
+                <div class="row">
+                    <div class="col-12">
+                        <button type="submit" id="submit-btn" class="btn btn-primary btn-block">
+                            SIGN IN
+                        </button>
+                        <small id="countdown"></small>
+                    </div>
+                </div>
+            </form>
         </div>
-        <div class="input-group mb-3">
-            <input type="text" name="email" class="form-control" placeholder="Email" required>
-            <div class="input-group-append">
-                <div class="input-group-text">
-                    <span class="fas fa-envelope"></span>
+
+        <!-- Verify Tab -->
+        <div class="tab-pane fade position-relative" id="verify-tab" role="tabpanel" aria-labelledby="verify-tab">
+            <div id="verify-overlay" class="container d-none justify-content-center align-items-center w-100 h-100 position-absolute top-0 right-0" style="z-index: 99; background-color: rgba(255, 255, 255, .4)">
+                <div class="spinner-border" role="status">
+                    <span class="sr-only">Loading...</span>
+                </div>
+            </div>
+            <form id="verify-form" action="/login/verify" method="post">
+                @csrf
+                <h5 class="font-weight-bold text-center text-dark mb-3">OTP Verification</h5>
+                <p class="text-center d-block mb-3">Please enter the code that was sent to <b class="user-email"></b></p>
+                <div class="input-group mb-3">
+                    <input type="text" name="otp" class="form-control" placeholder="OTP" required>
+                    <div class="input-group-append">
+                        <div class="input-group-text">
+                            <span class="fas fa-mobile"></span>
+                        </div>
+                    </div>
+                </div>
+                @if ($errors->any())
+                    <div class="input-group mb-2">
+                        @foreach ($errors->all() as $error)
+                            <small class="text-danger">* {{ $error }}</small> <br>
+                        @endforeach
+                    </div>
+                @endif
+                <div class="row">
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary btn-block text-uppercase">Verify</button>
+                        <div class="d-block text-center mt-2 mb-1">
+                            <a href="#" class="font-weight-bold" data-toggle="modal" data-target="#resend-otp-modal">Resend OTP <i class="fas fa-caret-right"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="resend-otp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="exampleModalLabel">Resend OTP</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body text-center">
+                    <span>Resend OTP to <b class="user-email"></b>?</span>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary send-otp recipient" data-recipient="">Resend</button>
                 </div>
             </div>
         </div>
-        <div class="input-group mb-3">
-            <input type="password" name="password" class="form-control" placeholder="Password" required>
-            <div class="input-group-append">
-                <div class="input-group-text">
-                    <span class="fas fa-lock"></span>
-                </div>
-            </div>
-        </div>
-        @if ($errors->any())
-            <div class="input-group mb-2">
-                @foreach ($errors->all() as $error)
-                    <small class="text-danger">* {{ $error }}</small> <br>
-                @endforeach
-            </div>
-        @endif
-        <div class="row">
-            <div class="col-12">
-                <button type="submit" id="submit-btn" class="btn btn-primary btn-block">SIGN IN</button>
-            </div>
-            <!-- /.col -->
-        </div>
-        
-    </form>
+    </div>
 @endsection
 
 @section('script')
     <script nonce="{{ csp_nonce() }}">
         $(document).ready(function (){
-            const lockoutKey = 'lockout_{{ str_replace(".", null, request()->old("email")) }}'
+            const showNotification = (color, message, icon) => {
+                $.notify({
+                    icon: icon,
+                    message: message
+                },{
+                    type: color,
+                    timer: 500,
+                    z_index: 1060,
+                    placement: {
+                        from: 'top',
+                        align: 'center'
+                    }
+                })
+            }
 
-            const clearLockout = () => {
+            const clearLockout = (lockoutKey) => {
                 $.ajax({
                     url: `/clear_lockout/${lockoutKey}`,
                     type: 'GET',
@@ -63,10 +148,26 @@
                         console.log('cleared!');
                     },
                     error: (error) => {
+                        showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
                     }
-                });
+                })
             }
-            const fetchRemainingTime = () => {
+
+            const sendOTP = (recipient) => {
+                $.ajax({
+                    type: 'get',
+                    url: `/login/send_otp/${recipient}`,
+                    success: (response) => {
+                        $('.modal').modal('hide')
+                        showNotification("success", 'OTP has been sent. Please check your email.', "fa fa-info")
+                    },
+                    error: (error, xhr, e) => {
+                        showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                    }
+                })
+            }
+
+            const fetchRemainingTime = (lockoutKey) => {
                 $.ajax({
                     url: `/get_lockout_remaining_time/${lockoutKey}`,
                     type: 'GET',
@@ -88,11 +189,12 @@
                                 var minutes = Math.floor(timeRemaining / (1000 * 60))
                                 var seconds = Math.floor((timeRemaining % (1000 * 60)) / 1000)
 
-                                $('#countdown').html(minutes + 'm ' + seconds + 's ')
+                                $('#countdown').html(`Time Remaining: (${minutes}m ${seconds}s)`)
 
                                 if (timeRemaining <= 0) {
+                                    $('#countdown').addClass('d-none')
                                     clearInterval(countdownInterval)
-                                    clearLockout()
+                                    clearLockout(lockoutKey)
                                     $('#timer-container').addClass('d-none')
                                     $('#submit-btn').attr('disabled', false)
                                 }
@@ -105,7 +207,69 @@
                 });
             }
 
-            fetchRemainingTime()
+            $(document).on('submit', '#login-form', function (e){
+                e.preventDefault()
+                const form = $(this)
+                $('#login-overlay').removeClass('d-none').addClass('d-flex')
+                $.ajax({
+                    url: `/login`,
+                    type: 'post',
+                    data: form.serialize(),
+                    success: (data) => {
+                        $('#login-overlay').addClass('d-none').removeClass('d-flex')
+
+                        if(data.locked){
+                            fetchRemainingTime(data.locked)
+                        }
+
+                        if(!data.success){
+                            showNotification('danger', data.message, 'fa fa-info')
+                            return false
+                        }
+
+                        const username = data.user
+
+                        $('.recipient').attr('data-recipient', username.split('@')[0])
+                        $('.user-email').text(username.replace(/(?<=.).(?=[^@]*?@)/g, '*'))
+                        $('#myTab a[href="#verify-tab"]').tab('show')
+                    },
+                    error: (error, xhr, system) => {
+                        showNotification('danger', xhr.error, 'fa fa-info')
+                        $('#login-overlay').addClass('d-none').removeClass('d-flex')
+                    }
+                })
+            })
+
+            $(document).on('submit', '#verify-form', function (e){
+                e.preventDefault()
+                const form = $(this)
+                $('#verify-overlay').removeClass('d-none').addClass('d-flex')
+                $.ajax({
+                    url: `/login/verify`,
+                    type: 'post',
+                    data: form.serialize(),
+                    success: (data) => {
+                        $('#verify-overlay').addClass('d-none').removeClass('d-flex')
+                        if(!data.success){
+                            showNotification('danger', data.message, 'fa fa-info')
+                            return false
+                        }
+
+                        showNotification('success', "Verified!", 'fa fa-info')
+                        location.reload()
+                    },
+                    error: (error, xhr, system) => {
+                        showNotification('danger', xhr.error, 'fa fa-info')
+                        $('#verify-overlay').addClass('d-none').removeClass('d-flex')
+                    }
+                })
+            })
+            
+            $(document).on('click', '.send-otp', function (e){
+                e.preventDefault()
+                const recipient = $(this).data('recipient')
+                sendOTP(recipient)
+            })
         });
     </script>
 @endsection
