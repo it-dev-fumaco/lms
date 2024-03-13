@@ -230,7 +230,7 @@
                         const username = data.user
 
                         $('.recipient').attr('data-recipient', username.split('@')[0])
-                        $('.user-email').text(username.replace(/(?<=.).(?=[^@]*?@)/g, '*'))
+                        $('.user-email').text(username.replace(/(?<=.).(?=[^@]*?@)/g, '*').replace('local', 'com'))
                         $('#myTab a[href="#verify-tab"]').tab('show')
                     },
                     error: (error, xhr, system) => {
