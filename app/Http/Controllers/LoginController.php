@@ -168,16 +168,6 @@ class LoginController extends Controller
         }
     }
 
-    public function verifyForm(){
-        $user = Session::get('logged_user');
-        $verified = isset($user['verified']) ? $user['verified'] : 0;
-        if($user && $verified){
-            return redirect('/');
-        }
-
-        return view('verify_login');
-    }
-
     public function verify(Request $request){
         if(!Cache::has('OTP')){
             return response()->json(['success' => 0, 'message' => 'OTP has expired. Please login again.']);
