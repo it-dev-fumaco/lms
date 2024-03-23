@@ -49,6 +49,7 @@ class TiktokCommand extends Command
             
             return 1;
         } catch (\Throwable $th) {
+            $this->slackNotification('Unable to Refresh Tiktok token.');
             return 0;
         }
     }

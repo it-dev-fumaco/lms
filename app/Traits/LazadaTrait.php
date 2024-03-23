@@ -191,6 +191,7 @@ trait LazadaTrait
             return $response;
         } catch (\Throwable $th) {
             $this->sendMail('it@fumaco.com', 'Lazada Access Token is about to expire', 'mail_templates/laz_token_expiry_reminder');
+            $this->slackNotification('An error occured while refreshing Lazada Access Token.');
             throw new \Exception('An error occured while refreshing Lazada Access Token.', 500);
         }
     }

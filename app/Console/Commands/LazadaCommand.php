@@ -51,6 +51,7 @@ class LazadaCommand extends Command
                 info('Lazada Refresh Token');
             } else {
                 $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
+                $this->slackNotification('Lazada Access Token has been Expired');
             }
             
             return 1;
@@ -59,6 +60,7 @@ class LazadaCommand extends Command
             if(!Cache::get('refresh_lazada_token_notification')){
                 Cache::forever('refresh_lazada_token_notification', true);
                 $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh');
+                $this->slackNotification('Unable to Refresh Lazada Access Token');
             }
             return 0;
         }

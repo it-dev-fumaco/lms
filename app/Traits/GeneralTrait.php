@@ -6,6 +6,7 @@ use Mail;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Http;
 
 trait GeneralTrait
 {
@@ -91,6 +92,25 @@ trait GeneralTrait
         } catch (\Throwable $th) {
             // throw $th;
             return 0;
+        }
+    }
+
+    public function slackNotification($message){
+        try {
+            $response = Http::withOptions([
+                'Content-Type' => 'application/json',
+                'verify' => false,
+            ])->post(config('general.slack-webhook'), [
+                'text' => $message
+            ]);
+
+            if($response != 'ok'){
+                return new \ErrorException();
+            }
+
+            return 1;
+        } catch (\Throwable $th) {
+            throw $th;
         }
     }
 }

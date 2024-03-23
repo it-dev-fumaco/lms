@@ -141,6 +141,7 @@ trait TKTrait
 
             return $data;
         } catch (\Throwable $th) {
+            $this->slackNotification('An error occured while refreshing Tiktok Access Token.');
             throw $th;
         }
     }
