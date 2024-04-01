@@ -567,10 +567,10 @@ class OrderController extends Controller
 
                 $address = [
                     'full_name' => ucwords($address_details['name']),
-                    'address1' => $address_details['address_line_list'][0],
-                    'address2' => $address_details['address_line_list'][1],
-                    'address3' => $address_details['address_line_list'][2],
-                    'address4' => $address_details['address_line_list'][3],
+                    'address1' => isset($address_details['address_line_list'][0]) ? $address_details['address_line_list'][0] : null,
+                    'address2' => isset($address_details['address_line_list'][1]) ? $address_details['address_line_list'][1] : null,
+                    'address3' => isset($address_details['address_line_list'][2]) ? $address_details['address_line_list'][2] : null,
+                    'address4' => isset($address_details['address_line_list'][3]) ? $address_details['address_line_list'][3] : null,
                     'address5' => null,
                     'phone' => $address_details['phone'],
                     'phone2' => null,
