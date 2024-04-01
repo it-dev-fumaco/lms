@@ -114,9 +114,9 @@ trait TKTrait
         try {
             $endpoint = '/api/v2/token/refresh';
 
-            $current_refresh_token = $this->current_refresh_token;
-            $secret_key = $this->secret_key;
-            $app_key = $this->app_key;
+            $current_refresh_token = config('tiktok.refresh_token');
+            $secret_key = config('tiktok.secret_key');
+            $app_key = config('tiktok.app_key');
 
             $params = [
                 'app_key' => $app_key,
