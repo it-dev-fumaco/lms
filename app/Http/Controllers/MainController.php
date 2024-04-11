@@ -122,7 +122,7 @@ class MainController extends Controller
         $parameters = [
             ['disabled', '=', 0],
             ['has_variants', '=', 0],
-            ['is_stock_item', '=', 1]
+            // ['is_stock_item', '=', 1]
         ];
 
         if($search_string){
