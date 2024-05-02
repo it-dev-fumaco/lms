@@ -21,6 +21,17 @@ trait LazadaTrait
         return new LazopClient($lazadaUrl, $apiKey, $apiSecret);
     }
 
+    public function lazSellerDetails(){ // "Ping" Lazada API to check token validity
+        try {
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/seller/get', 'GET');
+
+            return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+        } catch (\Throwable $th) {
+            throw new \Exception('An error occured while retrieving Lazada Details.', 500);
+        }
+    }
+
     public function lazGetOrders($parameters = []) {
         try {
             $lazOp = $this->createLazopClient();

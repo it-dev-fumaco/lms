@@ -42,47 +42,49 @@ class LazadaCommand extends Command
      *
      * @return int
      */
-    public function handle()
-    {
-        try {
-            if (config('lazada.access_token')) {
-                Cache::forget('refresh_lazada_token_notification');
-                $this->lazRefreshAccessToken(config('lazada.refresh_token'));
-                info('Lazada Refresh Token');
-            } else {
-                $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
-                $this->slackNotification('Lazada Access Token has been Expired');
-            }
-            
-            return 1;
-        } catch (\Throwable $th) {
-            //throw $th;
-            if(!Cache::get('refresh_lazada_token_notification')){
-                Cache::forever('refresh_lazada_token_notification', true);
-                $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh');
-                $this->slackNotification('Unable to Refresh Lazada Access Token');
-            }
-            return 0;
-        }
-    }
-
     // public function handle()
     // {
-    //     if (config('lazada.access_token')) {
-    //         $now = Carbon::now();
-    //         $tokenLastUpdate = Carbon::parse(config('lazada.last_updated'));
-    //         $expiryDate = Carbon::parse($tokenLastUpdate)->addSeconds(config('lazada.refresh_expires_in'));
-
-    //         $diffInSeconds = $now->diffInSeconds($expiryDate, false);
-
-    //         if ($diffInSeconds <= 1800) {
+    //     try {
+    //         if (config('lazada.access_token')) {
+    //             Cache::forget('refresh_lazada_token_notification');
     //             $this->lazRefreshAccessToken(config('lazada.refresh_token'));
+    //             $this->slackNotification('Lazada Access Token has been Refreshed!');
     //             info('Lazada Refresh Token');
+    //         } else {
+    //             $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
+    //             $this->slackNotification('Lazada Access Token has been Expired');
     //         }
-    //     } else {
-    //         $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
+            
+    //         return 1;
+    //     } catch (\Throwable $th) {
+    //         //throw $th;
+    //         if(!Cache::get('refresh_lazada_token_notification')){
+    //             Cache::forever('refresh_lazada_token_notification', true);
+    //             $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh');
+    //             $this->slackNotification('Unable to Refresh Lazada Access Token');
+    //         }
+    //         return 0;
     //     }
-        
-    //     return 0;
     // }
+
+    public function handle(){
+        if (config('lazada.access_token')) {
+            $now = Carbon::now();
+            $tokenLastUpdate = Carbon::parse(config('lazada.last_updated'));
+            $expiryDate = Carbon::parse($tokenLastUpdate)->addSeconds(config('lazada.refresh_expires_in'));
+
+            $diff = $now->diffInDays($expiryDate, false);
+
+            if ($diff <= 5) {
+                $this->lazRefreshAccessToken(config('lazada.refresh_token'));
+                $this->slackNotification('Lazada Access Token has been Refreshed!');
+                info('Lazada Refresh Token');
+            }
+        } else {
+            $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
+            $this->slackNotification('Lazada Access Token has been Expired');
+        }
+        
+        return 0;
+    }
 }
