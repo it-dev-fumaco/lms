@@ -8,6 +8,7 @@ return [
     "app_key" => env('TIKTOK_API_KEY', ''),
     "secret_key" => env('TIKTOK_SECRET_KEY', ''),
     "access_token" => env('TIKTOK_ACCESS_TOKEN', ''),
+    "token_expiry" => env('TIKTOK_TOKEN_EXPIRY', ''),
     "refresh_token" => env('TIKTOK_REFRESH_TOKEN', ''),
     "refresh_expires_in" => env('TIKTOK_REFRESH_TOKEN_EXPIRY', ''),
     "last_updated" => env('TIKTOK_TOKEN_LAST_UPDATE', ''),
