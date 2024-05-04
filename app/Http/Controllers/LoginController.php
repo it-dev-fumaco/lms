@@ -31,7 +31,7 @@ class LoginController extends Controller
             $last_attempt = Cache::get($lockoutKey.'_timestamp');
 
             $currentTime = Carbon::now();
-            $targetTime = Carbon::parse($last_attempt)->addMinutes(45);
+            $targetTime = Carbon::parse($last_attempt)->addMinutes(30);
 
             $remaining_time = max(0, $targetTime->diffInSeconds($currentTime));
         }
@@ -56,7 +56,7 @@ class LoginController extends Controller
 
                 $this->failedLogin($log);
 
-                return response()->json(['success' => 0, 'message' => 'Too many failed attempts. Please try again later.', 'locked' => $lockoutKey]);
+                return response()->json(['success' => 0, 'message' => 'Your account is temporarily locked in 30 minutes due to several failed login attempts. Please try again later.', 'locked' => $lockoutKey]);
             }
 
             $rules = array(
@@ -118,7 +118,7 @@ class LoginController extends Controller
                 $error = 'Invalid username and/or password.';
 
                 if(!Cache::has($lockoutKey.'_attempts')){
-                    Cache::add($lockoutKey.'_attempts', 0, Carbon::now()->addMinutes(45));
+                    Cache::add($lockoutKey.'_attempts', 0, Carbon::now()->addMinutes(30));
                 }
 
                 $attempts = Cache::increment($lockoutKey.'_attempts', 1);
@@ -132,8 +132,8 @@ class LoginController extends Controller
                 ];
 
                 if ($attempts >= 3) {
-                    Cache::put($lockoutKey, true, Carbon::now()->addMinutes(45));
-                    Cache::put($lockoutKey.'_timestamp', Carbon::now()->toDateTimeString(), Carbon::now()->addMinutes(45));
+                    Cache::put($lockoutKey, true, Carbon::now()->addMinutes(30));
+                    Cache::put($lockoutKey.'_timestamp', Carbon::now()->toDateTimeString(), Carbon::now()->addMinutes(30));
     
                     $error = 'Too many failed attempts. Please try again later.';
                     $this->sendMail('it@fumaco.com', 'LMS - A User has been locked out', 'mail_templates/lockout', $log);
@@ -207,7 +207,7 @@ class LoginController extends Controller
             $lockedout_arr[$username] = $data;
         }
 
-        Cache::put('lockedout_users', $lockedout_arr, Carbon::now()->addMinutes(45));
+        Cache::put('lockedout_users', $lockedout_arr, Carbon::now()->addMinutes(30));
 
         return 1;
     }
