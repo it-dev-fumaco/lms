@@ -56,6 +56,10 @@ class LoginController extends Controller
 
                 $this->failedLogin($log);
 
+                if(!$request->ajax()){
+                    return redirect('/login')->with('error', 'Your account is temporarily locked in 30 minutes due to several failed login attempts. Please try again later.');
+                }
+
                 return response()->json(['success' => 0, 'message' => 'Your account is temporarily locked in 30 minutes due to several failed login attempts. Please try again later.', 'locked' => $lockoutKey]);
             }
 
