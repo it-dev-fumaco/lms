@@ -619,7 +619,7 @@ class OrderController extends Controller
                     'price' => $order_details['payment_info']['sub_total'],
                     'national_registration_number' => null,
                     'shipping_fee_original' => $order_details['payment_info']['original_shipping_fee'],
-                    'payment_method' => $order_details['payment_method'],
+                    'payment_method' => isset($order_details['payment_method']) ? $order_details['payment_method'] : null,
                     'buyer_note' => null,
                     'customer_first_name' => $order_details['recipient_address']['name'],
                     'customer_name' => ucwords($order_details['recipient_address']['name']),
@@ -688,7 +688,8 @@ class OrderController extends Controller
                 return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
             }
         } catch (\Throwable $th) {
-            throw $th;
+            // throw $th;
+            return redirect()->back()->with('error', 'An error occured while fetching data. Please try again.');
         }
     }
 
@@ -843,6 +844,8 @@ class OrderController extends Controller
             $platform = 'Lazada';
             if ($code) {
                 $errorMessage = $code == 'IllegalAccessToken' ? 'The Lazada access token is invalid or expired. Please contact your System Administrator.' : 'An error occured while getting lazada orders. Please contact your system administrator.';
+
+                throw new \ErrorException($errorMessage);
             } 
 
             // return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page', 'total');
