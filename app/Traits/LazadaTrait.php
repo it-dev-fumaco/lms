@@ -191,8 +191,11 @@ trait LazadaTrait
             $response = json_decode($lazOp->execute($lazRequest));
 
             if($response->code != 0){
+                $this->slackNotification('An error occured while refreshing Lazada Access Token.');
                 throw new \ErrorException($response->message);
             }
+            info('Lazada Refresh Token');
+            $this->slackNotification('Lazada Access Token has been Refreshed!');
 
             $this->saveConfig('LAZADA_ACCESS_TOKEN', $response->access_token);
             $this->saveConfig('LAZADA_REFRESH_TOKEN', $response->refresh_token);

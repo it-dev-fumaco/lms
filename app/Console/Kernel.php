@@ -15,7 +15,7 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        $schedule->command('laz:refresh_token')->days(3);
+        $schedule->command('laz:refresh_token')->daily();
         $schedule->command('tiktok:refresh_token')->everyTwoHours();
         $schedule->command('token:status')->everyFourHours();
     }

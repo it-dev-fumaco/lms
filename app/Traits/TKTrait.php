@@ -128,8 +128,11 @@ trait TKTrait
             $response = $this->tiktokOperation('get', $endpoint, $params, true);
 
             if($response['code']){
+                $this->slackNotification('An error occured while refreshing Tiktok Access Token.');
                 throw new \ErrorException($response['message']);
             }
+            
+            $this->slackNotification('Tiktok Access token has been refreshed!');
 
             $data = $response['data'];
 
