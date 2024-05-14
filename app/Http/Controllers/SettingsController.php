@@ -60,12 +60,12 @@ class SettingsController extends Controller
                 $response = $this->lazGenerateAccessToken($request->code);
 
                 $code = $response->code;
-                $message = $response->message;
+                $message = isset($response->message) ? $response->message : null;
             }else if($platform == 'tiktok'){
                 $response = $this->tiktokGenerateAccessToken($request->code);
 
                 $code = $response['code'];
-                $message = $response['message'];
+                $message = isset($response['message']) ? $response['message'] : null;
             }
 
             if($code){
