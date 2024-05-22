@@ -469,6 +469,15 @@ trait ERPTrait
             $current_user = Session::get('logged_user')['username'];
 
             $soData = $this->erpOperation('GET', 'Sales Order', [], $salesOrderId);
+            
+            $filters = [
+                ['sales_order', '=', $salesOrderId],
+            ];
+    
+            $filters_json = json_encode($filters);
+            $drData = $this->erpOperation('get', 'Delivery Note', [], "?fields=[\"name\", \"customer\"]&filters={$filters_json}");
+
+            $reference = isset($drData['data']) ? $drData['data'][0]['name'] : null;
 
             $items = [];
             foreach ($soData['data']['items'] as $soItem) {
@@ -493,7 +502,7 @@ trait ERPTrait
                 'items' => $items,
                 'docstatus' => 1,
                 'owner' => $current_user,
-                'sales_invoice_reference_no' => $soData['data']['name'],
+                'sales_invoice_reference_no' => $reference,
                 'branch' => $this->branch,
                 'customer_tin_no' => $this->lazTinName,
                 'tin_no' => $this->lazTinNo,
