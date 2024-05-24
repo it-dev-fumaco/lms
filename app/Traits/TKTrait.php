@@ -132,8 +132,6 @@ trait TKTrait
                 throw new \ErrorException($response['message']);
             }
             
-            $this->slackNotification('Tiktok Access token has been refreshed!');
-
             $data = $response['data'];
 
             $this->saveConfig('TIKTOK_ACCESS_TOKEN', $data['access_token']);
