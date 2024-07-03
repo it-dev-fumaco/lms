@@ -119,28 +119,39 @@ class MainController extends Controller
 
     public function getItems(Request $request){
         $search_string = $request->q;
-        $parameters = [
-            ['disabled', '=', 0],
-            ['has_variants', '=', 0],
-            // ['is_stock_item', '=', 1]
-        ];
+        // $parameters = [
+        //     ['disabled', '=', 0],
+        //     ['has_variants', '=', 0],
+        //     // ['is_stock_item', '=', 1]
+        // ];
 
-        if($search_string){
-            $parameters = collect($parameters)->push(['item_code', 'like', "%$search_string%"]);
-        }
+        // if($search_string){
+        //     $parameters = collect($parameters)->push(['name', 'like', "%$search_string%"]);
+        // }
 
-        $parameters = json_encode($parameters);
+        // $parameters = json_encode($parameters);
 
-        $response = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_name", "description", "item_image_path", "item_classification"]&limit_page_length=10&filters='.$parameters);
-        $items = [];
+        // $response = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_name", "description", "item_image_path", "item_classification"]&limit_page_length=10&filters='.$parameters);
+        // $items = [];
 
-        if(isset($response['data'])){
-            $items = collect($response['data'])->map(function ($item){
-                $item['id'] = $item['item_code'];
-                $item['text'] = $item['item_code'].' - '.strip_tags($item['description']);
-                return $item;
-            });
-        }
+        // if(isset($response['data'])){
+        //     $items = collect($response['data'])->map(function ($item){
+        //         $item['id'] = $item['item_code'];
+        //         $item['text'] = $item['item_code'].' - '.strip_tags($item['description']);
+        //         return $item;
+        //     });
+        // }
+
+        $items = DB::table('tabItem')->where('disabled', 0)->where('has_variants', 0)
+            ->when($search_string, function ($q) use ($search_string){
+                return $q->where('name', 'LIKE', "%$search_string%");
+            })->select('name', 'item_code', 'description', 'item_image_path', 'item_classification')->get();
+
+        $items = collect($items)->map(function ($item){
+            $item->id = $item->item_code;
+            $item->text = $item->item_code. ' - ' . strip_tags($item->description);
+            return $item;
+        });
         
         return response()->json(compact('items'));
     }
