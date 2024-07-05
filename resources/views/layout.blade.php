@@ -334,7 +334,8 @@
             }
 
             $(document).on('ajaxError', function(event, xhr, settings, thrownError) {
-				if(typeof xhr.status !== 'undefined' && xhr.status == 401){
+				if(xhr.status == 401){
+                    showNotification("danger", 'Session expired. Please login again', "fa fa-info")
                     window.location.href = '/login'
 				}
 			})
