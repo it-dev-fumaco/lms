@@ -25,7 +25,11 @@ class SessionLoginMiddleware
         if($user){
             return $next($request);
         }else{
-            return redirect('/login');
+            if($request->ajax()){
+                return response()->json(['message' => 'Session expired. Please login again'], 401);
+            }else{
+                return redirect('/login');
+            }
         }
     }
 }
