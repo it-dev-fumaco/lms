@@ -198,7 +198,7 @@ trait ERPTrait
                         $sku = $item['sku_id'];
                         $item_code = $item['seller_sku'];
                         $rate = $item['sku_original_price'];
-                        $status = $item['status'];
+                        $status = $item['sku_display_status'];
                         break;
                     default:
                         $sku = $item->sku;
