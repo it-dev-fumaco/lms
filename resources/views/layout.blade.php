@@ -74,6 +74,10 @@
             max-height: 80vh;
             overflow: auto;
         }
+
+        #loginModal .login-box{
+            margin: auto;
+        }
     </style>
     @yield('style')
 </head>
@@ -301,6 +305,20 @@
     </div>
     <!-- ./wrapper -->
 
+    <div class="modal fade" id="loginModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-erp-blue">
+                    <h5 class="modal-title" id="exampleModalLabel">Session Expired. Please login again</h5>
+                </div>
+                <div class="modal-body">
+                    <div id="login-container" class="mx-auto text-center"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+      
+
     <!-- jQuery -->
     <script src="{{asset('/plugins/jquery/jquery.min.js')}}"></script> {{-- ✔ CSP --}}
     <!-- jQuery UI 1.11.4 -->
@@ -335,8 +353,22 @@
 
             $(document).on('ajaxError', function(event, xhr, settings, thrownError) {
 				if(xhr.status == 401){
-                    showNotification("danger", 'Session expired. Please login again', "fa fa-info")
-                    window.location.href = '/login'
+                    $('#loginModal').modal({
+                        backdrop: 'static',
+                        keyboard: false
+                    });
+                    $.ajax({
+                        type: 'get',
+                        url: `/login`,
+                        success: (response) => {
+                            $('.preloader').addClass('d-none')
+                            $("#loginModal").modal('show')
+                            $('#login-container').html(response)
+                        },
+                        error: (error, xhr, e) => {
+                            showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                        }
+                    })
 				}
 			})
 
