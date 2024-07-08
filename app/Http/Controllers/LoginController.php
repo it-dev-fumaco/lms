@@ -39,6 +39,17 @@ class LoginController extends Controller
         return compact('locked_out', 'remaining_time');
     }
 
+    public function getBackoffDelay($attempt) {
+        $initialDelay = 2;
+        $maxDelay = 32;
+        $jitterFactor = 0.5; // Jitter factor (0 to 1)
+      
+        $delay = $initialDelay * pow(2, $attempt - 1);
+        $jitter = rand(0, $delay * $jitterFactor);
+      
+        return min($delay + $jitter, $maxDelay);
+    }
+
     public function login(Request $request){
         try {
             $username = str_replace('@fumaco.local', null, $request->email);
@@ -145,7 +156,7 @@ class LoginController extends Controller
 
                 $this->failedLogin($log);
 
-                sleep(5);
+                sleep($this->getBackoffDelay($attempts));
                 return response()->json(['success' => 0, 'message' => $error]);
                 // return redirect()->back()->withErrors($error)->withInput($request->except('password'));
             }
