@@ -39,6 +39,12 @@
                 <div class="row p-3">
                     @php
                         $shipping_address = $data->address_shipping;
+
+                        $address_line_1_arr = [$shipping_address->address1, $shipping_address->address2, $shipping_address->address3, $shipping_address->address4];
+                        $address_line_1 = collect($address_line_1_arr)->filter()->implode(', ');
+
+                        $address_line_2_arr = [$shipping_address->address5, $shipping_address->city, $shipping_address->country];
+                        $address_line_2 = collect($address_line_2_arr)->filter()->implode(', ');
                     @endphp
                     <div class="col-12 col-md-4">
                         <h5 class="font-weight-bold border-bottom pb-1">Buyer Information</h5>
@@ -50,8 +56,8 @@
                     <div class="col-12 col-md-5 pt-4 pt-md-0">
                         <h5 class="font-weight-bold border-bottom pb-1">Shipping Information</b></h5>
                         <small class="text-muted d-block mt-1">Detailed Address</small>
-                        <span class="d-block">{{ $shipping_address->address1 }}, {{ $shipping_address->address2 }}, {{ $shipping_address->address3 }}, {{ $shipping_address->address4 }}, </span>
-                        <span class="d-block">{{ $shipping_address->address5 }}, {{ $shipping_address->city }}, {{ $shipping_address->country }}</span>
+                        <span class="d-block">{{ $address_line_1 }},</span>
+                        <span class="d-block">{{ $address_line_2 }}</span>
                         <small class="text-muted d-block mt-1">Receiver Name</small>
                         <span class="d-block">{{ $shipping_address->full_name }} (+{{ $shipping_address->phone }})</span>
                     </div>
