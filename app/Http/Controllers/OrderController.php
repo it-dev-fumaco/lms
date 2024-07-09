@@ -896,6 +896,18 @@ class OrderController extends Controller
             $delivery_note = isset($erp['delivery_note']) ? $erp['delivery_note'] : [];
             $packing_slip_number = isset($erp['packing_slip_number']) ? $erp['packing_slip_number'] : null;
 
+            $status = isset($data->statuses[0]) ? $data->statuses[0] : null;
+
+
+            if($status == 'returned'){
+                $return_details = $this->lazGetReturns(1, $order_id);
+                $return_details = isset($return_details->result->items[0]) ? $return_details->result->items[0] : [];
+
+                $return_reason = $return_details->reverse_order_lines[0]->reason_text;
+                $data->status = 'returned';
+                $data->return_reason = $return_reason;
+            }
+
             $item_data = $this->lazGetOrderItems($order_id);
             $item_data = $item_data ? $item_data->data : [];
 

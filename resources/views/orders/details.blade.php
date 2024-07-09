@@ -282,9 +282,14 @@
                                     </div>
                                     <div class="col-11">
                                         <h5>
-                                            <b>Order #: <a href="{{ $platform_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link font-size-11pt"></i></a></b> <span class="text-capitalize badge badge-{{ $badge }}">{{ $status }}</span>
+                                            <b>Order #: <a href="{{ $platform_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link font-size-11pt"></i></a></b>&nbsp;&nbsp;<span class="text-capitalize badge badge-{{ $badge }}">{{ $status }}</span>
                                         </h5>
                                         <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
+                                    </div>
+                                    <div class="col-12 py-2">
+                                        @if($data->status == 'returned')
+                                            <small class="text-muted d-block mt-1">Reason for Cancellation/Return: {{ $data->return_reason }}</small>
+                                        @endif
                                     </div>
                                 </div>
                             </div>
