@@ -32,6 +32,23 @@ trait LazadaTrait
         }
     }
 
+    public function lazGetReturns($page = 1, $order_number = null){
+        try {
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/reverse/getreverseordersforseller', 'GET');
+
+            $lazRequest->addApiParam('page_no', $page);
+            $lazRequest->addApiParam('page_size', 20);
+            if($order_number){
+                $lazRequest->addApiParam('trade_order_id', $order_number);
+            }
+            
+            return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function lazGetOrders($parameters = []) {
         try {
             $lazOp = $this->createLazopClient();
@@ -176,7 +193,7 @@ trait LazadaTrait
             
             return $response;
         } catch (\Throwable $th) {
-            // throw $th;
+            throw $th;
             throw new \Exception('An error occured while generating Lazada Access Token.', 500);
         }
     }
