@@ -6,6 +6,36 @@
     }
 
     $is_production = Session::has('is_production') ? Session::get('is_production') : false;
+
+    $statusMapping = [
+        'confirmed' => 'primary',
+        'shipped_back_success' => 'primary',
+        'shipped' => 'primary',
+        'ready_to_ship' => 'warning',
+        'packed' => 'warning',
+        'delivered' => 'info',
+        'Completed' => 'success',
+        'canceled' => 'danger',
+        100 => 'warning',
+        111 => 'warning',
+        112 => 'warning',
+        114 => 'primary',
+        121 => 'primary',
+        122 => 'primary',
+        130 => 'success',
+        140 => 'danger',
+    ];
+
+    $intStatusMapping = [
+        100 => 'Unpaid',
+        111 => 'Awaiting Shipment',
+        112 => 'Awaiting Collection',
+        114 => 'Partially Shipping',
+        121 => 'In Transit',
+        122 => 'Delivered',
+        130 => 'Completed',
+        140 => 'Canceled'
+    ];
 @endphp
 
 @foreach ($errors as $error)
@@ -109,30 +139,8 @@
             @foreach ($order['order_items'] as $tracking_code => $items)
                 @foreach ($items as $item_code => $item)
                     @php
-                        switch ($item['status']) {
-                            case 'confirmed':
-                            case 'shipped_back_success':
-                            case 'shipped':
-                                $status = 'primary';
-                                break;
-                            case 'ready_to_ship':
-                            case 'ready to ship':
-                            case 'packed':
-                                $status = 'warning';
-                                break;
-                            case 'delivered':
-                                $status = 'info';
-                                break;
-                            case 'Completed':
-                                $status = 'success';
-                                break;
-                            case 'canceled':
-                                $status = 'danger';
-                                break;  
-                            default:
-                                $status = 'secondary';
-                                break;
-                        }
+                        $badge = isset($statusMapping[$item['status']]) ? $statusMapping[$item['status']] : 'secondary';
+                        $status = isset($intStatusMapping[$item['status']]) ? $intStatusMapping[$item['status']] : str_replace('_', ' ', $item['status'])
                     @endphp
                     {{-- Desktop View Start --}}
                     <div class="d-none d-md-flex flex-row mt-2 mb-3">
@@ -166,14 +174,15 @@
                         </div>
                         <div class="col-2 text-center">
                             @if ($loop->first)
-                            <span class="badge badge-{{ $status }} text-uppercase">{{ str_replace('_', ' ', $item['status']) }}</span> <br>
-                            @if (!in_array($item['status'], ['confirmed', 'delivered', 'completed', 'canceled']))
+                            <span class="badge badge-{{ $badge }} text-uppercase">{{ $status }}</span> <br>
+                            @if (!in_array($item['status'], ['confirmed', 'delivered', 'completed', 'canceled', 'returns', 122, 130, 140]))
                                 @if ($item['sla_diff'])
                                     <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
                                 @else
                                     <span class="d-inline-block mt-2 custom-badge-danger pl-1 pr-1 rounded font-size-9pt"><b>Expired</b></span>
                                 @endif
                             @endif
+                            
                             <span class="d-block mt-2 font-weight-bold">{{ $item['sla_time_stamp'] }}</span>
                             <small class="text-muted m-0">SLA Expiry Date</small>
                             @endif

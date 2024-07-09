@@ -48,12 +48,13 @@
         'shipped' => 'Shipped',
         'delivered' => 'Delivered',
         'canceled' => 'Canceled',
+        'returns' => 'Returns'
     ];
 
     if($platform == 'lazada'){
         $order_statuses['packed'] = 'Packed';
         $desired_order = [
-            'pending', 'packed', 'ready_to_ship', 'shipped', 'delivered', 'canceled'
+            'pending', 'packed', 'ready_to_ship', 'shipped', 'delivered', 'canceled', 'returns'
         ];
 
         $order_statuses = collect($order_statuses)->sortBy(function ($value, $key) use ($desired_order) {
@@ -66,7 +67,7 @@
             <div class="pt-0 pb-2 d-none d-md-block mt-1 mb-2">
                 <input type="hidden" name="lazada_status" value="pending">
                 <div class="row">
-                    <div class="col-8 col-lg-7">
+                    <div class="col-8">
                         <ul class="nav nav-pills" id="orders-tablist" role="tablist">
                             <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="">
                                 <a class="nav-link border font-weight-bold" id="all-tab" data-toggle="pill" href="#custom-all" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">All</a>
@@ -78,11 +79,11 @@
                             @endforeach
                         </ul>
                     </div>
-                    <div class="col-4 col-lg-5">
+                    <div class="col-4">
                         <div class="row mb-2">
                             <div class="w-100">
                                 <div class="d-flex flex-row">
-                                    <div class="col-6 offset-3">
+                                    <div class="col-7">
                                         <div class="input-group">
                                             <input type="text" name="search" class="form-control" placeholder="Search Order Number...">
                                             <div class="input-group-append">
@@ -90,18 +91,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                    {{-- <div class="col-2">
-                                        @php
-                                            $platforms = ['Lazada', 'Tiktok', 'Shopee']
-                                        @endphp
-                                        <select name="platform" class="form-control text-center">
-                                            <option value="0">Platform</option>
-                                            @foreach ($platforms as $platform)
-                                                <option value="{{ $platform }}">{{ $platform }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div> --}}
-                                    <div class="col-2">
+                                    <div class="col-4">
                                         <select name="sort_dir" class="form-control">
                                             <option value="DESC">Newest</option>
                                             <option value="ASC">Oldest</option>
@@ -301,6 +291,7 @@
         countOrders('shipped')
         countOrders('delivered')
         countOrders('canceled')
+        countOrders('returns')
 
         $(document).on('submit', '.print-form', function (e){
             e.preventDefault()

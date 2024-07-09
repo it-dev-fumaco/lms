@@ -147,6 +147,39 @@ trait TKTrait
         }
     }
 
+    public function tiktokGetReturns($size = 10, $sort_type = 1){
+        try {
+            $endpoint = '/api/reverse/reverse_order/list';
+            $timestamp = Carbon::now()->timestamp;
+            $access_token = $this->access_token;
+            $secret = $this->secret_key;
+            $app_key = $this->app_key;
+
+            $params = [
+                'access_token' => $access_token,
+                'app_key' => $app_key,
+                'timestamp' => $timestamp,
+                'offset' => 1,
+                'size' => $size,
+                'sort_type' => $sort_type
+            ];
+            $sign = $this->generateTiktokSign($endpoint, $secret, $params);
+
+            $params['sign'] = $sign;
+            $query = http_build_query($params);
+
+            $response = $this->tiktokOperation('POST', $endpoint.'?'.$query, $params);
+
+            if($response['message'] != 'Success'){
+                throw new \ErrorException($response['message']);
+            }
+
+            return $response['data']['reverse_list'];
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function tiktokGetOrders($additional_params = []){
         try {
             $timestamp = Carbon::now()->timestamp;
@@ -191,6 +224,7 @@ trait TKTrait
 
     public function tiktokGetOrderDetails($order_ids){
         try {
+            $order_ids = collect($order_ids)->unique()->values()->all();
             $timestamp = Carbon::now()->timestamp;
             $access_token = $this->access_token;
             $secret = $this->secret_key;
@@ -199,8 +233,6 @@ trait TKTrait
             $params = [
                 'access_token' => $access_token,
                 'app_key' => $app_key,
-                'shop_cipher' => '',
-                // 'shop_id' => '',
                 'timestamp' => $timestamp,
                 'version' => '202212'
             ];

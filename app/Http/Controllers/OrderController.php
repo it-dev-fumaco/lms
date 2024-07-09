@@ -306,7 +306,7 @@ class OrderController extends Controller
 
                 return view('index', compact('user', 'group', 'allowed_groups', 'username', 'platform'));
             }
-            
+
             $search_order_id = $request->order_number ?? null;
             $status = $request->status ?? null;
             $sort = $request->sort_dir == 'DESC' ? 1 : 2;
@@ -430,25 +430,36 @@ class OrderController extends Controller
                     }
                 }
             }else{
-                $order_data = $this->tiktokGetOrders($tiktok_params);
-                $orders1_list = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
-                if($tiktok_status2){
-                    $tiktok_params['order_status'] = $tiktok_status2;
-                    $order2_data = $this->tiktokGetOrders($tiktok_params);
-                    $order2_list = isset($order2_data['data']['order_list']) ? $order2_data['data']['order_list'] : [];
+                $orders = [];
+                $total = 0;
+                if($request->status == 'returns'){
+                    $orders = $this->tiktokGetReturns(10, $sort == 2 ? 0 : 1); // returns
+                    $all_returns = $this->tiktokGetReturns(100); // count
 
-                    $order_data['data']['order_list'] = $orders1_list ? collect($orders1_list)->merge($order2_list) : $order2_list;
-                    $order_data['data']['total'] += $order2_data['data']['total'];
+                    $total = $all_returns ? count($all_returns) : 0;
+                }else{
+                    $order_data = $this->tiktokGetOrders($tiktok_params);
+                    $orders1_list = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
+                    if($tiktok_status2){
+                        $tiktok_params['order_status'] = $tiktok_status2;
+                        $order2_data = $this->tiktokGetOrders($tiktok_params);
+                        $order2_list = isset($order2_data['data']['order_list']) ? $order2_data['data']['order_list'] : [];
+
+                        $order_data['data']['order_list'] = $orders1_list ? collect($orders1_list)->merge($order2_list) : $order2_list;
+                        $order_data['data']['total'] += $order2_data['data']['total'];
+                    }
+
+                    $total = $order_data['data']['total'];
+
+                    $orders = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
+
+                    $next_page = $order_data['data']['more'] ? $order_data['data']['next_cursor'] : null;
                 }
 
-                if(isset($order_data['data']['order_list']) ){
-                    $orders = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
-                    $next_page = $order_data['data']['more'] ? $order_data['data']['next_cursor'] : null;
-                    $total = $order_data['data']['total'];
-        
+                if($orders){
                     $order_ids = collect($orders)->pluck('order_id');
-
                     $order_list_details = count($order_ids) > 0 ? $this->tiktokGetOrderDetails($order_ids) : [];
+
                     $order_data = collect($order_list_details)->groupBy('order_id');
 
                     $items_per_order = $orderList = [];
@@ -462,12 +473,15 @@ class OrderController extends Controller
                                 $tempItems[$tracking_code][$sku]['qty']++;
                                 $tempItems[$tracking_code][$sku]['amount'] += $item['sku_original_price'];
                             }else{
-                                $sla_timestamp = Carbon::parse($detail['sla_time_stamp']);
-                                $sla_diff = Carbon::parse(Carbon::now())->lt($sla_timestamp) ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
+                                $sla_timestamp = isset($detail['sla_time_stamp']) ? Carbon::parse($detail['sla_time_stamp']) : null;
+                                $sla_diff = 0;
+                                if($sla_timestamp){
+                                    $sla_diff = Carbon::parse(Carbon::now())->lt($sla_timestamp) ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
+                                }
 
                                 $tempItems[$tracking_code][$sku] = [
                                     'qty' => $item['quantity'],
-                                    'sla_time_stamp' => Carbon::parse($detail['sla_time_stamp'])->format('M. d, Y - h:i A'),
+                                    'sla_time_stamp' => $sla_timestamp ? $sla_timestamp->format('M. d, Y - h:i A') : null,
                                     'sla_diff' => $sla_diff,
                                     'sku' => $sku,
                                     'item_code' => $item['seller_sku'],
@@ -493,27 +507,32 @@ class OrderController extends Controller
                     foreach ($orders as $order) {
                         $order_id = $order['order_id'];
 
-                        switch ($order['order_status']) {
-                            case 100: // Unpaid
-                            case 105: // On Hold
-                            case 111: // Awaiting Shipment
-                                $order_status = 'pending';
-                                break;
-                            case 112: // Awaiting Collection
-                                $order_status = 'ready_to_ship';
-                                break;
-                            case 114: // Partially Shipping
-                            case 121: // In Transit
-                                $order_status = 'shipped';
-                                break;
-                            case 122: // Delivered
-                            case 130: // Completed
-                                $order_status = 'delivered';
-                                break;
-                            default: // Canceled
-                                $order_status = 'canceled';
-                                break;
+                        if($request->status == 'returns'){
+                            $order_status = $request->status;
+                        }else{
+                            switch ($order['order_status']) {
+                                case 100: // Unpaid
+                                case 105: // On Hold
+                                case 111: // Awaiting Shipment
+                                    $order_status = 'pending';
+                                    break;
+                                case 112: // Awaiting Collection
+                                    $order_status = 'ready_to_ship';
+                                    break;
+                                case 114: // Partially Shipping
+                                case 121: // In Transit
+                                    $order_status = 'shipped';
+                                    break;
+                                case 122: // Delivered
+                                case 130: // Completed
+                                    $order_status = 'delivered';
+                                    break;
+                                default: // Canceled
+                                    $order_status = 'canceled';
+                                    break;
+                            }
                         }
+                        
                         
                         $details = isset($order_data[$order_id]) ? collect($order_data[$order_id])->first() : [];
 
@@ -1075,6 +1094,15 @@ class OrderController extends Controller
     public function countOrders(Request $request, $status = null) {
         try {
             $platform = $request->platform;
+
+            if($status == 'returns'){
+                if($platform == 'tiktok'){
+                    $returns = $this->tiktokGetReturns(100);
+
+                    return number_format(count($returns));
+                }
+            }
+
             $lazada_parameters = [
                 'sort_by' => 'created_at',
                 'sort_direction' => 'DESC',
