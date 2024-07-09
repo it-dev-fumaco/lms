@@ -287,8 +287,8 @@
                                         <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
                                     </div>
                                     <div class="col-12 py-2">
-                                        @if($data->status == 'returned')
-                                            <small class="text-muted d-block mt-1">Reason for Cancellation/Return: {{ $data->return_reason }}</small>
+                                        @if(in_array($data->status, ['returned', 'canceled']))
+                                            <small class="text-muted d-block mt-1">Reason for Cancellation/Return: {{ isset($data->cancel_reason) ? $data->cancel_reason : '-' }}</small>
                                         @endif
                                     </div>
                                 </div>

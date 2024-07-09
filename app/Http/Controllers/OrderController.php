@@ -649,6 +649,7 @@ class OrderController extends Controller
                     'items_count' => count($order_details['item_list']),
                     'delivery_info' => $order_details['delivery_option'] ?? null,
                     'statuses' => [$order_status],
+                    'status' => $order_status,
                     'address_billing' => $address,
                     'address_shipping' => $address,
                     'extra_attributes' => null,
@@ -656,6 +657,10 @@ class OrderController extends Controller
                     'gift_message' => null,
                     'remarks' => null
                 ];
+
+                if($order_status == 'canceled'){
+                    $data['cancel_reason'] = $order_details['cancel_reason'];
+                }
 
                 $isPickingSlipSubmitted = false;
                 foreach($order_details['item_list'] as $item){
@@ -905,7 +910,7 @@ class OrderController extends Controller
 
                 $return_reason = $return_details->reverse_order_lines[0]->reason_text;
                 $data->status = 'returned';
-                $data->return_reason = $return_reason;
+                $data->cancel_reason = $return_reason;
             }
 
             $item_data = $this->lazGetOrderItems($order_id);

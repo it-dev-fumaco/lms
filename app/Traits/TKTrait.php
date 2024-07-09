@@ -147,7 +147,7 @@ trait TKTrait
         }
     }
 
-    public function tiktokGetReturns($size = 10, $sort_type = 1){
+    public function tiktokGetReturns($size = 10, $sort_type = 1, $order_number = null){
         try {
             $endpoint = '/api/reverse/reverse_order/list';
             $timestamp = Carbon::now()->timestamp;
@@ -163,6 +163,11 @@ trait TKTrait
                 'size' => $size,
                 'sort_type' => $sort_type
             ];
+
+            if($order_number){
+                $params['order_id'] = $order_number;
+            }
+
             $sign = $this->generateTiktokSign($endpoint, $secret, $params);
 
             $params['sign'] = $sign;
