@@ -433,7 +433,7 @@ class OrderController extends Controller
                 $orders = [];
                 $total = 0;
                 if($request->status == 'returns'){
-                    $orders = $this->tiktokGetReturns(10, $sort == 2 ? 0 : 1); // returns
+                    $orders = $this->tiktokGetReturns(20, $sort == 2 ? 0 : 1); // returns
                     $all_returns = $this->tiktokGetReturns(100); // count
 
                     $total = $all_returns ? count($all_returns) : 0;
