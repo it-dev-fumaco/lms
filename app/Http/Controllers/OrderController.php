@@ -731,10 +731,10 @@ class OrderController extends Controller
 
             $pageSize = 20;
             $next_page = null;
-            $status = $request->status;
-            $page = $request->page ?? 1;
+            $status = $request->status == 'returns' ? 'returned' : $request->status;
+            $page = $request->page ? $request->page : 1;
             $order_id = $request->order_number;
-            $sort_dir = $request->sort_dir ?? 'DESC';
+            $sort_dir = $request->sort_dir ? $request->sort_dir : 'DESC';
 
             $parameters = [
                 'sort_by' => 'created_at',
@@ -796,6 +796,9 @@ class OrderController extends Controller
                 foreach ($orderItems as $order_id => $items) {
                     $tempItems = [];
                     foreach ($items[0]->order_items as $item) {
+                        if($status == 'returned' && $item->status != 'returned'){
+                            continue; // for orders that went thru with some returned items i.e., skip the items that went thru
+                        }
                         $sku = $item->sku;
                         $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
 
@@ -1098,9 +1101,13 @@ class OrderController extends Controller
             if($status == 'returns'){
                 if($platform == 'tiktok'){
                     $returns = $this->tiktokGetReturns(100);
-
-                    return number_format(count($returns));
+                    $returns = count($returns);
+                }else{
+                    $returns = $this->lazGetReturns();
+                    $returns = isset($returns->result->total) ? $returns->result->total : 0;
                 }
+
+                return number_format($returns);
             }
 
             $lazada_parameters = [
