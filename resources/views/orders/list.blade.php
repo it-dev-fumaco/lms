@@ -175,7 +175,7 @@
                         <div class="col-2 text-center">
                             @if ($loop->first)
                             <span class="badge badge-{{ $badge }} text-uppercase">{{ $status }}</span> <br>
-                            @if (!in_array($item['status'], ['confirmed', 'delivered', 'completed', 'canceled', 'returns', 122, 130, 140]))
+                            @if (!in_array($item['status'], ['confirmed', 'delivered', 'completed', 'canceled', 'returns', 'returrned', 122, 130, 140]))
                                 @if ($item['sla_diff'])
                                     <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
                                 @else
