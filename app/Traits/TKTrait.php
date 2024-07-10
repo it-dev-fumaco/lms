@@ -196,7 +196,6 @@ trait TKTrait
                 'access_token' => $access_token,
                 'app_key' => $app_key,
                 'shop_cipher' => '',
-                // 'shop_id' => '',
                 'timestamp' => $timestamp,
                 'version' => '202212',
                 'page_size' => 10

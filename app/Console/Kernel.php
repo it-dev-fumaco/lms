@@ -20,6 +20,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('token:status')->everyFourHours();
 
         $schedule->command('laz:auto-confirm')->hourly();
+        $schedule->command('tk:auto-confirm')->hourly();
     }
 
     /**

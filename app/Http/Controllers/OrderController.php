@@ -82,50 +82,49 @@ class OrderController extends Controller
     //     }
     // }
 
-    public function confirmTiktokOrder($orderId){
-        try {
-            info('erpCreateSalesOrder ' . $orderId);
-            $order_details = $this->tiktokGetOrderDetails([$orderId]);
+    // public function confirmTiktokOrder($orderId){
+    //     try {
+    //         info('erpCreateSalesOrder ' . $orderId);
+    //         $order_details = $this->tiktokGetOrderDetails([$orderId]);
 
-            $ship_order = $this->tiktokShipPackage($orderId);
-            if($ship_order['code']){
-                throw new \ErrorException('An error occured while confirming order');
-            }
+    //         $ship_order = $this->tiktokShipPackage($orderId);
+    //         if($ship_order['code']){
+    //             throw new \ErrorException('An error occured while confirming order');
+    //         }
 
-            $ordered_items = $order_details[0]['item_list'];
-            $ordered_items = collect($ordered_items)->map(function ($order){
-                $order['sku'] = $order['seller_sku'];
-                $order['tracking_code'] = isset($order['tracking_code']) ? $order['tracking_code'] : '-';
-                return $order;
-            });
+    //         $ordered_items = $order_details[0]['item_list'];
+    //         $ordered_items = collect($ordered_items)->map(function ($order){
+    //             $order['sku'] = $order['seller_sku'];
+    //             $order['tracking_code'] = isset($order['tracking_code']) ? $order['tracking_code'] : '-';
+    //             return $order;
+    //         });
 
-            $erpResponse = $this->erpCreateSalesOrder('tiktok', $orderId);
+    //         $erpResponse = $this->erpCreateSalesOrder('tiktok', $orderId);
 
-            $sales_order_data = $erpResponse['data'];
-            $salesOrderNo = $sales_order_data['name'];
+    //         $sales_order_data = $erpResponse['data'];
+    //         $salesOrderNo = $sales_order_data['name'];
 
-            $this->custom_format_so_per_tracking_code($sales_order_data, $ordered_items);
+    //         $this->custom_format_so_per_tracking_code($sales_order_data, $ordered_items);
 
-            $drRes = $this->erpCreateDeliveryNote($salesOrderNo);
+    //         $drRes = $this->erpCreateDeliveryNote($salesOrderNo);
 
-            info(json_encode($erpResponse));
-            info(json_encode($drRes));
-            info($salesOrderNo);
+    //         info(json_encode($erpResponse));
+    //         info(json_encode($drRes));
+    //         info($salesOrderNo);
 
-            // return redirect()->back()->with('success', 'Order Confirmed!');
-            return [
-                'success' => 1,
-                'message' => 'Order Confirmed!'
-            ];
-        } catch (\Throwable $th) {
-            // return redirect()->back()->with('error', 'An error occured while updating order.');
-            return [
-                'success' => 0,
-                'message' => $th->getMessage()
-            ];
-        }
-    }
-
+    //         // return redirect()->back()->with('success', 'Order Confirmed!');
+    //         return [
+    //             'success' => 1,
+    //             'message' => 'Order Confirmed!'
+    //         ];
+    //     } catch (\Throwable $th) {
+    //         // return redirect()->back()->with('error', 'An error occured while updating order.');
+    //         return [
+    //             'success' => 0,
+    //             'message' => $th->getMessage()
+    //         ];
+    //     }
+    // }
     public function readyToShip(Request $request) {
         try {
             $drNoteId = $request->drNoteId;
