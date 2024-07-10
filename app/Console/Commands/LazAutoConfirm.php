@@ -44,7 +44,7 @@ class LazAutoConfirm extends Command
                 'sort_by' => 'created_at',
                 'sort_direction' => 'DESC',
                 'offset' => 0,
-                'limit' => 5,
+                'limit' => 100,
                 'status' => 'pending',
                 'created_before' => Carbon::now()->subHours(3)->toIso8601String()
             ];
