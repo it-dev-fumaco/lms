@@ -11,8 +11,7 @@ use App\Traits\LazadaTrait;
 use App\Traits\TKTrait;
 trait ERPTrait
 {
-    use LazadaTrait;
-    use TKTrait;
+    use LazadaTrait, TKTrait;
 
     // protected $lazCustomer = "LAZADA E-SERVICES PHILIPPINES, INC.";
     protected $ecom_customers = [
@@ -120,10 +119,10 @@ trait ERPTrait
         }
     }
 
-    public function erpCreateSalesOrder($platform, $orderId) {
+    public function erpCreateSalesOrder($platform, $orderId, $system_generated = false) {
         $currentDate = Carbon::now();
         try {
-            $current_user = Session::get('logged_user')['username'];
+            $current_user = $system_generated ? 'lms.user@fumaco.local' : Session::get('logged_user')['username'];
 
             $parameters = [
                 ['po_no', '=', $orderId],
@@ -350,9 +349,9 @@ trait ERPTrait
         }
     }
 
-    public function erpCreateDeliveryNote($salesOrderId) {
+    public function erpCreateDeliveryNote($salesOrderId, $system_generated = false) {
         try {
-            $current_user = Session::get('logged_user')['username'];
+            $current_user = $system_generated ? 'lms.user@fumaco.local' : Session::get('logged_user')['username'];
 
             $soData = $this->erpOperation('GET', 'Sales Order', [], $salesOrderId);
 

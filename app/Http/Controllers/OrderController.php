@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Traits\ERPTrait;
 use App\Traits\LazadaTrait;
 use App\Traits\TKTrait;
+use App\Traits\OrdersTrait;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -13,52 +14,76 @@ use DB;
 
 class OrderController extends Controller
 {
-    use LazadaTrait;
-    use ERPTrait;
-    use TKTrait;
+    use LazadaTrait, ERPTrait, TKTrait, OrdersTrait;
 
-    public function confirmOrder(Request $request) {
+    public function confirmOrder(Request $request){
         try {
-            $orderId = $request->orderId;
-
-            $lazResponse = $this->lazPack($orderId);
-            if ($lazResponse->code == 0) {
-                if ($lazResponse->result->success == false) {
-                    throw new \Exception($lazResponse->result->error_msg);
-                }
-                info('erpCreateSalesOrder ' . $orderId);
-                $ordered_items = $this->lazGetOrderItems($orderId);
-                $ordered_items = $ordered_items->data;
-
-                $erpResponse = $this->erpCreateSalesOrder($request->platform, $orderId);
-
-                $sales_order_data = $erpResponse['data'];
-                $salesOrderNo = $sales_order_data['name'];
-
-                $this->custom_format_so_per_tracking_code($sales_order_data, $ordered_items);
-
-                $drRes = $this->erpCreateDeliveryNote($salesOrderNo);
-
-                info(json_encode($erpResponse));
-                info(json_encode($drRes));
-                info($salesOrderNo);
-            } else {
-                throw new \Exception($lazResponse->message);
+            switch ($request->platform) {
+                case 'tiktok':
+                    $fn = 'confirmTiktokOrder';
+                    break;
+                default:
+                    $fn = 'confirmLazOrder';
+                    break;
             }
 
-            info(json_encode($lazResponse));
+    
+            $response = $this->$fn($request->orderId);
+
+            if(!$response['success']){
+                throw new \ErrorException('An error occured while updating order.');
+            }
 
             return redirect()->back()->with('success', 'Order Confirmed!');
-        } catch (\Throwable $th) {
-            throw $th;
+        } catch (\Exception $e) {
+            //throw $th;
             return redirect()->back()->with('error', 'An error occured while updating order.');
         }
     }
+    //     try {
+    //         $lazResponse = $this->lazPack($orderId);
+    //         if ($lazResponse->code == 0) {
+    //             if ($lazResponse->result->success == false) {
+    //                 throw new \Exception($lazResponse->result->error_msg);
+    //             }
+    //             info('erpCreateSalesOrder ' . $orderId);
+    //             $ordered_items = $this->lazGetOrderItems($orderId);
+    //             $ordered_items = $ordered_items->data;
 
-    public function confirmTiktokOrder(Request $request){
+    //             $erpResponse = $this->erpCreateSalesOrder('lazada', $orderId);
+
+    //             $sales_order_data = $erpResponse['data'];
+    //             $salesOrderNo = $sales_order_data['name'];
+
+    //             $this->custom_format_so_per_tracking_code($sales_order_data, $ordered_items);
+
+    //             $drRes = $this->erpCreateDeliveryNote($salesOrderNo);
+
+    //             info(json_encode($erpResponse));
+    //             info(json_encode($drRes));
+    //             info($salesOrderNo);
+    //         } else {
+    //             throw new \Exception($lazResponse->message);
+    //         }
+
+    //         info(json_encode($lazResponse));
+
+    //         // return redirect()->back()->with('success', 'Order Confirmed!');
+    //         return [
+    //             'success' => 1,
+    //             'message' => 'Order Confirmed!'
+    //         ];
+    //     } catch (\Throwable $th) {
+    //         // return redirect()->back()->with('error', 'An error occured while updating order.');
+    //         return [
+    //             'success' => 0,
+    //             'message' => $th->getMessage()
+    //         ];
+    //     }
+    // }
+
+    public function confirmTiktokOrder($orderId){
         try {
-            $orderId = $request->orderId;
-
             info('erpCreateSalesOrder ' . $orderId);
             $order_details = $this->tiktokGetOrderDetails([$orderId]);
 
@@ -74,7 +99,7 @@ class OrderController extends Controller
                 return $order;
             });
 
-            $erpResponse = $this->erpCreateSalesOrder($request->platform, $orderId);
+            $erpResponse = $this->erpCreateSalesOrder('tiktok', $orderId);
 
             $sales_order_data = $erpResponse['data'];
             $salesOrderNo = $sales_order_data['name'];
@@ -87,9 +112,17 @@ class OrderController extends Controller
             info(json_encode($drRes));
             info($salesOrderNo);
 
-            return redirect()->back()->with('success', 'Order Confirmed!');
+            // return redirect()->back()->with('success', 'Order Confirmed!');
+            return [
+                'success' => 1,
+                'message' => 'Order Confirmed!'
+            ];
         } catch (\Throwable $th) {
-            return redirect()->back()->with('error', 'An error occured while updating order.');
+            // return redirect()->back()->with('error', 'An error occured while updating order.');
+            return [
+                'success' => 0,
+                'message' => $th->getMessage()
+            ];
         }
     }
 
