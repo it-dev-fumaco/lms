@@ -23,11 +23,12 @@
 @endsection
 
 @section('page-header')
-<div class="content-header pb-2">
+<div class="content-header pb-1">
     <div class="container-fluid pl-2 pr-2">
         <div class="row">
             <div class="col-sm-6">
                 <h3>{{ ucwords($platform) }} Order List</h3>
+                <span class="text-muted text-italic">Reminder: <b>Pending</b> Orders will automatically be confirmed 3 hours after placing the order.</span>
             </div><!-- /.col -->
             <div class="col-sm-6">
                 <ol class="breadcrumb float-sm-right">
