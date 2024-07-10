@@ -179,7 +179,7 @@ trait TKTrait
                 throw new \ErrorException($response['message']);
             }
 
-            return $response['data']['reverse_list'];
+            return isset($response['data']['reverse_list']) ? $response['data']['reverse_list'] : [];
         } catch (\Throwable $th) {
             throw $th;
         }
