@@ -219,7 +219,7 @@ trait ERPTrait
                     $items[$sku]['qty']++;
                 } else {
                     $items[$sku] = [
-                        'qty' => 1,
+                        'qty' => isset($item['quantity']) ? $item['quantity'] : 1,
                         'rate' => $rate,
                         'item_code' => $item_code,
                         'delivery_date' => $currentDate->format('Y-m-d'),
