@@ -198,12 +198,14 @@ trait ERPTrait
                         $item_code = $item['seller_sku'];
                         $rate = $item['sku_original_price'];
                         $status = $item['sku_display_status'];
+                        $qty = $item['quantity'];
                         break;
                     default:
                         $sku = $item->sku;
                         $item_code = $this->getItemCode($sku);
                         $rate = $item->item_price;
                         $status = $item->status;
+                        $qty = 1;
                         break;
                 }
 
@@ -216,10 +218,10 @@ trait ERPTrait
                 }
 
                 if (array_key_exists($sku, $items)) {
-                    $items[$sku]['qty']++;
+                    $items[$sku]['qty'] += $qty;
                 } else {
                     $items[$sku] = [
-                        'qty' => isset($item['quantity']) ? $item['quantity'] : 1,
+                        'qty' => $qty,
                         'rate' => $rate,
                         'item_code' => $item_code,
                         'delivery_date' => $currentDate->format('Y-m-d'),
