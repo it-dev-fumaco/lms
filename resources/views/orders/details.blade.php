@@ -56,7 +56,7 @@
                     <div class="col-12 col-md-5 pt-4 pt-md-0">
                         <h5 class="font-weight-bold border-bottom pb-1">Shipping Information</b></h5>
                         <small class="text-muted d-block mt-1">Detailed Address</small>
-                        <span class="d-block">{{ $address_line_1 }},</span>
+                        <span class="d-block">{{ $address_line_1 ? "$address_line_1," : '-' }}</span>
                         <span class="d-block">{{ $address_line_2 }}</span>
                         <small class="text-muted d-block mt-1">Receiver Name</small>
                         <span class="d-block">{{ $shipping_address->full_name }} (+{{ $shipping_address->phone }})</span>
