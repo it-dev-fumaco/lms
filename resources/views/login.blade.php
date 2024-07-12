@@ -148,7 +148,7 @@
                         console.log('cleared!');
                     },
                     error: (error) => {
-                        showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                        showNotification("danger", 'An error occured. Please refresh the page and try again.', "fa fa-info")
                     }
                 })
             }
@@ -162,7 +162,7 @@
                         showNotification("success", 'OTP has been sent. Please check your email.', "fa fa-info")
                     },
                     error: (error, xhr, e) => {
-                        showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                        showNotification("danger", 'An error occured. Please refresh the page and try again.', "fa fa-info")
                     }
                 })
             }
@@ -223,7 +223,8 @@
                         }
 
                         if(!data.success){
-                            showNotification('danger', data.message, 'fa fa-info')
+                            let err_message = typeof data.message === "undefined" ? 'An error occured. Please refresh the page and try again.' : data.message
+                            showNotification('danger', err_message, 'fa fa-info')
                             return false
                         }
 
@@ -234,7 +235,8 @@
                         $('#myTab a[href="#verify-tab"]').tab('show')
                     },
                     error: (error, xhr, system) => {
-                        showNotification('danger', xhr.error, 'fa fa-info')
+                        let err_message = typeof xhr.error === "undefined" ? 'An error occured. Please refresh the page and try again.' : xhr.error
+                        showNotification('danger', err_message, 'fa fa-info')
                         $('#login-overlay').addClass('d-none').removeClass('d-flex')
                     }
                 })
@@ -251,7 +253,8 @@
                     success: (data) => {
                         $('#verify-overlay').addClass('d-none').removeClass('d-flex')
                         if(!data.success){
-                            showNotification('danger', data.message, 'fa fa-info')
+                            let err_message = typeof data.message === "undefined" ? 'An error occured. Please refresh the page and try again.' : data.message
+                            showNotification('danger', err_message, 'fa fa-info')
                             return false
                         }
 
@@ -259,7 +262,8 @@
                         location.reload()
                     },
                     error: (error, xhr, system) => {
-                        showNotification('danger', xhr.error, 'fa fa-info')
+                        let err_message = typeof xhr.error === "undefined" ? 'An error occured. Please refresh the page and try again.' : xhr.error
+                        showNotification('danger', err_message, 'fa fa-info')
                         $('#verify-overlay').addClass('d-none').removeClass('d-flex')
                     }
                 })
