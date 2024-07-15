@@ -22,7 +22,7 @@ class SessionLoginMiddleware
         $is_production = isset($user['user_group']) && $user['user_group'] == 'Production Team'  ? true : false;
         Session::put('is_production', $is_production);
 
-        if($user){
+        if($user && $user['verified']){
             return $next($request);
         }else{
             if($request->ajax()){

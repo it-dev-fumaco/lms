@@ -53,6 +53,7 @@ class LoginController extends Controller
     public function login(Request $request){
         try {
             $username = str_replace('@fumaco.local', null, $request->email);
+            $username = str_replace('@fumaco.com', null, $username);
             $lock_username = str_replace('.', null, $username);
             $lockoutKey = 'lockout_' . $lock_username;
 
