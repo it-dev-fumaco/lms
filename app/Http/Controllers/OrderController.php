@@ -611,6 +611,13 @@ class OrderController extends Controller
                 }
 
                 $isPickingSlipSubmitted = false;
+                if($packing_slip_number){
+                    $packing_slip = $this->erpOperation('get', 'Packing Slip', [], $packing_slip_number);
+                    $packing_slip = isset($packing_slip['data']) ? $packing_slip['data'] : [];
+                    $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
+                    $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
+                }
+
                 foreach($order_details['item_list'] as $item){
                     $sku = $item['sku_id'];
                     $tracking_code = isset($order_details['tracking_number']) ? $order_details['tracking_number'] : 'not_set';
@@ -650,7 +657,7 @@ class OrderController extends Controller
                             'tracking_code' => $tracking_code,
                             'shipping_provider_type' => isset($order_details['shipping_provider_id']) ? $order_details['shipping_provider_id'] : null,
                             'amount' => $item['sku_original_price'],
-                            'erp_status' => '-'
+                            'erp_status' => isset($packing_slip_items[$item_code]) ? $packing_slip_items[$item_code][0]['status'] : '-',
                         ];
                     }
                 }

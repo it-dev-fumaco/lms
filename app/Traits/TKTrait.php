@@ -287,34 +287,36 @@ trait TKTrait
             $secret = $this->secret_key;
             $app_key = $this->app_key;
 
-            $order_details = $this->tiktokGetOrderDetails([$order_id]);
+            $order_details = $this->tiktokGetOrderDetails([(string) $order_id]);
 
-            $package_details = isset($order_details[0]['order_line_list'][0]) ? $order_details[0]['order_line_list'][0] : [];
-            if(!$package_details){
-                throw new \ErrorException('An error occured while confirming order');
-            }
-
-            $package_id = $package_details['package_id'];
+            // Get all package ids from multidimensional array
+            $package_ids = collect($order_details)->flatMap(function ($order) {
+                return collect($order['package_list'])->pluck('package_id');
+            })->unique()->values();
 
             $params = [
                 'access_token' => $access_token,
                 'app_key' => $app_key,
-                'shop_cipher' => '',
-                // 'shop_id' => '',
                 'timestamp' => $timestamp,
                 'version' => '202212',
-                'order_id' => $order_id,
-                'package_id' => $package_id
             ];
             $endpoint = '/api/fulfillment/rts';
-            $sign = $this->generateTiktokSign($endpoint, $secret, $params);
+
+            foreach($package_ids as $package_id){
+                $params['package_id'] = $package_id;
+                $sign = $this->generateTiktokSign($endpoint, $secret, $params);
     
-            $params['sign'] = $sign;
-            $query = http_build_query($params);
-    
-            $url = "$endpoint?$query";
-    
-            $response = $this->tiktokOperation('post', $url);
+                $params['sign'] = $sign;
+                $query = http_build_query($params);
+        
+                $url = "$endpoint?$query";
+        
+                $response = $this->tiktokOperation('post', $url, $params);
+
+                if($response['code']){
+                    throw new \ErrorException(isset($response['message']) ? $response['message'] : 'An error occured. Please try again.');
+                }
+            }
 
             return $response;
         } catch (\Throwable $th) {
