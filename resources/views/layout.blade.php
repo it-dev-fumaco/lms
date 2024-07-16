@@ -70,6 +70,10 @@
             color: #fff
         }
 
+        .text-italic{
+            font-style: italic
+        }
+
         #tracker{
             max-height: 80vh;
             overflow: auto;
@@ -309,10 +313,16 @@
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <div class="modal-header bg-erp-blue">
-                    <h5 class="modal-title" id="exampleModalLabel">Session Expired. Please login again</h5>
+                    <h5 class="modal-title" id="exampleModalLabel">Session Expired. Please login to continue</h5>
                 </div>
                 <div class="modal-body">
-                    <div id="login-container" class="mx-auto text-center"></div>
+                    <div id="login-container" class="mx-auto text-center">
+                        <div class="text-center">
+                            <div class="spinner-border" role="status">
+                                <span class="sr-only">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

@@ -57,19 +57,29 @@ trait OrdersTrait
     public function confirmTiktokOrder($orderId, $system_generated = false){
         try {
             info('erpCreateSalesOrder ' . $orderId);
-            $order_details = $this->tiktokGetOrderDetails([$orderId]);
-
-            $ship_order = $this->tiktokShipPackage($orderId);
-            if($ship_order['code']){
-                throw new \ErrorException('An error occured while confirming order');
-            }
+            $order_details = $this->tiktokGetOrderDetails([(string) $orderId]);         
 
             $ordered_items = $order_details[0]['item_list'];
             $ordered_items = collect($ordered_items)->map(function ($order){
                 $order['sku'] = $order['seller_sku'];
                 $order['tracking_code'] = isset($order['tracking_code']) ? $order['tracking_code'] : '-';
+                
+                $item_code = $this->getItemCode($order['seller_sku']);
+                $order['exists_in_erp'] = $item_code ? 1 : 0;
+
                 return $order;
             });
+
+            $all_items_exists_in_erp = collect($ordered_items)->pluck('exists_in_erp')->min();
+
+            if(!$all_items_exists_in_erp){
+                throw new \ErrorException("There are SKU's not assigned to any item in ERP");
+            }
+
+            $ship_order = $this->tiktokShipPackage($orderId);
+            if($ship_order['code']){
+                throw new \ErrorException('An error occured while confirming order');
+            }
 
             $erpResponse = $this->erpCreateSalesOrder('tiktok', $orderId, $system_generated);
 
@@ -86,7 +96,8 @@ trait OrdersTrait
 
             return [
                 'success' => 1,
-                'message' => 'Order Confirmed!'
+                'message' => 'Order Confirmed!',
+                'sales_order_number' => $salesOrderNo
             ];
         } catch (\Throwable $th) {
             return [

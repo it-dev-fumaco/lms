@@ -198,7 +198,7 @@ trait ERPTrait
                 switch ($platform) {
                     case 'tiktok':
                         $sku = $item['sku_id'];
-                        $item_code = $item['seller_sku'];
+                        $item_code = $this->getItemCode($item['seller_sku']);
                         $rate = $item['sku_original_price'];
                         $status = $item['sku_display_status'];
                         $qty = $item['quantity'];

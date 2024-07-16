@@ -51,6 +51,7 @@
                         @endforeach
                     </div>
                 @endif
+                <span id="login-error" class="text-danger d-none font-size-10pt"></span>
                 <div class="row">
                     <div class="col-12">
                         <button type="submit" id="submit-btn" class="btn btn-primary btn-block">
@@ -224,19 +225,22 @@
 
                         if(!data.success){
                             let err_message = typeof data.message === "undefined" ? 'An error occured. Please refresh the page and try again.' : data.message
-                            showNotification('danger', err_message, 'fa fa-info')
+                            // showNotification('danger', err_message, 'fa fa-info')
+                            $('#login-error').removeClass('d-none').text(err_message)
                             return false
                         }
+                        $('#login-error').addClass('d-none').text('')
 
                         const username = data.user
 
                         $('.recipient').attr('data-recipient', username.split('@')[0])
                         $('.user-email').text(username.replace(/(?<=.).(?=[^@]*?@)/g, '*').replace('local', 'com'))
-                        $('#myTab a[href="#verify-tab"]').tab('show')
+                        $('#login-tab').removeClass('show').removeClass('active')
+                        $('#verify-tab').addClass('show').addClass('active')
                     },
                     error: (error, xhr, system) => {
                         let err_message = typeof xhr.error === "undefined" ? 'An error occured. Please refresh the page and try again.' : xhr.error
-                        showNotification('danger', err_message, 'fa fa-info')
+                        $('#login-error').removeClass('d-none').text(err_message)
                         $('#login-overlay').addClass('d-none').removeClass('d-flex')
                     }
                 })
@@ -258,8 +262,8 @@
                             return false
                         }
 
-                        showNotification('success', "Verified!", 'fa fa-info')
                         location.reload()
+                        showNotification('success', "Verified!", 'fa fa-info')
                     },
                     error: (error, xhr, system) => {
                         let err_message = typeof xhr.error === "undefined" ? 'An error occured. Please refresh the page and try again.' : xhr.error

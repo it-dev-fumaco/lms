@@ -256,8 +256,10 @@
                         }
                     }
                 },
-                error: (error, xhr, e) => {
-                    showNotification("danger", 'An error occured while counting orders.', "fa fa-info")
+                error: (event, xhr, settings) => {
+                    if (event.status != 401) {
+                        showNotification("danger", 'An error occured while counting orders.', "fa fa-info")
+                    }
                 }
             });
         }
