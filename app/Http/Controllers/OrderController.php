@@ -40,7 +40,35 @@ class OrderController extends Controller
             return redirect()->back()->with('error', 'An error occured while updating order.');
         }
     }
-    
+
+    public function confirmMultipleOrders(Request $request, $platform){
+        try {
+            $order_numbers = $request->orders_to_confirm ? $request->orders_to_confirm : [];
+            switch ($platform) {
+                case 'tiktok':
+                    $fn = 'confirmTiktokOrder';
+                    break;
+                default:
+                    $fn = 'confirmLazOrder';
+                    break;
+            }
+
+            $data = [];
+            foreach($order_numbers as $order_number){
+                $response = $this->$fn($order_number);
+
+                $sales_order_id = isset($response['sales_order_number']) ? $response['sales_order_number'] : '-';
+                $message = str_replace('-', null, $sales_order_id) ? "Order Confirmed!" : $response['message'];
+
+                $data[] = compact('order_number', 'sales_order_id', 'message');
+            }
+
+            return response()->json(['success' => 1, 'message' => 'Orders Confirmed', 'data' => $data]);
+        } catch (\Throwable $th) {
+            return response()->json(['success' => 0, 'message' => 'An error occured while confirming orders.'], 400);
+        }
+    }
+
     public function readyToShip(Request $request) {
         try {
             $drNoteId = $request->drNoteId;

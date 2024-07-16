@@ -56,6 +56,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
 
             Route::get('/track/{platform}/{id}', 'OrderController@trackOrder');
             Route::post('/{platform}/confirm_order', 'OrderController@confirmOrder');
+            Route::post('/{platform}/confirm_multiple', 'OrderController@confirmMultipleOrders');
             Route::get('/{platform}/{id}', 'OrderController@getOrder');
 
             Route::prefix('lazada')->group(function () {

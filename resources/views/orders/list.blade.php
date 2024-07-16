@@ -66,12 +66,17 @@
     <div class="row border rounded mr-0 ml-0">
         <div class="col-12 border-bottom pt-2 pb-2 pl-0 pr-0">
             <div class="d-flex flex-row justify-content-between align-items-center">
-                <div class="col-9 col-md-3">
+                <div class="col-9 col-md-{{ $order['order_status'] == 'pending' ? 4 : 3 }}">
                     <div class="row">
+                        @if ($order['order_status'] == 'pending')
+                            <div class="col-1 d-flex justify-content-center align-items-center">
+                                <input type="checkbox" name="orders_to_confirm" class="form-control orders-array" value="{{ $order['order_id'] }}">
+                            </div>
+                        @endif
                         <div class="col-2 d-flex justify-content-center align-items-center">
                             <img src='{{ asset("images/$icon") }}' alt="" class="w-75">
                         </div>
-                        <div class="col-10 d-flex justify-content-start align-items-center">
+                        <div class="col-{{ $order['order_status'] == 'pending' ? 9 : 10 }} d-flex justify-content-start align-items-center">
                             <h6 class="m-0">
                                 <span class="text-muted">Order Number:</span>
                                 <a href="/orders/{{ $platform }}/{{ $order['order_id'] }}" data-id="{{ $order['order_id'] }}" class="font-weight-bold m-0 p-0">
