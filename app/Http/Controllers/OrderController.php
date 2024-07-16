@@ -621,8 +621,8 @@ class OrderController extends Controller
                 foreach($order_details['item_list'] as $item){
                     $sku = $item['sku_id'];
                     $tracking_code = isset($order_details['tracking_number']) ? $order_details['tracking_number'] : 'not_set';
-                    $item_code = $item['seller_sku'];
-                    $exists_in_erp[$sku] = 1;
+                    $item_code = $this->getItemCode($item['seller_sku'], 'tiktok');
+                    $exists_in_erp[$sku] = $item_code ? 1 : 0;
 
                     $tempItems[$sku] = [
                         'name' => $item['product_name'],

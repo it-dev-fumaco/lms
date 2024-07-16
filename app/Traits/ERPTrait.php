@@ -53,14 +53,17 @@ trait ERPTrait
         }
     }
 
-    public function getItemCode($sku){
+    public function getItemCode($sku, $platform = 'lazada'){
         $item_exists = DB::table('tabItem')->where('item_code', $sku)->exists();
 
         if($item_exists){
             return $sku;
         }
 
-        $item_code = DB::table('tabItem Barcode')->where('barcode', $sku)->pluck('parent')->first();
+        $customers = $this->ecom_customers;
+        $customer = $customers[$platform];
+
+        $item_code = DB::table('tabItem Barcode')->where('barcode', $sku)->where('customer', $customer)->pluck('parent')->first();
 
         return $item_code;
     }
@@ -409,9 +412,9 @@ trait ERPTrait
         }
     }
 
-    public function erpSubmitDeliveryNote($drNoteId) {
+    public function erpSubmitDeliveryNote($drNoteId, $system_generated = false) {
         try {
-            $current_user = Session::get('logged_user')['username'];
+            $current_user = $system_generated ? 'lms@fumaco.local' : Session::get('logged_user')['username'];
 
             $drBody = [
                 'docstatus' => 1,
