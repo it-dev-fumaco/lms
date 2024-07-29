@@ -79,6 +79,18 @@ class OrderController extends Controller
                 if ($lazResponse->result->success == false) {
                     throw new \Exception($lazResponse->result->error_msg);
                 }
+                
+                $ordered_items = $this->lazGetOrderItems($orderId);
+                if($ordered_items->code){
+                    throw new \Exception('An error occured while updating order.');
+                }
+
+                $ordered_items = collect($ordered_items->data)->groupBy('status');
+                $incomplete_update = isset($ordered_items['pending']) ? 1 : 0;
+                if($incomplete_update){
+                    $lazResponse = $this->lazReadyToShip($orderId);
+                }
+
                 info('erpSubmitDeliveryNote ' . $drNoteId);
                 $this->erpSubmitDeliveryNote($drNoteId);
             } else {
@@ -89,6 +101,7 @@ class OrderController extends Controller
 
             return redirect()->back()->with('success', 'Ready to Ship.');
         } catch (\Throwable $th) {
+            throw $th;
             return redirect()->back()->with('error', 'An error occured while updating order.');
         }
     }
