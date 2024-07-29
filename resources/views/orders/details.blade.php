@@ -204,7 +204,7 @@
                             </div>
                         @endif
                     @endif
-                    @if ($delivery_note)
+                    @if ($delivery_note && $delivery_note['status'] != 'Cancelled')
                         <div class="col-4">
                             @php
                                 switch ($delivery_note['status']) {
@@ -234,6 +234,43 @@
                             <span class="text-capitalize d-block mb-1">{{ $owner }}</span>
                             <small class="text-muted d-block">Created At</small>
                             <small>{{ Carbon\Carbon::parse($delivery_note['creation'])->format('M. d, Y - h:i A') }}</small>
+                        </div>
+                    @elseif($sales_order)
+                        <div class="col-8">
+                            <div class="col-12 text-center">
+                                <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#create-dr-modal">
+                                    <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Delivery Receipt</small>
+                                </a>
+                            </div>
+                            <div class="modal fade" id="create-dr-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                <div class="modal-dialog" role="document">
+                                    <div class="modal-content text-left">
+                                        <form action="/create/delivery_receipt" class="trigger-form" method="post">
+                                            @csrf
+                                            <div class="modal-header bg-success">
+                                                <h5 class="modal-title font-weight-bold">Create a Delivery Receipt</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body text-center">
+                                                <p>Create a Delivery Receipt for <b>Sales Order#: {{ $sales_order['name'] }}</b>?</p>
+                                                <input type="hidden" name="sales_order" value="{{ $sales_order['name'] }}">
+                                                
+                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                    <span class="sr-only">Loading...</span>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="fa fa-plus"></i> Create
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     @endif
                     @if ($sales_invoice)

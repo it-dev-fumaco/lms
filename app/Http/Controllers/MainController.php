@@ -322,4 +322,16 @@ class MainController extends Controller
             return redirect()->back()->with('error', $th->getMessage());
         }
     }
+
+    public function createDeliveryNote(Request $request){
+        try {
+            $sales_order = $request->sales_order;
+            $this->erpCreateDeliveryNote($sales_order);
+
+            return redirect()->back()->with('success', 'Delivery Receipt Created!');
+        } catch (\Throwable $th) {
+            //throw $th;
+            return redirect()->back()->with('error', $th->getMessage());
+        }
+    }
 }

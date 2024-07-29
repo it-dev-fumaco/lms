@@ -36,6 +36,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
         Route::prefix('create')->group(function () {
             Route::post('/sales_order', 'MainController@createSalesOrder');
             Route::post('/sales_invoice', 'OrderController@setOrderAsCompleted');
+            Route::post('/delivery_receipt', 'MainController@createDeliveryNote');
         });
 
         Route::prefix('items')->group(function () {
