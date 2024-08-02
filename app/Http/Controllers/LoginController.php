@@ -14,6 +14,17 @@ use LdapRecord\Container;
 class LoginController extends Controller
 {
     use GeneralTrait;
+
+    private function check_ldap_connection(){
+        try {
+            Container::getDefaultConnection()->connect();
+
+            return true;
+        } catch (\Throwable $th) {
+            //throw $th;
+            return false;
+        }
+    }
     public function loginForm(Request $request){
         $user = Session::get('logged_user');
         $verified = isset($user['verified']) ? $user['verified'] : 0;
@@ -52,6 +63,12 @@ class LoginController extends Controller
 
     public function login(Request $request){
         try {
+            $ldap_connection = $this->check_ldap_connection();
+
+            if(!$ldap_connection){
+                return response()->json(['success' => 0, 'message' => 'LDAP connection failure. Please contact the system administrator.']);
+            }
+
             $username = str_replace('@fumaco.local', null, $request->email);
             $username = str_replace('@fumaco.com', null, $username);
             $lock_username = str_replace('.', null, $username);
@@ -163,7 +180,7 @@ class LoginController extends Controller
             }
         } catch (\Throwable $th) {
             Session::forget('logged_user');
-            throw $th;
+            // throw $th;
             return response()->json(['success' => 0, 'message' => 'An error occured. Please try again']);
             // return redirect()->back()->withErrors('An error occured. Please try again')->withInput($request->except('password'));
         }
