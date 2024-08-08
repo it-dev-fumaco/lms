@@ -57,7 +57,8 @@ class OrderController extends Controller
             foreach($order_numbers as $order_number){
                 $response = $this->$fn($order_number);
 
-                $sales_order_id = isset($response['sales_order_number']) ? $response['sales_order_number'] : '-';
+                $sales_order_id = DB::table('tabSales Order')->where('po_no', $order_number)->pluck('name')->first();
+
                 $message = str_replace('-', null, $sales_order_id) ? "Order Confirmed!" : $response['message'];
 
                 $data[] = compact('order_number', 'sales_order_id', 'message');

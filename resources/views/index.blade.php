@@ -450,10 +450,10 @@
                     })
                 },
                 error: (error, xhr, e) => {
-                    btn.prop('disabled', false)
                     showNotification("danger", 'An error occured while confirming orders.', "fa fa-info")
                 },
                 complete: () => {
+                    btn.prop('disabled', false)
                     $('.confirm-multiple-orders-spinner').addClass('d-none')
                 }
             });
