@@ -125,7 +125,7 @@ class SettingsController extends Controller
 
     public function loginLogs(Request $request){
         try {
-            $logs = $this->getJson('logs.json');
+            $logs = $this->getJson('logs');
             $logs = isset($logs['login']) ? $logs['login'] : [];
 
             $logs = collect($logs)->map(function ($q){
