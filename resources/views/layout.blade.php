@@ -87,12 +87,6 @@
 </head>
 
 <body class="sidebar-mini layout-fixed accent-olive height-auto">
-    <div class="bg-danger d-none" style="display: block !important; position: fixed; top: 0; left: 0; z-index: 9999; padding: 10px">
-        Lazada Data: {{ env('LAZADA_API_KEY') == '126591' ? 'LIVE' : 'TESTING' }} <br>
-        Tiktok Data: {{ env('TIKTOK_ENABLE_SANDBOX') != 'TRUE' ? 'LIVE' : 'TESTING' }} <br>
-        ERP API Data: {{ env('ERP_API_URL') == 'http://10.0.0.83' ? 'LIVE' : 'TESTING' }} <br>
-        ERP DB Data: {{ env('DB_HOST') == '10.0.0.73' ? 'LIVE' : 'TESTING' }} <br>
-    </div>
     <div class="wrapper">
         @php
             $user = $group = null;
