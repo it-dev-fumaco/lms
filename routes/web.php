@@ -27,7 +27,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
     Route::get('/get_lockout_remaining_time/{lockoutKey}', 'LoginController@checkLockout');
     Route::get('/clear_lockout/{lockoutKey}', 'LoginController@clearLockout');
 
-    Route::group(['middleware' => ['session_auth']], function(){
+    Route::group(['middleware' => ['session_auth', 'under_maintenance']], function(){
         Route::get('/', 'MainController@index');
         Route::get('/get_items', 'MainController@getItems');
         
