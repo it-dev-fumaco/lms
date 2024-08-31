@@ -19,8 +19,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('tiktok:refresh_token')->everyTwoHours();
         $schedule->command('token:status')->everyFourHours();
 
-        $schedule->command('laz:auto-confirm')->hourly();
-        $schedule->command('tk:auto-confirm')->hourly();
+        if(env('AUTO_CONFIRM_ORDERS') == true){
+            $schedule->command('laz:auto-confirm')->hourly();
+            $schedule->command('tk:auto-confirm')->hourly();
+        }
     }
 
     /**
