@@ -392,7 +392,8 @@ trait ERPTrait
             foreach ($drData['data']['items'] as $psItem) {
                 $psItems[] = [
                     'item_code' => $psItem['item_code'],
-                    'qty' => $psItem['qty']
+                    'qty' => $psItem['qty'],
+                    'dn_detail' => $psItem['name']
                 ];
             }
 
@@ -402,6 +403,7 @@ trait ERPTrait
                 'from_case_no' => 1,
                 'to_case_no' => 1,
                 'items' => $psItems,
+                'naming_series' => 'PS',
                 'docstatus' => 0,
                 'owner' => $current_user,
             ];
