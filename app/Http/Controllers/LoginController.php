@@ -25,9 +25,9 @@ class LoginController extends Controller
             return false;
         }
     }
-    public function loginForm(Request $request){
+    public function loginForm(){
         $user = Session::get('logged_user');
-        $verified = isset($user['verified']) ? $user['verified'] : 0;
+        $verified = $user['verified'] ?? 0;
         if($user && $verified){
             return redirect('/');
         }
@@ -92,9 +92,7 @@ class LoginController extends Controller
                 return response()->json(['success' => 0, 'message' => 'Your account is temporarily locked for 30 minutes due to several failed login attempts. Please try again later.', 'locked' => $lockoutKey]);
             }
 
-            $rules = array(
-                'email' => 'required'
-            );
+            $rules = ['email' => 'required'];
 
             $validator = Validator::make($request->all(), $rules);
 
@@ -102,7 +100,7 @@ class LoginController extends Controller
                 return response()->json(['success' => 0, 'message' => 'All fields are required.']);
             }
 
-            $full_username = $username . '@fumaco.local';
+            $full_username = "$username@fumaco.local";
 
             $ldap_groups = env('LDAP_GROUPS', '');
             $allowedGroups = $ldap_groups ? explode(',', $ldap_groups) : [];
@@ -113,7 +111,7 @@ class LoginController extends Controller
                 $user = User::findBy('samaccountname', $username);
 
                 $name = ucwords(str_replace('.', ' ', $username));
-                $name = isset($user->cn[0]) ? $user->cn[0] : $name;
+                $name = $user->cn[0] ?? $name;
                 $groups = $user->groups()->get();
     
                 $userGroups = [];
@@ -216,8 +214,8 @@ class LoginController extends Controller
         Session::put('logged_user.verified', 1);
         $user_arr = Session::get('logged_user');
 
-        $log_data = $this->getJson('logs');
-        $log_data = isset($log_data['login']) ? $log_data['login'] : [];
+        $log_data = $this->getJson('logs.json');
+        $log_data = $log_data['login'] ?? [];
 
         $log_data = collect($log_data)->merge([$user_arr]);
 

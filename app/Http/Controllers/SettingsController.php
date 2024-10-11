@@ -10,7 +10,6 @@ use App\Traits\GeneralTrait;
 use App\Traits\LazadaTrait;
 use App\Traits\TKTrait;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 class SettingsController extends Controller
 {    
@@ -60,21 +59,21 @@ class SettingsController extends Controller
                 $response = $this->lazGenerateAccessToken($request->code);
 
                 $code = $response->code;
-                $message = isset($response->message) ? $response->message : null;
+                $message = $response->message ?? null;
             }else if($platform == 'tiktok'){
                 $response = $this->tiktokGenerateAccessToken($request->code);
 
                 $code = $response['code'];
-                $message = isset($response['message']) ? $response['message'] : null;
+                $message = $response['message'] ?? null;
             }
 
             if($code){
-                return redirect('/settings/api/' . $platform)->with("error", "$code : $message");
+                return redirect("/settings/api/$platform")->with("error", "$code : $message");
             }
             
-            return redirect('/settings/api/' . $platform)->with("success", ucwords($platform).' access token has been generated!');
+            return redirect("/settings/api/$platform")->with("success", ucwords($platform).' access token has been generated!');
         } catch (\Throwable $th) {
-            return redirect('/settings/api/' . $platform)->with("error", 'An error occured while generating '.ucwords($platform).' access token.');
+            return redirect("/settings/api/$platform")->with("error", 'An error occured while generating '.ucwords($platform).' access token.');
         }
     }
 
@@ -125,8 +124,8 @@ class SettingsController extends Controller
 
     public function loginLogs(Request $request){
         try {
-            $logs = $this->getJson('logs');
-            $logs = isset($logs['login']) ? $logs['login'] : [];
+            $logs = $this->getJson('logs.json');
+            $logs = $logs['login'] ?? [];
 
             $logs = collect($logs)->map(function ($q){
                 $q['last_login'] = Carbon::parse($q['last_login'])->toDateTimeString();

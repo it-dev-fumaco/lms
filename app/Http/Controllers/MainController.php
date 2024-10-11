@@ -19,7 +19,7 @@ class MainController extends Controller
         if(Session::has('logged_user')){
             $user_data = Session::get("logged_user");
             $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
-            $user = isset($user_data['name']) ? $user_data['name'] : $username;
+            $user = $user_data['name'] ?? $username;
             $group = $user_data['user_group'];
         }
 
@@ -78,7 +78,7 @@ class MainController extends Controller
             $item_data = $barcodes = [];
             if($item_code){
                 $item_data = $this->erpOperation('get', 'Item', [], $item_code);
-                $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+                $item_data = $item_data['data'] ?? [];
     
                 $parameters = [
                     ['item_code', '=', $item_code]
@@ -91,7 +91,7 @@ class MainController extends Controller
                 $item_data['item_image_path'] = $item_image;
                 
                 $barcodes = collect($item_data['barcodes'])->groupBy('customer');
-                $barcodes = isset($barcodes['LAZADA E-SERVICES PHILIPPINES, INC.']) ? $barcodes['LAZADA E-SERVICES PHILIPPINES, INC.'] : [];
+                $barcodes = $barcodes['LAZADA E-SERVICES PHILIPPINES, INC.'] ?? [];
             }
 
             return view('modal_item_list', compact('product_details', 'item_data', 'barcodes', 'item_image', 'item_code'));
@@ -119,28 +119,6 @@ class MainController extends Controller
 
     public function getItems(Request $request){
         $search_string = $request->q;
-        // $parameters = [
-        //     ['disabled', '=', 0],
-        //     ['has_variants', '=', 0],
-        //     // ['is_stock_item', '=', 1]
-        // ];
-
-        // if($search_string){
-        //     $parameters = collect($parameters)->push(['name', 'like', "%$search_string%"]);
-        // }
-
-        // $parameters = json_encode($parameters);
-
-        // $response = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_name", "description", "item_image_path", "item_classification"]&limit_page_length=10&filters='.$parameters);
-        // $items = [];
-
-        // if(isset($response['data'])){
-        //     $items = collect($response['data'])->map(function ($item){
-        //         $item['id'] = $item['item_code'];
-        //         $item['text'] = $item['item_code'].' - '.strip_tags($item['description']);
-        //         return $item;
-        //     });
-        // }
 
         $items = DB::table('tabItem')->where('disabled', 0)->where('has_variants', 0)
             ->when($search_string, function ($q) use ($search_string){
@@ -166,7 +144,7 @@ class MainController extends Controller
                     $item_code = $item[$key];
 
                     $item_data = $this->erpOperation('get', 'Item', [], $item_code);
-                    $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+                    $item_data = $item_data['data'] ?? [];
 
                     $item_data['barcodes'] = collect($item_data['barcodes'])->push([
                         'barcode' => $barcode,
@@ -196,7 +174,7 @@ class MainController extends Controller
 
     private function clearSKU($item_code, $customer){
         $item_data = $this->erpOperation('get', 'Item', [], $item_code);
-        $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+        $item_data = $item_data['data'] ?? [];
 
         $item_barcodes = collect($item_data['barcodes'])->where('customer', '!=', $customer);
 
@@ -246,13 +224,11 @@ class MainController extends Controller
                 'success' => 1,
                 'message' => 'Item SKU has been updated'
             ]);
-
         } catch (\Throwable $th) {
             return response()->json([
                 'success' => 0,
                 'message' => 'An error occured. Please try again.'
             ]);
-
         }
     }
 
@@ -263,7 +239,6 @@ class MainController extends Controller
 
             return response()->json(['success' => 1, 'message' => 'Items Synced!']);
         } catch (\Throwable $th) {
-            throw $th;
             return response()->json(['success' => 0, 'message' => 'An error occured. Please try again.']);
         }
     }
@@ -318,7 +293,6 @@ class MainController extends Controller
 
             return redirect()->back()->with('success', 'Sales Order Created!');
         } catch (\Throwable $th) {
-            throw $th;
             return redirect()->back()->with('error', $th->getMessage());
         }
     }
@@ -326,11 +300,14 @@ class MainController extends Controller
     public function createDeliveryNote(Request $request){
         try {
             $sales_order = $request->sales_order;
+            if (!isset($sales_order)) {
+                return redirect()->back()->with('error', 'Sales Order is required!');
+            }
+            
             $this->erpCreateDeliveryNote($sales_order);
 
             return redirect()->back()->with('success', 'Delivery Receipt Created!');
         } catch (\Throwable $th) {
-            //throw $th;
             return redirect()->back()->with('error', $th->getMessage());
         }
     }

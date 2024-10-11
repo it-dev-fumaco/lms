@@ -76,8 +76,7 @@ trait ERPTrait
                 return 0;
             }
 
-            $warehouse = $warehouse ?? $item_data->website_warehouse;
-            $warehouse = $warehouse ?? 'B Warehouse P2 - FI';
+            $warehouse = $warehouse ?? $item_data->website_warehouse ?? 'B Warehouse P2 - FI';
 
             $barcodes = DB::table('tabItem Barcode')->where('parent', $item_code)->get();
 

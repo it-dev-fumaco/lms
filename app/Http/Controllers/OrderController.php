@@ -26,7 +26,6 @@ class OrderController extends Controller
                     $fn = 'confirmLazOrder';
                     break;
             }
-
     
             $response = $this->$fn($request->orderId);
 
@@ -36,7 +35,6 @@ class OrderController extends Controller
 
             return redirect()->back()->with('success', 'Order Confirmed!');
         } catch (\Exception $e) {
-            //throw $th;
             return redirect()->back()->with('error', 'An error occured while updating order.');
         }
     }
@@ -74,6 +72,7 @@ class OrderController extends Controller
         try {
             $drNoteId = $request->drNoteId;
             $orderId = $request->orderId;
+            $salesOrderId = $request->salesOrderId;
 
             $lazResponse = $this->lazReadyToShip($orderId);
             if ($lazResponse->code == 0) {
@@ -94,6 +93,7 @@ class OrderController extends Controller
 
                 info('erpSubmitDeliveryNote ' . $drNoteId);
                 $this->erpSubmitDeliveryNote($drNoteId);
+                $this->erpCreateSalesInvoice($salesOrderId);
             } else {
                 throw new \Exception($lazResponse->message);
             }
@@ -102,7 +102,6 @@ class OrderController extends Controller
 
             return redirect()->back()->with('success', 'Ready to Ship.');
         } catch (\Throwable $th) {
-            throw $th;
             return redirect()->back()->with('error', 'An error occured while updating order.');
         }
     }
@@ -223,7 +222,7 @@ class OrderController extends Controller
 
     public function printSalesOrder($id){
         $sales_order = $this->erpOperation('get', 'Sales Order', [], $id);
-        $sales_order = isset($sales_order['data']) ? $sales_order['data'] : [];
+        $sales_order = $sales_order['data'] ?? [];
 
         $user = null;
         if(Session::has('logged_user')){
@@ -242,7 +241,7 @@ class OrderController extends Controller
         if(Session::has('logged_user')){
             $user_data = Session::get("logged_user");
             $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
-            $user = isset($user_data['name']) ? $user_data['name'] : $username;
+            $user = $user_data['name'] ?? $username;
             $group = $user_data['user_group'];
         }
 
@@ -265,14 +264,14 @@ class OrderController extends Controller
                 return redirect("/orders/$platform")->with('error', 'Order Number not found!');
             }
 
-            $data = isset($details['data']) ? $details['data'] : [];
-            $items = isset($details['items']) ? $details['items'] : [];
-            $tempItems = isset($details['tempItems']) ? $details['tempItems'] : [];
-            $sales_order = isset($details['sales_order']) ? $details['sales_order'] : [];
-            $sales_invoice = isset($details['sales_invoice']) ? $details['sales_invoice'] : [];
-            $delivery_note = isset($details['delivery_note']) ? $details['delivery_note'] : [];
-            $exists_in_erp = isset($details['exists_in_erp']) ? $details['exists_in_erp'] : [];
-            $isPickingSlipSubmitted = isset($details['isPickingSlipSubmitted']) ? $details['isPickingSlipSubmitted'] : false;
+            $data = $details['data'] ?? [];
+            $items = $details['items'] ?? [];
+            $tempItems = $details['tempItems'] ?? [];
+            $sales_order = $details['sales_order'] ?? [];
+            $sales_invoice = $details['sales_invoice'] ?? [];
+            $delivery_note = $details['delivery_note'] ?? [];
+            $exists_in_erp = $details['exists_in_erp'] ?? [];
+            $isPickingSlipSubmitted = $details['isPickingSlipSubmitted'] ?? false;
 
             return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'platform'));
         } catch (\Throwable $th) {
@@ -290,7 +289,7 @@ class OrderController extends Controller
                 if(Session::has('logged_user')){
                     $user_data = Session::get("logged_user");
                     $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
-                    $user = isset($user_data['name']) ? $user_data['name'] : $username;
+                    $user = $user_data['name'] ?? $username;
                     $group = $user_data['user_group'];
                 }
 
@@ -372,7 +371,7 @@ class OrderController extends Controller
                     if($request->status == $order_status){
                         foreach($details['item_list'] as $item){
                             $sku = $item['sku_id'];
-                            $tracking_code = isset($details['tracking_number']) ? $details['tracking_number'] : 'not_set';
+                            $tracking_code = $details['tracking_number'] ?? 'not_set';
 
                             if(isset($tempItems[$tracking_code][$sku])){
                                 $tempItems[$tracking_code][$sku]['qty']++;
@@ -395,9 +394,9 @@ class OrderController extends Controller
                                     'variation' => $item['sku_name'],
                                     'fulfillment_sla' => null,
                                     'warehouse_code' => $details['warehouse_id'],
-                                    'shipment_provider' => isset($details['shipping_provider']) ? $details['shipping_provider'] : null,
+                                    'shipment_provider' => $details['shipping_provider'] ?? null,
                                     'tracking_code' => $tracking_code,
-                                    'shipping_provider_type' => isset($details['shipping_provider_id']) ? $details['shipping_provider_id'] : null,
+                                    'shipping_provider_type' => $details['shipping_provider_id'] ?? null,
                                     'amount' => $item['sku_original_price'],
                                 ];
                             }
@@ -405,7 +404,7 @@ class OrderController extends Controller
                             $items_per_order[$details['order_id']] = $tempItems;
                         }
 
-                        $order_items = isset($items_per_order[$search_order_id]) ? $items_per_order[$search_order_id] : [];
+                        $order_items = $items_per_order[$search_order_id] ?? [];
                         $customer_name = isset($details['recipient_address']) ? $details['recipient_address']['name'] : null;
 
                         $orderList[] = [
@@ -429,11 +428,11 @@ class OrderController extends Controller
                     $total = $all_returns ? count($all_returns) : 0;
                 }else{
                     $order_data = $this->tiktokGetOrders($tiktok_params);
-                    $orders1_list = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
+                    $orders1_list = $order_data['data']['order_list'] ?? [];
                     if($tiktok_status2){
                         $tiktok_params['order_status'] = $tiktok_status2;
                         $order2_data = $this->tiktokGetOrders($tiktok_params);
-                        $order2_list = isset($order2_data['data']['order_list']) ? $order2_data['data']['order_list'] : [];
+                        $order2_list = $order2_data['data']['order_list'] ?? [];
 
                         $order_data['data']['order_list'] = $orders1_list ? collect($orders1_list)->merge($order2_list) : $order2_list;
                         $order_data['data']['total'] += $order2_data['data']['total'];
@@ -441,7 +440,7 @@ class OrderController extends Controller
 
                     $total = $order_data['data']['total'];
 
-                    $orders = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
+                    $orders = $order_data['data']['order_list'] ?? [];
 
                     $next_page = $order_data['data']['more'] ? $order_data['data']['next_cursor'] : null;
                 }
@@ -457,7 +456,7 @@ class OrderController extends Controller
                         $tempItems = [];
                         foreach($detail['item_list'] as $item){
                             $sku = $item['sku_id'];
-                            $tracking_code = isset($detail['tracking_number']) ? $detail['tracking_number'] : 'not_set';
+                            $tracking_code = $detail['tracking_number'] ?? 'not_set';
 
                             if(isset($tempItems[$tracking_code][$sku])){
                                 $tempItems[$tracking_code][$sku]['qty']++;
@@ -483,9 +482,9 @@ class OrderController extends Controller
                                     'variation' => $item['sku_name'],
                                     'fulfillment_sla' => null,
                                     'warehouse_code' => $detail['warehouse_id'],
-                                    'shipment_provider' => isset($detail['shipping_provider']) ? $detail['shipping_provider'] : null,
+                                    'shipment_provider' => $detail['shipping_provider'] ?? null,
                                     'tracking_code' => $tracking_code,
-                                    'shipping_provider_type' => isset($detail['shipping_provider_id']) ? $detail['shipping_provider_id'] : null,
+                                    'shipping_provider_type' => $detail['shipping_provider_id'] ?? null,
                                     'amount' => $item['sku_original_price'],
                                 ];
                             }
@@ -529,7 +528,7 @@ class OrderController extends Controller
                         $customer_name = isset($details['recipient_address']) ? $details['recipient_address']['name'] : null;
                         $created_at = isset($details['create_time']) ? Carbon::createFromTimestamp($details['create_time'] / 1000)->format('F d, Y - h:i A') : null;
 
-                        $order_items = isset($items_per_order[$order_id]) ? $items_per_order[$order_id] : [];
+                        $order_items = $items_per_order[$order_id] ?? [];
                         $orderList[] = [
                             'order_id' => $order_id,
                             'order_items' => collect($order_items),
@@ -576,10 +575,10 @@ class OrderController extends Controller
 
                 $address = [
                     'full_name' => ucwords($address_details['name']),
-                    'address1' => isset($address_details['address_line_list'][0]) ? $address_details['address_line_list'][0] : null,
-                    'address2' => isset($address_details['address_line_list'][1]) ? $address_details['address_line_list'][1] : null,
-                    'address3' => isset($address_details['address_line_list'][2]) ? $address_details['address_line_list'][2] : null,
-                    'address4' => isset($address_details['address_line_list'][3]) ? $address_details['address_line_list'][3] : null,
+                    'address1' => $address_details['address_line_list'][0] ?? null,
+                    'address2' => $address_details['address_line_list'][1] ?? null,
+                    'address3' => $address_details['address_line_list'][2] ?? null,
+                    'address4' => $address_details['address_line_list'][3] ?? null,
                     'address5' => null,
                     'phone' => $address_details['phone'],
                     'phone2' => null,
@@ -655,14 +654,14 @@ class OrderController extends Controller
                 $isPickingSlipSubmitted = false;
                 if($packing_slip_number){
                     $packing_slip = $this->erpOperation('get', 'Packing Slip', [], $packing_slip_number);
-                    $packing_slip = isset($packing_slip['data']) ? $packing_slip['data'] : [];
+                    $packing_slip = $packing_slip['data'] ?? [];
                     $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
                     $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
                 }
 
                 foreach($order_details['item_list'] as $item){
                     $sku = $item['sku_id'];
-                    $tracking_code = isset($order_details['tracking_number']) ? $order_details['tracking_number'] : 'not_set';
+                    $tracking_code = $order_details['tracking_number'] ?? 'not_set';
                     $item_code = $this->getItemCode($item['seller_sku'], 'tiktok');
                     $exists_in_erp[$sku] = $item_code ? 1 : 0;
 
@@ -695,9 +694,9 @@ class OrderController extends Controller
                             'variation' => $item['sku_name'],
                             'fulfillment_sla' => null,
                             'warehouse_code' => $order_details['warehouse_id'],
-                            'shipment_provider' => isset($order_details['shipping_provider']) ? $order_details['shipping_provider'] : null,
+                            'shipment_provider' => $order_details['shipping_provider'] ?? null,
                             'tracking_code' => $tracking_code,
-                            'shipping_provider_type' => isset($order_details['shipping_provider_id']) ? $order_details['shipping_provider_id'] : null,
+                            'shipping_provider_type' => $order_details['shipping_provider_id'] ?? null,
                             'amount' => $item['sku_original_price'],
                             'erp_status' => isset($packing_slip_items[$item_code]) ? $packing_slip_items[$item_code][0]['status'] : '-',
                         ];
@@ -724,7 +723,7 @@ class OrderController extends Controller
                 if(Session::has('logged_user')){
                     $user_data = Session::get("logged_user");
                     $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
-                    $user = isset($user_data['name']) ? $user_data['name'] : $username;
+                    $user = $user_data['name'] ?? $username;
                     $group = $user_data['user_group'];
                 }
 
@@ -734,9 +733,9 @@ class OrderController extends Controller
             $pageSize = 20;
             $next_page = null;
             $status = $request->status == 'returns' ? 'returned' : $request->status;
-            $page = $request->page ? $request->page : 1;
+            $page = $request->page ?? 1;
             $order_id = $request->order_number;
-            $sort_dir = $request->sort_dir ? $request->sort_dir : 'DESC';
+            $sort_dir = $request->sort_dir ?? 'DESC';
 
             $parameters = [
                 'sort_by' => 'created_at',
@@ -752,7 +751,7 @@ class OrderController extends Controller
             $total = 0;
             if($order_id){
                 $order_data = $this->lazGetOrder($order_id);
-                $data = isset($order_data->data) ? $order_data->data : [];
+                $data = $order_data->data ?? [];
                 $order_data = collect($order_data)->put('countTotal', $data ? 1 : 0);
 
                 if(isset($order_data['data'])){
@@ -774,7 +773,7 @@ class OrderController extends Controller
             if ($code == 0) {
                 $orderIds = collect($orders)->pluck('order_id')->toArray();
                 $ordersItems = $this->lazGetMultipleOrderItems($orderIds);
-                $orderItems = isset($ordersItems->data) ? $ordersItems->data : [];
+                $orderItems = $ordersItems->data ?? [];
 
                 if($orders){
                     $orders = collect($orders)->map(function ($order) {
@@ -854,7 +853,7 @@ class OrderController extends Controller
                     $orderList[] = [
                         'order_id' => $order->order_id,
                         'order_items' => collect($order_items),
-                        'customer_name' => $order->customer_first_name . ' ' . $order->customer_last_name,
+                        'customer_name' => "$order->customer_first_name $order->customer_last_name",
                         'items_count' => $order->items_count,
                         'order_status' => $order_status,
                         'created_at' => Carbon::parse($order->created_at)->format('F d, Y - h:i A'),
@@ -893,17 +892,17 @@ class OrderController extends Controller
             }
 
             $erp = $this->getERPInformation('lazada', $order_id);
-            $sales_order = isset($erp['sales_order']) ? $erp['sales_order'] : [];
-            $sales_invoice = isset($erp['sales_invoice']) ? $erp['sales_invoice'] : [];
-            $delivery_note = isset($erp['delivery_note']) ? $erp['delivery_note'] : [];
-            $packing_slip_number = isset($erp['packing_slip_number']) ? $erp['packing_slip_number'] : null;
+            $sales_order = $erp['sales_order'] ?? [];
+            $sales_invoice = $erp['sales_invoice'] ?? [];
+            $delivery_note = $erp['delivery_note'] ?? [];
+            $packing_slip_number = $erp['packing_slip_number'] ?? null;
 
-            $status = isset($data->statuses[0]) ? $data->statuses[0] : null;
+            $status = $data->statuses[0] ?? null;
 
             $data->status = $status;
             if($status == 'returned'){
                 $return_details = $this->lazGetReturns(1, $order_id);
-                $return_details = isset($return_details->result->items[0]) ? $return_details->result->items[0] : [];
+                $return_details = $return_details->result->items[0] ?? [];
 
                 $return_reason = $return_details->reverse_order_lines[0]->reason_text;
                 $data->cancel_reason = $return_reason;
@@ -916,7 +915,7 @@ class OrderController extends Controller
             $packing_slip_items = [];
             if($packing_slip_number){
                 $packing_slip = $this->erpOperation('get', 'Packing Slip', [], $packing_slip_number);
-                $packing_slip = isset($packing_slip['data']) ? $packing_slip['data'] : [];
+                $packing_slip = $packing_slip['data'] ?? [];
                 $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
                 $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
             }
@@ -944,7 +943,7 @@ class OrderController extends Controller
 
                 $item_code = $tempItems[$sku]['item_code'];
 
-                $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
+                $tracking_code = $item->tracking_code ?? 'not_set';
 
                 $sla_timestamp = Carbon::parse($item->sla_time_stamp);
                 $sla_diff = Carbon::parse(Carbon::now())->lt($sla_timestamp) ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
@@ -978,7 +977,6 @@ class OrderController extends Controller
             return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
             // return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
         } catch (\Throwable $th) {
-            throw $th;
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }
     }
@@ -1005,7 +1003,7 @@ class OrderController extends Controller
             $sales_order_number = $sales_order_data['data'][0]['name'];
 
             $sales_order = $this->erpOperation('get', 'Sales Order', [], $sales_order_number);
-            $sales_order = isset($sales_order['data']) ? $sales_order['data'] : [];
+            $sales_order = $sales_order['data'] ?? [];
 
             $dr_filters = [
                 ['sales_order', '=', $sales_order_number]
@@ -1015,7 +1013,7 @@ class OrderController extends Controller
             $dr_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$dr_filters_json}";
 
             $delivery_note_data = $this->erpOperation('get', 'Delivery Note', [], $dr_parameter);
-            $delivery_note = isset($delivery_note_data['data'][0]) ? $delivery_note_data['data'][0] : [];
+            $delivery_note = $delivery_note_data['data'][0] ?? [];
 
             $ps_parameter = "?fields=[\"name\", \"creation\", \"owner\"]&filters={$dr_filters_json}";
 
@@ -1030,7 +1028,7 @@ class OrderController extends Controller
             $si_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$si_filters_json}";
 
             $sales_invoice_data = $this->erpOperation('get', 'Sales Invoice', [], $si_parameter);
-            $sales_invoice = isset($sales_invoice_data['data'][0]) ? $sales_invoice_data['data'][0] : [];
+            $sales_invoice = $sales_invoice_data['data'][0] ?? [];
         }
 
         return compact('sales_order', 'sales_invoice', 'delivery_note', 'packing_slip_number');
@@ -1117,7 +1115,7 @@ class OrderController extends Controller
                     $returns = count($returns);
                 }else{
                     $returns = $this->lazGetReturns();
-                    $returns = isset($returns->result->total) ? $returns->result->total : 0;
+                    $returns = $returns->result->total ?? 0;
                 }
 
                 return number_format($returns);
@@ -1134,7 +1132,7 @@ class OrderController extends Controller
                 'page_size' => 10
             ];
     
-            $tiktok_status = $tiktok_status2 = $lazada_count =$tiktok_count = 0;
+            $tiktok_status = $tiktok_status2 = $lazada_count = $tiktok_count = 0;
             if($status){
                 $lazada_parameters['status'] = $status;
 
@@ -1169,12 +1167,12 @@ class OrderController extends Controller
             
             if(!$platform || $platform == 'tiktok'){
                 $tiktok_order_data = $this->tiktokGetOrders($tiktok_params);
-                $tiktok_count = isset($tiktok_order_data['data']['total']) ? $tiktok_order_data['data']['total'] : 0;
+                $tiktok_count = $tiktok_order_data['data']['total'] ?? 0;
                 if(!in_array($status, ['canceled', 'packed'])){
                     $tiktok_params['order_status'] = $tiktok_status2;
                     $tiktok2 = $this->tiktokGetOrders($tiktok_params);
     
-                    $tiktok2_count = isset($tiktok2['data']['total']) ? $tiktok2['data']['total'] : 0;
+                    $tiktok2_count = $tiktok2['data']['total'] ?? 0;
                     $tiktok_count += $tiktok2_count;
                 }
             }
@@ -1190,7 +1188,7 @@ class OrderController extends Controller
         try {
             $year = $request->year ?? Carbon::now()->format('Y');
             $month = $request->month ?? Carbon::now()->format('F');
-            $date = Carbon::parse($month.' 1, '.$year);
+            $date = Carbon::parse("$month 1, $year");
 
             if($request->sales_today){
                 $sales = $this->erpGetTotalSales($date, 0);
@@ -1224,8 +1222,8 @@ class OrderController extends Controller
         try {
             $year = $request->year ?? Carbon::now()->format('Y');
             $month = $request->month ?? Carbon::now()->format('F');
-            $start = Carbon::parse($month.' 1,'.$year)->startOfMonth();
-            $end = Carbon::parse($month.' 1,'.$year)->endOfMonth();
+            $start = Carbon::parse("$month 1, $year")->startOfMonth();
+            $end = Carbon::parse("$month 1, $year")->endOfMonth();
 
             $items = $this->erpGetTrendingItems($start, $end);
 

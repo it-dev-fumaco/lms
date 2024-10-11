@@ -398,6 +398,7 @@
                                                             <p>Set Order <b>{{ $data->order_id }}</b>  as "<b>Ready to Ship</b>"?</p>
                                                             <input type="hidden" name="drNoteId" required value="{{ $delivery_note ? $delivery_note['name'] : '' }}">
                                                             <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
+                                                            <input type="hidden" name="salesOrderId" value="{{ $sales_order['name'] }}">
                                                             <div class="callout callout-info">
                                                                 <small><b>* Note: Updating this order will automatically submit its Delivery Receipt</b></small>
                                                             </div>
