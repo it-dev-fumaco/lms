@@ -62,10 +62,13 @@ class LazAutoConfirm extends Command
                     'success' => $response['success'],
                     'message' => $response['message']
                 ];
+
+                info(json_encode($confirmation_array, true));
             }
 
             return $confirmation_array;
         } catch (\Throwable $th) {
+            info($th->getMessage());
             return 0;
         }
     }
