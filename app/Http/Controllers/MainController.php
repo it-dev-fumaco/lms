@@ -12,6 +12,11 @@ class MainController extends Controller
 {
     use ERPTrait;
 
+    protected $ecom_customers = [
+        'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+        'tiktok' => "TIKTOK SHOP PHILIPPINES"
+    ];
+
     public function index(){
         $user = $group = null;
         $ldap_groups = env('LDAP_GROUPS', '');
@@ -160,6 +165,7 @@ class MainController extends Controller
         try {
             $barcodes = $request->barcodes;
             $item = $request->item;
+            $platform = $request->platform;
 
             foreach($barcodes as $key => $barcode){
                 if(isset($item[$key])){
@@ -168,22 +174,24 @@ class MainController extends Controller
                     $item_data = $this->erpOperation('get', 'Item', [], $item_code);
                     $item_data = isset($item_data['data']) ? $item_data['data'] : [];
 
-                    $item_data['barcodes'] = collect($item_data['barcodes'])->push([
-                        'barcode' => $barcode,
-                        'customer' => 'LAZADA E-SERVICES PHILIPPINES, INC.'
-                    ]);
+                    $customers = $this->ecom_customers;
+                    $customer = $customers[$platform];
+
+                    $item_data['barcodes'] = collect($item_data['barcodes'])->push(compact('barcode', 'platform'));
 
                     $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
+                    $response = json_decode($response, true);
 
                     if (!isset($response['data'])) {
                         $error = 'An error occurred. Please try again';
                         $serverMessages = json_decode($response['_server_messages'], true);
                     
-                        if (!empty($serverMessages) && isset($serverMessages[0]['message'])) {
-                            $error = $serverMessages[0]['message'];
+                        if (!empty($serverMessages) && isset($serverMessages[0])) {
+                            $error = json_decode($serverMessages[0], true);
+                            $error = $error['message'];
                         }
                     
-                        throw new \ErrorException($error);
+                        throw new \Exception($error);
                     }
                 }
             }
@@ -252,7 +260,6 @@ class MainController extends Controller
                 'success' => 0,
                 'message' => 'An error occured. Please try again.'
             ]);
-
         }
     }
 

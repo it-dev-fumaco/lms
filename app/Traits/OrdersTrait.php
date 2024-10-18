@@ -61,10 +61,10 @@ trait OrdersTrait
 
             $ordered_items = $order_details[0]['item_list'];
             $ordered_items = collect($ordered_items)->map(function ($order){
-                $order['sku'] = $order['seller_sku'];
-                $order['tracking_code'] = isset($order['tracking_code']) ? $order['tracking_code'] : '-';
+                $order['sku'] = $order['sku_id'];
+                $order['tracking_code'] = isset($order['tracking_code']) && $order['tracking_code'] != "" ? $order['tracking_code'] : '-';
                 
-                $item_code = $this->getItemCode($order['seller_sku']);
+                $item_code = $this->getItemCode($order['sku'], 'tiktok');
                 $order['exists_in_erp'] = $item_code ? 1 : 0;
 
                 return $order;

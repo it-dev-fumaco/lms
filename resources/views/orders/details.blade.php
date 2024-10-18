@@ -162,7 +162,7 @@
                             <small>{{ Carbon\Carbon::parse($sales_order['creation'])->format('M. d, Y - h:i A') }}</small>
                         </div>
                     @else
-                        @if (in_array($status, ['packed', 'delivered']) && $all_items_exists_in_erp && !$is_production)
+                        @if (in_array($status, ['packed', 'delivered', 'ready to ship']) && $all_items_exists_in_erp && !$is_production)
                             <div class="col-12 text-center">
                                 <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
                                     <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Sales Order</small>
@@ -637,6 +637,7 @@
                                             <div class="modal-content">
                                                 <form action="/save_barcodes" method="post">
                                                     @csrf
+                                                    <input type="hidden" name="platform" value="{{ $platform }}">
                                                     <div class="modal-header bg-warning">
                                                         <h5 class="modal-title font-weight-bold">Register SKU's in ERP</h5>
                                                         <button type="button" class="close" data-dismiss="modal" aria-label="Close">

@@ -66,7 +66,7 @@ class TKAutoConfirm extends Command
                 'sort_by' => 'CREATE_TIME',
                 'sort_type' => 1,
                 'order_status' => 100,
-                'create_time_to' => $before_time->subHours(3)->timestamp
+                'create_time_to' => $before_time->timestamp
             ];
             $unpaid = $this->tiktokGetOrders($params);
             $unpaid = isset($unpaid['data']['order_list']) ? $unpaid['data']['order_list'] : [];
@@ -89,10 +89,12 @@ class TKAutoConfirm extends Command
                     'success' => $response['success'],
                     'message' => $response['message']
                 ];
+                info(json_encode($confirmation_array, true));
             }
 
             return $confirmation_array;
         } catch (\Throwable $th) {
+            info($th->getMessage());
             return 0;
         }
     }

@@ -662,8 +662,8 @@ class OrderController extends Controller
 
                 foreach($order_details['item_list'] as $item){
                     $sku = $item['sku_id'];
-                    $tracking_code = isset($order_details['tracking_number']) ? $order_details['tracking_number'] : 'not_set';
-                    $item_code = $this->getItemCode($item['seller_sku'], 'tiktok');
+                    $tracking_code = isset($order_details['tracking_number']) && $order_details['tracking_number'] != "" ? $order_details['tracking_number'] : 'not_set';
+                    $item_code = $this->getItemCode($sku, 'tiktok');
                     $exists_in_erp[$sku] = $item_code ? 1 : 0;
 
                     $tempItems[$sku] = [
@@ -709,7 +709,7 @@ class OrderController extends Controller
                 return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
             }
         } catch (\Throwable $th) {
-            // throw $th;
+            throw $th;
             return redirect()->back()->with('error', 'An error occured while fetching data. Please try again.');
         }
     }
