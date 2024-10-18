@@ -177,10 +177,9 @@ class MainController extends Controller
                     $customers = $this->ecom_customers;
                     $customer = $customers[$platform];
 
-                    $item_data['barcodes'] = collect($item_data['barcodes'])->push(compact('barcode', 'platform'));
+                    $item_data['barcodes'] = collect($item_data['barcodes'])->push(compact('barcode', 'customer'));
 
                     $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
-                    $response = json_decode($response, true);
 
                     if (!isset($response['data'])) {
                         $error = 'An error occurred. Please try again';
