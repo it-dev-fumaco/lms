@@ -7,6 +7,7 @@ use Carbon\Carbon;
 
 use App\Traits\TKTrait;
 use App\Traits\OrdersTrait;
+use App\Traits\GeneralTrait;
 
 class TKAutoConfirm extends Command
 {
@@ -16,7 +17,7 @@ class TKAutoConfirm extends Command
      * @var string
      */
 
-    use TKTrait, OrdersTrait;
+    use TKTrait, OrdersTrait, GeneralTrait;
     protected $app_key;
     protected $shop_id;
     protected $secret_key;
@@ -54,26 +55,23 @@ class TKAutoConfirm extends Command
             ini_set('max_execution_time', 3600);
 
             $now = Carbon::now();
-            $before_time = $now->subHours(3);
+            $before_time = $now->addMinutes(3)->subHours(3);
+            echo "Auto-confirm initialized...";
+            info("Auto-confirm initialized...");
 
-            $params = [
-                'access_token' => $this->access_token,
-                'app_key' => $this->app_key,
-                'shop_cipher' => '',
-                'timestamp' => $now->timestamp,
-                'version' => '202212',
-                'page_size' => 100,
+            $tiktok_params = [
+                'page_size' => 20,
                 'sort_by' => 'CREATE_TIME',
                 'sort_type' => 1,
                 'order_status' => 100,
                 'create_time_to' => $before_time->timestamp
             ];
-            $unpaid = $this->tiktokGetOrders($params);
+
+            $unpaid = $this->tiktokGetOrders($tiktok_params);
             $unpaid = isset($unpaid['data']['order_list']) ? $unpaid['data']['order_list'] : [];
 
-            $params['order_status'] = 111;
-
-            $awaiting_shipment = $this->tiktokGetOrders($params);
+            $tiktok_params['order_status'] = 111;
+            $awaiting_shipment = $this->tiktokGetOrders($tiktok_params);
             $awaiting_shipment = isset($awaiting_shipment['data']['order_list']) ? $awaiting_shipment['data']['order_list'] : [];
 
             $orders = collect($unpaid)->merge($awaiting_shipment);
@@ -81,6 +79,8 @@ class TKAutoConfirm extends Command
             $order_numbers = collect($orders)->pluck('order_id')->unique()->values()->all();
 
             $confirmation_array = [];
+            echo "No. of orders to confirm: ".count($orders);
+            info("No. of orders to confirm: ".count($orders));
             foreach ($order_numbers as $order_number) {
                 $response = $this->confirmTiktokOrder($order_number, true);
 
@@ -89,12 +89,15 @@ class TKAutoConfirm extends Command
                     'success' => $response['success'],
                     'message' => $response['message']
                 ];
-                info(json_encode($confirmation_array, true));
             }
+            echo json_encode($confirmation_array, true);
+            info(json_encode($confirmation_array, true));
 
-            return $confirmation_array;
+            info("Tiktok Auto Confirm Complete");
+            return "Done";
         } catch (\Throwable $th) {
             info($th->getMessage());
+            $this->slackNotification($th->getMessage());
             return 0;
         }
     }
