@@ -21,7 +21,7 @@ class Kernel extends ConsoleKernel
 
         if(env('AUTO_CONFIRM_ORDERS') == true){
             $schedule->command('laz:auto-confirm')->hourly();
-            $schedule->command('tk:auto-confirm')->hourly();
+            $schedule->command('tk:auto-confirm')->everyMinute();
         }
     }
 
