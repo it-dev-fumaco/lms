@@ -56,7 +56,7 @@ class TKAutoConfirm extends Command
 
             $now = Carbon::now();
             $start = (clone $now)->startOfMonth();
-            $before_time = (clone $now)->addMinutes(3)->subHours(1);
+            $before_time = (clone $now)->addMinutes(3)->subHours(3);
 
             $tiktok_params = [
                 'page_size' => 20,
