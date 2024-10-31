@@ -9,6 +9,8 @@ use Session;
 
 use App\Traits\LazadaTrait;
 use App\Traits\TKTrait;
+
+use App\Models\SalesOrder;
 trait ERPTrait
 {
     use LazadaTrait, TKTrait;
@@ -75,8 +77,7 @@ trait ERPTrait
             if(!$item_data){
                 return 0;
             }
-
-            $warehouse = $warehouse ?? $item_data->website_warehouse ?? 'B Warehouse P2 - FI';
+            $warehouse = $warehouse ?? 'B Warehouse P2 - FI';
 
             $barcodes = DB::table('tabItem Barcode')->where('parent', $item_code)->get();
 
@@ -357,29 +358,31 @@ trait ERPTrait
         try {
             $current_user = $system_generated ? 'lms@fumaco.local' : Session::get('logged_user')['username'];
 
-            $soData = $this->erpOperation('GET', 'Sales Order', [], $salesOrderId);
+            $soData = SalesOrder::with('items')->find($salesOrderId);
 
             $drItems = [];
-            foreach ($soData['data']['items'] as $soItem) {
+            foreach($soData->items as $item){
+                $item_code = $item->item_code;
                 $drItems[] = [
-                    'item_code' => $soItem['item_code'],
-                    'qty' => $soItem['qty'],
-                    'rate' => $soItem['rate'],
-                    'against_sales_order' => $soItem['parent'],
-                    'so_detail' => $soItem['name'],
+                    'item_code' => $item_code,
+                    'description' => $item->description,
+                    'qty' => $item->qty,
+                    'rate' => $item->rate,
+                    'against_sales_order' => $soData->name,
+                    'so_detail' => $item->name,
                     'warehouse' => 'R Warehouse P2 - FI'
                 ];
             }
 
             $drBody = [
                 'naming_series' => "DRO-",
-                'customer' => $soData['data']['customer'],
-                'sales_order' => $soData['data']['name'],
-                'sales_type' => $soData['data']['sales_type'],
-                'sales_person' => $soData['data']['sales_person'],
-                'company' => $soData['data']['company'],
-                'po_no' => $soData['data']['po_no'],
-                'po_date' => $soData['data']['po_date'],
+                'customer' => $soData->customer,
+                'sales_order' => $soData->name,
+                'sales_type' => $soData->sales_type,
+                'sales_person' => $soData->sales_person,
+                'company' => $soData->company,
+                'po_no' => $soData->po_no,
+                'po_date' => $soData->po_date,
                 'items' => $drItems,
                 'docstatus' => 0,
                 'owner' => $current_user,
@@ -391,7 +394,10 @@ trait ERPTrait
             foreach ($drData['data']['items'] as $psItem) {
                 $psItems[] = [
                     'item_code' => $psItem['item_code'],
-                    'qty' => $psItem['qty']
+                    'description' => $psItem['description'],
+                    'qty' => $psItem['qty'],
+                    'dn_detail' => $psItem['name'],
+                    'docstatus' => 0
                 ];
             }
 
@@ -403,6 +409,7 @@ trait ERPTrait
                 'items' => $psItems,
                 'docstatus' => 0,
                 'owner' => $current_user,
+                'item_status' => 'For Checking'
             ];
 
             return $this->erpOperation('POST', 'Packing Slip', $psBody);
