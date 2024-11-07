@@ -54,7 +54,8 @@ class TKAutoConfirm extends Command
             ini_set('max_execution_time', 3600);
 
             $now = Carbon::now();
-            $before_time = $now->subHours(3);
+            $start = (clone $now)->startOfMonth();
+            $before_time = (clone $now)->addMinutes(3)->subHours(1);
 
             $params = [
                 'access_token' => $this->access_token,
@@ -66,6 +67,7 @@ class TKAutoConfirm extends Command
                 'sort_by' => 'CREATE_TIME',
                 'sort_type' => 1,
                 'order_status' => 100,
+                'create_time_from' => $start->timestamp,
                 'create_time_to' => $before_time->subHours(3)->timestamp
             ];
             $unpaid = $this->tiktokGetOrders($params);
@@ -78,21 +80,30 @@ class TKAutoConfirm extends Command
 
             $orders = collect($unpaid)->merge($awaiting_shipment);
 
-            $order_numbers = collect($orders)->pluck('order_id')->unique()->values()->all();
+            if(count($orders) > 0){
+                info("Auto-confirm initialized...");
 
-            $confirmation_array = [];
-            foreach ($order_numbers as $order_number) {
-                $response = $this->confirmTiktokOrder($order_number, true);
+                $order_numbers = collect($orders)->pluck('order_id')->unique()->values()->all();
 
-                $confirmation_array[] = [
-                    'order_number' => $order_number,
-                    'success' => $response['success'],
-                    'message' => $response['message']
-                ];
+                $confirmation_array = [];
+                info("No. of orders to confirm: ".count($orders));
+                foreach ($order_numbers as $order_number) {
+                    $response = $this->confirmTiktokOrder($order_number, true);
+
+                    $confirmation_array[] = [
+                        'order_number' => $order_number,
+                        'success' => $response['success'],
+                        'message' => $response['message']
+                    ];
+                }
+                info(json_encode($confirmation_array, true));
+
+                info("Tiktok Auto Confirm Complete");
             }
 
             return $confirmation_array;
         } catch (\Throwable $th) {
+            info("Tiktok Auto Confirm Error: ".$th->getMessage());
             return 0;
         }
     }
