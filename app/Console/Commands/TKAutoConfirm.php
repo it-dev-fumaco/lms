@@ -55,7 +55,7 @@ class TKAutoConfirm extends Command
 
             $now = Carbon::now();
             $start = (clone $now)->startOfMonth();
-            $before_time = (clone $now)->addMinutes(3)->subHours(1);
+            $before_time = (clone $now)->addMinutes(3)->subHours(3);
 
             $params = [
                 'access_token' => $this->access_token,
