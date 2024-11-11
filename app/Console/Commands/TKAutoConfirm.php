@@ -80,12 +80,12 @@ class TKAutoConfirm extends Command
 
             $orders = collect($unpaid)->merge($awaiting_shipment);
 
+            $confirmation_array = [];
             if(count($orders) > 0){
                 info("Auto-confirm initialized...");
 
                 $order_numbers = collect($orders)->pluck('order_id')->unique()->values()->all();
 
-                $confirmation_array = [];
                 info("No. of orders to confirm: ".count($orders));
                 foreach ($order_numbers as $order_number) {
                     $response = $this->confirmTiktokOrder($order_number, true);
