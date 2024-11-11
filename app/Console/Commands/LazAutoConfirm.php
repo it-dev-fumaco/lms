@@ -66,6 +66,7 @@ class LazAutoConfirm extends Command
 
             return $confirmation_array;
         } catch (\Throwable $th) {
+            info("Auto-confirm Lazada Error: ".$th->getMessage());
             return 0;
         }
     }
