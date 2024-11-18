@@ -70,37 +70,73 @@ class OrderController extends Controller
 
     public function readyToShip(Request $request) {
         try {
+            $platform = $request->platform;
             $drNoteId = $request->drNoteId;
-            $orderId = $request->orderId;
             $salesOrderId = $request->salesOrderId;
 
+            switch ($platform) {
+                case 'tiktok':
+                    $fn = 'readyToShip_tiktok';
+                    break;
+                default:
+                    $fn = 'readyToShip_lazada';
+                    break;
+            }
+
+            $this->$fn($request);
+
+            info('erpSubmitDeliveryNote ' . $drNoteId);
+            $this->erpSubmitDeliveryNote($drNoteId);
+            $this->erpCreateSalesInvoice($salesOrderId);
+
+            return redirect()->back()->with('success', 'Ready to Ship.');
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', 'An error occured while updating order.');
+        }
+    }
+
+    public function readyToShip_lazada($request){
+        try {
+            $orderId = $request->orderId;
+
             $lazResponse = $this->lazReadyToShip($orderId);
-            if ($lazResponse->code == 0) {
-                if ($lazResponse->result->success == false) {
-                    throw new \Exception($lazResponse->result->error_msg);
-                }
-                
-                $ordered_items = $this->lazGetOrderItems($orderId);
-                if($ordered_items->code){
-                    throw new \Exception('An error occured while updating order.');
-                }
-
-                $ordered_items = collect($ordered_items->data)->groupBy('status');
-                $incomplete_update = isset($ordered_items['pending']) ? 1 : 0;
-                if($incomplete_update){
-                    $lazResponse = $this->lazReadyToShip($orderId);
-                }
-
-                info('erpSubmitDeliveryNote ' . $drNoteId);
-                $this->erpSubmitDeliveryNote($drNoteId);
-                $this->erpCreateSalesInvoice($salesOrderId);
-            } else {
+            if ($lazResponse->code){
                 throw new \Exception($lazResponse->message);
             }
 
+            if ($lazResponse->result->success == false) {
+                throw new \Exception($lazResponse->result->error_msg);
+            }
+            
+            $ordered_items = $this->lazGetOrderItems($orderId);
+            if($ordered_items->code){
+                throw new \Exception('An error occured while updating order.');
+            }
+
+            $ordered_items = collect($ordered_items->data)->groupBy('status');
+            $incomplete_update = isset($ordered_items['pending']) ? 1 : 0;
+            if($incomplete_update){
+                $lazResponse = $this->lazReadyToShip($orderId);
+            }
             info(json_encode($lazResponse));
 
-            return redirect()->back()->with('success', 'Ready to Ship.');
+            return $lazResponse;
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', 'An error occured while updating order.');
+        }
+    }
+
+    public function readyToShip_tiktok($request){
+        try {
+            $orderId = $request->orderId;
+
+            $ship_order = $this->tiktokShipPackage($orderId);
+            if($ship_order['code']){
+                throw new \ErrorException('An error occured while updating order');
+            }
+
+            info(json_encode($ship_order));
+            return $ship_order;
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', 'An error occured while updating order.');
         }
@@ -598,8 +634,8 @@ class OrderController extends Controller
                         $order_status = 'pending';
                         break;
                     case 112: // Awaiting Collection
-                        $order_status = 'ready_to_ship';
-                        break;
+                        // $order_status = 'ready_to_ship';
+                        // break;
                     case 114: // Partially Shipping
                     case 121: // In Transit
                         $order_status = 'shipped';

@@ -79,6 +79,10 @@
             $status = $status == 'delivered' && $sales_invoice ? 'Completed' : $status;
             $status = str_replace('_', ' ', $status);
 
+            if($platform == 'tiktok' && $status == 'pending' && $sales_order){
+                $status = 'packed';
+            }
+
             $all_items_exists_in_erp = collect($exists_in_erp)->min();
 
             switch ($status) {
@@ -396,9 +400,12 @@
                                                         </div>
                                                         <div class="modal-body text-center">
                                                             <p>Set Order <b>{{ $data->order_id }}</b>  as "<b>Ready to Ship</b>"?</p>
-                                                            <input type="hidden" name="drNoteId" required value="{{ $delivery_note ? $delivery_note['name'] : '' }}">
-                                                            <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
-                                                            <input type="hidden" name="salesOrderId" value="{{ $sales_order['name'] }}">
+                                                            <div class="d-none">
+                                                                <input type="text" name="drNoteId" required value="{{ $delivery_note ? $delivery_note['name'] : '' }}">
+                                                                <input type="text" name="orderId" required value="{{ $data->order_id }}">
+                                                                <input type="text" name="platform" required value="{{ $platform }}">
+                                                                <input type="text" name="salesOrderId" value="{{ $sales_order['name'] }}">
+                                                            </div>
                                                             <div class="callout callout-info">
                                                                 <small><b>* Note: Updating this order will automatically submit its Delivery Receipt</b></small>
                                                             </div>

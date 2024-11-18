@@ -76,10 +76,10 @@ trait OrdersTrait
                 throw new \ErrorException("There are SKU's not assigned to any item in ERP");
             }
 
-            $ship_order = $this->tiktokShipPackage($orderId);
-            if($ship_order['code']){
-                throw new \ErrorException('An error occured while confirming order');
-            }
+            // $ship_order = $this->tiktokShipPackage($orderId);
+            // if($ship_order['code']){
+            //     throw new \ErrorException('An error occured while confirming order');
+            // }
 
             $erpResponse = $this->erpCreateSalesOrder('tiktok', $orderId, $system_generated);
 
