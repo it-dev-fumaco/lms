@@ -365,6 +365,7 @@
                 showNotification('danger', '{{ session()->get("error") }}', 'fa fa-info')
             @endif
 
+            let is503ErrorHandled = isErrorHandled = false;
             $(document).on('ajaxError', function(event, xhr, settings, thrownError) {
 				if(xhr.status == 401){
                     $('#loginModal').modal({
@@ -380,11 +381,25 @@
                             $('#login-container').html(response)
                         },
                         error: (error, xhr, e) => {
-                            showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                            if (!isErrorHandled) {
+                                isErrorHandled = true;
+                                showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+
+                                setTimeout(() => {
+                                    isErrorHandled = false;
+                                }, 10000);
+                            }
                         }
                     })
 				}else if (xhr.status == 503){
-                    showNotification('danger', 'Service Unavailable', 'fa fa-info')
+                    if (!is503ErrorHandled) {
+                        is503ErrorHandled = true;
+                        showNotification('danger', xhr.responseJSON.message || 'Service Unavailable. Please try again later.', 'fa fa-info');
+
+                        setTimeout(() => {
+                            is503ErrorHandled = false;
+                        }, 10000);
+                    }
                 }
 			})
 

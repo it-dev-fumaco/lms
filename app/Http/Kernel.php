@@ -67,5 +67,6 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'session_auth' => \App\Http\Middleware\SessionLoginMiddleware::class,
         'under_maintenance' => \App\Http\Middleware\SystemMaintenanceMiddleware::class,
+        'check_erp_connection' => \App\Http\Middleware\CheckERPConnectionMiddleware::class,
     ];
 }

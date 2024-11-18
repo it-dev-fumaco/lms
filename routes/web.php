@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Route;
 | contains the "web" middleware group. Now create something great!
 |
 */
-Route::group(['middleware' => ['throttle:global']], function(){
+
+Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], function(){
     Route::prefix('login')->group(function () {
         Route::get('/', 'LoginController@loginForm');
         Route::post('/', 'LoginController@login');
