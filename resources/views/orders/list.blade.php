@@ -17,8 +17,9 @@
         'Completed' => 'success',
         'canceled' => 'danger',
         100 => 'warning',
+        101 => 'warning',
         111 => 'warning',
-        112 => 'warning',
+        112 => 'primary',
         114 => 'primary',
         121 => 'primary',
         122 => 'primary',
@@ -28,6 +29,7 @@
 
     $intStatusMapping = [
         100 => 'Unpaid',
+        101 => 'Packed',
         111 => 'Awaiting Shipment',
         112 => 'Awaiting Collection',
         114 => 'Partially Shipping',
@@ -61,6 +63,8 @@
     }
 
     $platform = strtolower($order['platform']);
+
+    $awb_conditions = $platform == 'tiktok' ? ['awaiting_collection'] : ['packed', 'ready_to_ship'];
 @endphp
 <div class="card mt-1 mb-2">
     <div class="row border rounded mr-0 ml-0">
@@ -103,7 +107,7 @@
                                 <span class="sr-only">Toggle Dropdown</span>
                             </button>
                             <div class="dropdown-menu dropdown-menu-right">
-                                @if (in_array($order['order_status'], ['packed', 'ready_to_ship']))
+                                @if (in_array($order['order_status'], $awb_conditions))
                                     <a class="dropdown-item" href="#" data-toggle="modal" data-target="#print-{{ $order['order_id'] }}">Print All AWB</a>
                                 @endif
                                 @if (!in_array($order['order_status'], ['pending', 'packed', 'canceled']))
@@ -179,17 +183,17 @@
                         </div>
                         <div class="col-2 text-center">
                             @if ($loop->first)
-                            <span class="badge badge-{{ $badge }} text-uppercase">{{ $status }}</span> <br>
-                            @if (!in_array($item['status'], ['confirmed', 'delivered', 'completed', 'canceled', 'returns', 'returrned', 122, 130, 140]))
-                                @if ($item['sla_diff'])
-                                    <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
-                                @else
-                                    <span class="d-inline-block mt-2 custom-badge-danger pl-1 pr-1 rounded font-size-9pt"><b>Expired</b></span>
+                                <span class="badge badge-{{ $badge }} text-uppercase">{{ $status }}</span> <br>
+                                @if (!in_array($item['status'], ['confirmed', 'delivered', 'completed', 'canceled', 'returns', 'returrned', 122, 130, 140]))
+                                    @if ($item['sla_diff'])
+                                        <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
+                                    @else
+                                        <span class="d-inline-block mt-2 custom-badge-danger pl-1 pr-1 rounded font-size-9pt"><b>Expired</b></span>
+                                    @endif
                                 @endif
-                            @endif
-                            
-                            <span class="d-block mt-2 font-weight-bold">{{ $item['sla_time_stamp'] }}</span>
-                            <small class="text-muted m-0">SLA Expiry Date</small>
+                                
+                                <span class="d-block mt-2 font-weight-bold">{{ $item['sla_time_stamp'] }}</span>
+                                <small class="text-muted m-0">SLA Expiry Date</small>
                             @endif
                         </div>
                         <div class="col-1 d-flex justify-content-center align-items-center text-center">
@@ -199,7 +203,7 @@
                                         <i class="fas fa-print"></i> Print
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-right">
-                                        @if (in_array($order['order_status'], ['packed', 'ready_to_ship']))
+                                        @if (in_array($order['order_status'], $awb_conditions))
                                             @php
                                                 $order_id = $order['order_id'];
                                                 $tracking_code = $item['tracking_code'];

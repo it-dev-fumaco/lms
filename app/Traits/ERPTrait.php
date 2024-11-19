@@ -258,7 +258,13 @@ trait ERPTrait
                 'additional_notes' => $customer_information
             ];
 
-            return $this->erpOperation('POST', 'Sales Order', $body);
+            $response = $this->erpOperation('POST', 'Sales Order', $body);
+            if(!isset($response['data'])){
+                info($response);
+                throw new \Exception("An error occured while generating sales order.");
+            }
+
+            return $response;
         } catch (\Throwable $th) {
             throw $th;
             throw new \Exception($th->getMessage(), 500);

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SalesOrder;
+
 use App\Traits\ERPTrait;
 use App\Traits\LazadaTrait;
 use App\Traits\TKTrait;
@@ -345,6 +347,7 @@ class OrderController extends Controller
             if($status){
                 switch ($request->status) {
                     case 'pending':
+                    case 'packed':
                         $tiktok_status = 100; // Unpaid
                         $tiktok_status2 = 111; // Awaiting Shipment
                         break;
@@ -483,6 +486,18 @@ class OrderController extends Controller
 
                 if($orders){
                     $order_ids = collect($orders)->pluck('order_id');
+                    $sales_orders = SalesOrder::whereIn('po_no', $order_ids)->pluck('name', 'po_no');
+
+                    if(in_array($request->status, ['pending', 'packed'])){
+                        $orders = collect($orders)->filter(function ($order) use ($request, $sales_orders){
+                            if($request->status == 'pending'){
+                                return !isset($sales_orders[$order['order_id']]);
+                            }else{
+                                return isset($sales_orders[$order['order_id']]);
+                            }
+                        });
+                    }
+
                     $order_list_details = count($order_ids) > 0 ? $this->tiktokGetOrderDetails($order_ids) : [];
 
                     $order_data = collect($order_list_details)->groupBy('order_id');
@@ -490,6 +505,11 @@ class OrderController extends Controller
                     $items_per_order = $orderList = [];
                     foreach($order_list_details as $detail){
                         $tempItems = [];
+
+                        if($detail['order_status'] == 111 && isset($sales_orders[$detail['order_id']])){
+                            $detail['order_status'] = 101;
+                        }
+                        
                         foreach($detail['item_list'] as $item){
                             $sku = $item['sku_id'];
                             $tracking_code = $detail['tracking_number'] ?? 'not_set';
@@ -511,7 +531,7 @@ class OrderController extends Controller
                                     'sku' => $sku,
                                     'item_code' => $item['seller_sku'],
                                     'name' => $item['product_name'],
-                                    'status' => $item['sku_display_status'],
+                                    'status' => $detail['order_status'],
                                     'image' => $item['sku_image'],
                                     'item_price' => $item['sku_original_price'],
                                     'product_detail_url' => null,
@@ -532,6 +552,10 @@ class OrderController extends Controller
                     foreach ($orders as $order) {
                         $order_id = $order['order_id'];
 
+                        if(isset($sales_orders[$order_id])){
+                            $order['order_status'] = 101;
+                        }
+
                         if($request->status == 'returns'){
                             $order_status = $request->status;
                         }else{
@@ -540,6 +564,9 @@ class OrderController extends Controller
                                 case 105: // On Hold
                                 case 111: // Awaiting Shipment
                                     $order_status = 'pending';
+                                    break;
+                                case 101: // Custom Status "Packed"
+                                    $order_status = 'packed';
                                     break;
                                 case 112: // Awaiting Collection
                                     $order_status = 'ready_to_ship';
@@ -557,8 +584,7 @@ class OrderController extends Controller
                                     break;
                             }
                         }
-                        
-                        
+
                         $details = isset($order_data[$order_id]) ? collect($order_data[$order_id])->first() : [];
 
                         $customer_name = isset($details['recipient_address']) ? $details['recipient_address']['name'] : null;
@@ -1174,14 +1200,16 @@ class OrderController extends Controller
 
                 switch ($status) {
                     case 'pending':
+                    case 'packed':
                         $tiktok_status = 100; // Unpaid
                         $tiktok_status2 = 111; // Awaiting Shipment
                         break;
                     case 'ready_to_ship':
-                        $tiktok_status2 = 112; // Awaiting Collection
+                    case 'ready to ship':
+                        $tiktok_status = 112; // Partial
                         break;
                     case 'shipped':
-                        $tiktok_status = 114; // Partially Shipping
+                        $tiktok_status = 114; // Partial
                         $tiktok_status2 = 121; // In Transit
                         break;
                     case 'delivered':
@@ -1203,13 +1231,36 @@ class OrderController extends Controller
             
             if(!$platform || $platform == 'tiktok'){
                 $tiktok_order_data = $this->tiktokGetOrders($tiktok_params);
-                $tiktok_count = $tiktok_order_data['data']['total'] ?? 0;
-                if(!in_array($status, ['canceled', 'packed'])){
-                    $tiktok_params['order_status'] = $tiktok_status2;
-                    $tiktok2 = $this->tiktokGetOrders($tiktok_params);
+                $tiktok_params['order_status'] = $tiktok_status2;
+                $tiktok2 = $this->tiktokGetOrders($tiktok_params);
+
+                if(in_array($status, ['pending', 'packed'])){
+                    $tiktok_order_data = isset($tiktok_order_data['data']['order_list']) ? $tiktok_order_data['data']['order_list'] : [];
+                    $tiktok2 = isset($tiktok2['data']['order_list']) ? $tiktok2['data']['order_list'] : [];
     
-                    $tiktok2_count = $tiktok2['data']['total'] ?? 0;
-                    $tiktok_count += $tiktok2_count;
+                    $tiktok_data = collect($tiktok_order_data)->merge($tiktok2);
+    
+                    $order_ids = collect($tiktok_data)->pluck('order_id');
+                    $sales_orders = SalesOrder::whereIn('po_no', $order_ids)->pluck('name', 'po_no');
+
+                    $tiktok_count = collect($order_ids)->filter(function ($id) use ($status, $sales_orders){
+                        if($status == 'pending'){
+                            return !isset($sales_orders[$id]);
+                        }else{
+                            return isset($sales_orders[$id]);
+                        }
+                    })->count();
+                }else{
+                    $tiktok_count =  $tiktok_order_data['data']['total'] ?? 0;
+
+                    if(!in_array($status, ['canceled'])){
+                        $tiktok_params['order_status'] = $tiktok_status2;
+                        $tiktok2 = $this->tiktokGetOrders($tiktok_params);
+
+                        $tiktok2_count = $tiktok2['data']['total'] ?? 0;
+        
+                        $tiktok_count += $tiktok2_count;
+                    }
                 }
             }
 

@@ -45,6 +45,7 @@
 @php
     $order_statuses = [
         'pending' => 'Pending',
+        'packed' => 'Packed',
         'ready_to_ship' => 'Ready to Ship',
         'shipped' => 'Shipped',
         'delivered' => 'Delivered',
@@ -53,7 +54,6 @@
     ];
 
     if($platform == 'lazada'){
-        $order_statuses['packed'] = 'Packed';
         $desired_order = [
             'pending', 'packed', 'ready_to_ship', 'shipped', 'delivered', 'canceled', 'returns'
         ];
@@ -68,7 +68,7 @@
             <div class="pt-0 pb-2 d-none d-md-block mt-1 mb-2">
                 <input type="hidden" name="lazada_status" value="pending">
                 <div class="row">
-                    <div class="col-7 ">
+                    <div class="col-7">
                         <ul class="nav nav-pills" id="orders-tablist" role="tablist">
                             <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="">
                                 <a class="nav-link border font-weight-bold" id="all-tab" data-toggle="pill" href="#custom-all" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">All</a>
@@ -80,7 +80,7 @@
                             @endforeach
                         </ul>
                     </div>
-                    <div class="col-5 ">
+                    <div class="col-5">
                         <div class="row mb-2">
                             <div class="w-100">
                                 <div class="d-flex flex-row">
