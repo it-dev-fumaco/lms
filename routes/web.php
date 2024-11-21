@@ -76,6 +76,8 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
                 Route::post('/utils/print', 'OrderController@printTiktokAWB');
                 Route::get('/utils/print/manifest/{id}', 'OrderController@printTiktokManifestManual');
             });
+
+            Route::post('/cancel_order', 'OrderController@cancelOrder');
         });
         
         Route::prefix('settings')->group(function () {
