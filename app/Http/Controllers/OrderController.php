@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\SalesOrder;
+use App\Models\SalesInvoice;
 
 use App\Traits\ERPTrait;
 use App\Traits\LazadaTrait;
@@ -141,6 +142,31 @@ class OrderController extends Controller
             return $ship_order;
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', 'An error occured while updating order.');
+        }
+    }
+
+    public function cancelOrder(Request $request){
+        try {
+            $orderId = $request->orderId;
+
+            $functions = [
+                'lazada' => 'cancelLazOrder'
+            ];
+
+            $fn = $functions[$request->platform];
+
+            $response = $this->$fn($orderId);
+
+            if(!$response['success']){
+                throw new \ErrorException('An error occured while canceling order.');
+            }
+
+            return redirect()->back()->with('success', 'Order Canceled!');
+        } catch (\Throwable $th) {
+            return response()->json([
+                'success' => 0,
+                'message' => $th->getMessage()
+            ], 500);
         }
     }
 
@@ -1044,58 +1070,35 @@ class OrderController extends Controller
     }
 
     public function getERPInformation($platform, $order_id){
-        $ecom_customers = [
-            'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
-            'tiktok' => "TIKTOK SHOP PHILIPPINES"
-        ];
-
-        $so_filters = [
-            ['po_no', '=', $order_id],
-            ['customer', '=', $ecom_customers[$platform]]
-        ];
-        
-        $so_filters_json = json_encode($so_filters);
-        $so_parameter = "?filters={$so_filters_json}";
-
-        $sales_order_data = $this->erpOperation('get', 'Sales Order', [], $so_parameter);
-
-        $sales_order = $sales_invoice = $delivery_note = [];
-        $packing_slip_number = null;
-        if(isset($sales_order_data['data']) && count($sales_order_data['data']) > 0){
-            $sales_order_number = $sales_order_data['data'][0]['name'];
-
-            $sales_order = $this->erpOperation('get', 'Sales Order', [], $sales_order_number);
-            $sales_order = $sales_order['data'] ?? [];
-
-            $dr_filters = [
-                ['sales_order', '=', $sales_order_number]
+        try {
+            $ecom_customers = [
+                'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+                'tiktok' => "TIKTOK SHOP PHILIPPINES"
             ];
-            
-            $dr_filters_json = json_encode($dr_filters);
-            $dr_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$dr_filters_json}";
-
-            $delivery_note_data = $this->erpOperation('get', 'Delivery Note', [], $dr_parameter);
-            $delivery_note = $delivery_note_data['data'][0] ?? [];
-
-            $ps_parameter = "?fields=[\"name\", \"creation\", \"owner\"]&filters={$dr_filters_json}";
-
-            $packing_slip_data = $this->erpOperation('get', 'Packing Slip', [], $ps_parameter);
-            $packing_slip_number = isset($packing_slip_data['data']) && count($packing_slip_data['data']) > 0 ? $packing_slip_data['data'][0]['name'] : null;
-
-            $si_filters = [
-                ['po_no', '=', $order_id]
-            ];
-            
-            $si_filters_json = json_encode($si_filters);
-            $si_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$si_filters_json}";
-
-            $sales_invoice_data = $this->erpOperation('get', 'Sales Invoice', [], $si_parameter);
-            $sales_invoice = $sales_invoice_data['data'][0] ?? [];
+    
+            $customer = $ecom_customers[$platform];
+    
+            $sales_order = $delivery_note = $sales_invoice = [];
+            $packing_slip_number = null;
+    
+            $sales_order = SalesOrder::with(['delivery_note' => function ($delivery_note){
+                    return $delivery_note->with('packing_slips');
+                }])
+                ->where('customer', $customer)
+                ->where('po_no', $order_id)
+                ->first();
+    
+            $delivery_note = isset($sales_order->delivery_note) ? $sales_order->delivery_note : [];
+            $packing_slip_number = isset($delivery_note->packing_slips) ? $delivery_note->packing_slips[0]->name : [];
+    
+            $sales_invoice = SalesInvoice::where('customer', $customer)->where('po_no', $order_id)->first();
+    
+            return compact('sales_order', 'sales_invoice', 'delivery_note', 'packing_slip_number');
+        } catch (\Throwable $th) {
+            // throw $th;
+            return $th->getMessage();
         }
-
-        return compact('sales_order', 'sales_invoice', 'delivery_note', 'packing_slip_number');
     }
-
     public function getUnpaidOrders(Request $request){
         try {
             if($request->ajax()){

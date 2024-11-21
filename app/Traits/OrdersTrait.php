@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Http;
 use App\Traits\ERPTrait;
 use App\Traits\TKTrait;
 
+use App\Models\SalesOrder;
+use App\Models\SalesInvoice;
+
 trait OrdersTrait
 {
     use ERPTrait, TKTrait;
@@ -104,6 +107,46 @@ trait OrdersTrait
                 'success' => 0,
                 'message' => $th->getMessage()
             ];
+        }
+    }
+
+    public function cancelLazOrder($orderId, $system_generated = false){
+        try {
+            $customer = $this->ecom_customers['lazada'];
+            $sales_order = SalesOrder::where('po_no', $orderId)->where('customer', $customer)->with('delivery_note')->first();
+
+            $sales_invoice = SalesInvoice::where('po_no', $orderId)->where('customer', $customer)->first();
+            if($sales_invoice->docstatus == 1){
+                $response = $this->erpOperation('put', 'Sales Invoice', ['docstatus' => 2], $sales_invoice->name);
+                if(!isset($response['data'])){
+                    $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling order';
+                    throw new \Exception($err);
+                }
+            }
+
+            $delivery_note = $sales_order->delivery_note;
+            if($delivery_note->docstatus == 1){
+                $dr_response = $this->erpOperation('put', 'Delivery Note', ['docstatus' => 2], $delivery_note->name);
+                if(!isset($dr_response['data'])){
+                    $err = isset($dr_response['exception']) ? $dr_response['exception'] : 'An error occured while canceling delivery note';
+                    throw new \Exception($err);
+                }
+            }
+
+            if($sales_order->docstatus == 1){
+                $response = $this->erpOperation('put', 'Sales Order', ['docstatus' => 2], $sales_order->name);
+                if(!isset($response['data'])){
+                    $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling order';
+                    throw new \Exception($err);
+                }
+            }
+
+            return [
+                'success' => 1,
+                'message' => 'Order Canceled'
+            ];
+        } catch (\Throwable $th) {
+            throw $th;
         }
     }
 }

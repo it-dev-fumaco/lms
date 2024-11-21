@@ -56,7 +56,7 @@ trait ERPTrait
     }
 
     public function getItemCode($sku, $platform = 'lazada'){
-        $item_exists = DB::table('tabItem')->where('item_code', $sku)->exists();
+        $item_exists = DB::table('tabItem')->where('name', $sku)->first();
 
         if($item_exists){
             return $sku;
@@ -134,7 +134,7 @@ trait ERPTrait
     
             $parameters = json_encode($parameters);
             $checker = $this->erpOperation('get', 'Sales Order', [], '?filters='.$parameters);
-    
+
             if(isset($checker['data']) && count($checker['data']) > 0){
                 $existing_so = $checker['data'][0]['name'];
                 $url = config('erp.base_url')."/app/sales-order/$existing_so";

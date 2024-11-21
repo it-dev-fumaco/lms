@@ -16,4 +16,8 @@ class SalesOrder extends Model
     public function items(){
         return $this->hasMany(SalesOrderItem::class, 'parent', 'name');
     }
+
+    public function delivery_note(){
+        return $this->hasOne(DeliveryNote::class, 'sales_order', 'name');
+    }
 }

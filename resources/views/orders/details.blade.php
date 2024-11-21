@@ -208,7 +208,7 @@
                             </div>
                         @endif
                     @endif
-                    @if ($delivery_note && $delivery_note['status'] != 'Cancelled')
+                    @if ($delivery_note)
                         <div class="col-4">
                             @php
                                 switch ($delivery_note['status']) {
@@ -381,7 +381,6 @@
                                             </form>
                                         </div>
                                     @endif
-                                    
                                     @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && $isPickingSlipSubmitted)
                                         <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#arrange-modal">
                                             <i class="fas fa-dolly-flatbed"></i> Ready to Ship
@@ -465,6 +464,48 @@
                                             </div>
                                         </div>
                                     @endif
+
+                                    @if (($sales_order && $sales_order->docstatus == 1) || ($delivery_note && $delivery_note->docstatus == 1) || ($sales_invoice && $sales_invoice->docstatus == 1) || $status !== 'canceled')
+                                        <button class="btn btn-sm btn-danger font-responsive" data-toggle="modal" data-target="#cancel-modal">
+                                            <i class="fa fa-times"></i> Cancel Order
+                                        </button>
+
+                                        <div class="modal fade" id="cancel-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                            <div class="modal-dialog" role="document">
+                                                <form action="/cancel_order" class="trigger-forms" method="POST">
+                                                    @csrf
+                                                    <div class="modal-content">
+                                                        <div class="modal-header bg-danger">
+                                                            <h5 class="modal-title">Cancel Order</h5>
+                                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                            <span aria-hidden="true">&times;</span>
+                                                            </button>
+                                                        </div>
+                                                        <div class="modal-body text-center">
+                                                            <p>Cancel Order <b>{{ $data->order_id }}</b>?</p>
+                                                            <div class="d-none">
+                                                                <input type="text" name="orderId" required value="{{ $data->order_id }}">
+                                                                <input type="text" name="platform" required value="{{ $platform }}">
+                                                            </div>
+                                                            <div class="callout callout-danger">
+                                                                <small><b>* Note: This action cannot be undone</b></small>
+                                                            </div>
+
+                                                            <div class="text-center">
+                                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                                    <span class="sr-only">Loading...</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                            <button type="submit" class="btn btn-danger"><i class="fas fa-check"></i> Cancel Order</button>
+                                                        </div>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    @endif
                                 @endif
 
                                 <div class="btn-group">
@@ -475,7 +516,7 @@
                                         @if (in_array($status, ['packed', 'ready to ship']))
                                         <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-all-modal">Print All AWB</button>
                                         @endif
-                                        @if ($sales_order)
+                                        @if ($sales_order && $sales_order->docstatus == 1)
                                             <a href="/orders/lazada/utils/print/sales_order/{{ $sales_order['name'] }}" target="_blank" class="dropdown-item">Print Sales Order</a>
                                         @else
                                             <button class="dropdown-item" type="button" disabled>Print Sales Order</button>
@@ -966,6 +1007,7 @@
                     url: form.attr('action'),
                     data: form.serialize(),
                     success: (response) => {
+                        // console.log(response)
                         location.reload()
                         $('.modal').modal('hide')
                         form.find('.action-preloader').addClass('d-none')
