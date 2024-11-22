@@ -172,6 +172,77 @@ trait LazadaTrait
         }
     }
 
+    public function lazCancelReasons($order_id){
+        try {
+            $items = $this->lazGetOrderItems($order_id);
+            $items = isset($items->data) ? $items->data : [];
+
+            if(count($items) <= 0){
+                throw new \Exception('No items found');
+            }
+
+            $item_ids = collect($items)->map(function ($item) {
+                return (String) $item->order_item_id;
+            });
+
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/order/reverse/cancel/validate', 'GET');
+
+            $lazRequest->addApiParam('order_id', $order_id);
+            $lazRequest->addApiParam('order_item_id_list', json_encode($item_ids));
+
+            $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+            if($response->code || $response->data->tip_type == 'error'){
+                $err = isset($response->data->tip_content) ? $response->data->tip_content : 'An error occured while fetching cancellation reasons';
+                throw new \Exception($err);
+            }
+
+            return $response->data->reason_options;
+        } catch (\Throwable $th) {
+            // throw $th;
+            return ['error' => 1, 'message' => $th->getMessage()];
+        }
+    }
+
+    public function lazCancelOrder($order_id, $reason_id){
+        try {
+            $items = $this->lazGetOrderItems($order_id);
+            $items = isset($items->data) ? $items->data : [];
+
+            if(count($items) <= 0){
+                throw new \Exception('No items found');
+            }
+
+            $item_ids = collect($items)->map(function ($item) {
+                return (String) $item->order_item_id;
+            });
+
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/order/reverse/cancel/create', 'GET');
+
+            $lazRequest->addApiParam('order_id', $order_id);
+            $lazRequest->addApiParam('order_item_id_list', json_encode($item_ids));
+            $lazRequest->addApiParam('reason_id', $reason_id);
+
+            $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+            if($response->code || $response->data->tip_type == 'error'){
+                $err = isset($response->data->tip_content) ? $response->data->tip_content : 'An error occured while canceling the order';
+                throw new \Exception($err);
+            }
+
+            return [
+                'success' => 1,
+                'message' => "Order Canceled!"
+            ];
+        } catch (\Throwable $th) {
+            // throw $th;
+            return [
+                'success' => 0,
+                'message' => $th->getMessage()
+            ];
+        }
+    }
+
     public function lazGenerateAccessToken($code) {
         try {
             $lazOp = $this->createLazopClient('all');

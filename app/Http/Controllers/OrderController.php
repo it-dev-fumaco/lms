@@ -19,6 +19,11 @@ class OrderController extends Controller
 {
     use LazadaTrait, ERPTrait, TKTrait, OrdersTrait;
 
+    protected $ecom_customers = [
+        'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+        'tiktok' => "TIKTOK SHOP PHILIPPINES"
+    ];
+
     public function confirmOrder(Request $request){
         try {
             switch ($request->platform) {
@@ -147,18 +152,27 @@ class OrderController extends Controller
 
     public function cancelOrder(Request $request){
         try {
+            $platform = $request->platform;
             $orderId = $request->orderId;
+            $reason = $request->reason;
+
+            $customer = $this->ecom_customers[$platform];
+            $erp_response = $this->cancelERPDocuments($orderId, $customer);
+            if(!$erp_response['success']){
+                throw new \ErrorException($erp_response['message']);
+            }
 
             $functions = [
-                'lazada' => 'cancelLazOrder'
+                'lazada' => 'lazCancelOrder',
+                'tiktok' => 'tiktokCancelOrder'
             ];
 
-            $fn = $functions[$request->platform];
+            $fn = $functions[$platform];
 
-            $response = $this->$fn($orderId);
+            $response = $this->$fn($orderId, $reason);
 
             if(!$response['success']){
-                throw new \ErrorException('An error occured while canceling order.');
+                throw new \ErrorException('An error occured while cancelling order.');
             }
 
             return redirect()->back()->with('success', 'Order Canceled!');
@@ -336,8 +350,9 @@ class OrderController extends Controller
             $delivery_note = $details['delivery_note'] ?? [];
             $exists_in_erp = $details['exists_in_erp'] ?? [];
             $isPickingSlipSubmitted = $details['isPickingSlipSubmitted'] ?? false;
+            $cancellation_reasons = $details['cancellation_reasons'] ?? [];
 
-            return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'platform'));
+            return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'platform', 'cancellation_reasons'));
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -793,7 +808,10 @@ class OrderController extends Controller
 
                 $data = (object) $data;
 
-                return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
+                $cancellation_reasons = $this->tiktokCancelReasons($order_id);
+                $cancellation_reasons = !isset($cancellation_reasons['error']) ? $cancellation_reasons : [];
+
+                return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'cancellation_reasons');
             }
         } catch (\Throwable $th) {
             // throw $th;
@@ -1061,8 +1079,10 @@ class OrderController extends Controller
                     ];
                 }
             }
+            $cancellation_reasons = $this->lazCancelReasons($order_id);
+            $cancellation_reasons = !isset($cancellation_reasons['error']) ? $cancellation_reasons : [];
 
-            return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
+            return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'cancellation_reasons');
             // return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', 'An error occured. Please try again');

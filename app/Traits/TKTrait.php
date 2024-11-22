@@ -185,6 +185,114 @@ trait TKTrait
         }
     }
 
+    public function tiktokCancelReasons($order_number){
+        try {
+            $order_data = $this->tiktokGetOrderDetails([(String) $order_number]);
+            if(!isset($order_data[0])){
+                return [];
+            }
+
+            $order_details = $order_data[0];
+            $order_status = $order_details['order_status'];
+
+            $endpoint = '/api/reverse/reverse_reason/list';
+            $timestamp = Carbon::now()->timestamp;
+            $access_token = $this->access_token;
+            $secret = $this->secret_key;
+            $app_key = $this->app_key;
+
+            switch ($order_status) {
+                case 100: // UNPAID
+                case 105: // ON_HOLD
+                    $fulfillment_status = 1; // UNINITIATE
+                    break;
+                case 111: // AWAITING_SHIPMENT
+                case 112: // AWAITING_COLLECTION
+                case 114: // PARTIALLY_SHIPPING
+                    $fulfillment_status = 2; // BEFORE_RTS
+                    break;
+                case 121: // IN_TRANSIT
+                    $fulfillment_status = 3; // RTS
+                    break;
+                case 122: // DELIVERED
+                case 130: // COMPLETED
+                    $fulfillment_status = 4; // DELIVERED
+                    break;
+                default:
+                    $fulfillment_status = null;
+            }
+
+            if(!$fulfillment_status){
+                return [];
+            }
+
+            $params = [
+                'access_token' => $access_token,
+                'app_key' => $app_key,
+                'timestamp' => $timestamp,
+                'reverse_action_type' => 1,
+                'reason_type' => 1,
+                'fulfillment_status' => $fulfillment_status
+            ];
+            $sign = $this->generateTiktokSign($endpoint, $secret, $params);
+
+            $params['sign'] = $sign;
+            $query = http_build_query($params);
+
+            $response = $this->tiktokOperation('GET', "$endpoint?$query", $params);
+            if(!isset($response['code']) || $response['code']){
+                $err = isset($response['message']) ? $response['message'] : 'An error occured while getting cancel reasons';
+                throw new \ErrorException($err);
+            }
+
+            return collect($response['data']['reverse_reason_list'])->map(function ($reason){
+                return [
+                    'id' => $reason['reverse_reason_key'],
+                    'name' => $reason['reverse_reason']
+                ];
+            });
+        } catch (\Throwable $th) {
+            // throw $th;
+            return ['error' => 1, 'message' => $th->getMessage()];
+        }
+    }
+
+    public function tiktokCancelOrder($order_id, $cancel_reason_key){
+        try {
+            $endpoint = '/api/reverse/order/cancel';
+            $timestamp = Carbon::now()->timestamp;
+            $access_token = $this->access_token;
+            $secret = $this->secret_key;
+            $app_key = $this->app_key;
+            $shop_id = $this->shop_id;
+
+            $params = [
+                'access_token' => $access_token,
+                'app_key' => $app_key,
+                'timestamp' => $timestamp,
+                'order_id' => (String) $order_id,
+                'shop_id' => $shop_id,
+                'cancel_reason_key' => $cancel_reason_key,
+                'version' => 202212
+            ];
+
+            $sign = $this->generateTiktokSign($endpoint, $secret, $params);
+
+            $params['sign'] = $sign;
+            $query = http_build_query($params);
+
+            $response = $this->tiktokOperation('POST', "$endpoint?$query", $params);
+
+            if($response['message'] != 'Success'){
+                throw new \ErrorException($response['message']);
+            }
+
+            return ['success' => 1, 'message' => "Order Canceled"];
+        } catch (\Throwable $th) {
+            return ['success' => 0, 'message' => $th->getMessage()];
+        }
+    }
+
     public function tiktokGetOrders($additional_params = []){
         try {
             $timestamp = Carbon::now()->timestamp;
