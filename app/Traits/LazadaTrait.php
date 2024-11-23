@@ -197,7 +197,12 @@ trait LazadaTrait
                 throw new \Exception($err);
             }
 
-            return $response->data->reason_options;
+            return collect($response->data->reason_options)->map(function ($reason){
+                return [
+                    'id' => $reason->reason_id,
+                    'name' => $reason->reason_name
+                ];
+            });
         } catch (\Throwable $th) {
             // throw $th;
             return ['error' => 1, 'message' => $th->getMessage()];

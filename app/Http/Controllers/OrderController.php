@@ -669,7 +669,7 @@ class OrderController extends Controller
             $sales_order = isset($erp['sales_order']) ? $erp['sales_order'] : [];
             $sales_invoice = isset($erp['sales_invoice']) ? $erp['sales_invoice'] : [];
             $delivery_note = isset($erp['delivery_note']) ? $erp['delivery_note'] : [];
-            $packing_slip_number = isset($erp['packing_slip_number']) ? $erp['packing_slip_number'] : null;
+            $packing_slip = isset($erp['packing_slip'][0]) ? $erp['packing_slip'][0] : [];
 
             if(isset($order_data[0])){
                 $order_details = $order_data[0];
@@ -755,10 +755,8 @@ class OrderController extends Controller
                 }
 
                 $isPickingSlipSubmitted = false;
-                if($packing_slip_number){
-                    $packing_slip = $this->erpOperation('get', 'Packing Slip', [], $packing_slip_number);
-                    $packing_slip = $packing_slip['data'] ?? [];
-                    $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
+                if($packing_slip){
+                    $packing_slip_items = collect($packing_slip['items'])->groupBy('item_code');
                     $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
                 }
 
@@ -814,8 +812,8 @@ class OrderController extends Controller
                 return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'cancellation_reasons');
             }
         } catch (\Throwable $th) {
-            // throw $th;
-            return redirect()->back()->with('error', 'An error occured while fetching data. Please try again.');
+            throw $th;
+            // return redirect()->back()->with('error', 'An error occured while fetching data. Please try again.');
         }
     }
 
@@ -980,6 +978,7 @@ class OrderController extends Controller
             // return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page', 'total');
             return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
         } catch (\Throwable $th) {
+            return $th->getMessage();
             throw $th;
         }
     }
@@ -1001,7 +1000,7 @@ class OrderController extends Controller
             $sales_order = $erp['sales_order'] ?? [];
             $sales_invoice = $erp['sales_invoice'] ?? [];
             $delivery_note = $erp['delivery_note'] ?? [];
-            $packing_slip_number = $erp['packing_slip_number'] ?? null;
+            $packing_slip = isset($erp['packing_slip'][0]) ? $erp['packing_slip'][0] : [];
 
             $status = $data->statuses[0] ?? null;
 
@@ -1019,9 +1018,9 @@ class OrderController extends Controller
 
             $isPickingSlipSubmitted = false;
             $packing_slip_items = [];
-            if($packing_slip_number){
-                $packing_slip = $this->erpOperation('get', 'Packing Slip', [], $packing_slip_number);
-                $packing_slip = $packing_slip['data'] ?? [];
+            if($packing_slip){
+                // $packing_slip = $this->erpOperation('get', 'Packing Slip', [], $packing_slip_number);
+                // $packing_slip = $packing_slip['data'] ?? [];
                 $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
                 $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
             }
@@ -1098,22 +1097,24 @@ class OrderController extends Controller
     
             $customer = $ecom_customers[$platform];
     
-            $sales_order = $delivery_note = $sales_invoice = [];
+            $sales_order = $delivery_note = $sales_invoice = $packing_slip = [];
             $packing_slip_number = null;
     
             $sales_order = SalesOrder::with(['delivery_note' => function ($delivery_note){
-                    return $delivery_note->with('packing_slips');
+                    return $delivery_note->with(['packing_slips' => function ($packing_slip) {
+                        return $packing_slip->with('items');
+                    }]);
                 }])
                 ->where('customer', $customer)
                 ->where('po_no', $order_id)
                 ->first();
     
             $delivery_note = isset($sales_order->delivery_note) ? $sales_order->delivery_note : [];
-            $packing_slip_number = isset($delivery_note->packing_slips) ? $delivery_note->packing_slips[0]->name : [];
+            $packing_slip = isset($delivery_note->packing_slips) ? $delivery_note->packing_slips : [];
     
             $sales_invoice = SalesInvoice::where('customer', $customer)->where('po_no', $order_id)->first();
     
-            return compact('sales_order', 'sales_invoice', 'delivery_note', 'packing_slip_number');
+            return compact('sales_order', 'sales_invoice', 'delivery_note', 'packing_slip');
         } catch (\Throwable $th) {
             // throw $th;
             return $th->getMessage();
