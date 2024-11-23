@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Item;
 use App\Traits\ERPTrait;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
@@ -139,27 +140,24 @@ class MainController extends Controller
             $barcodes = $request->barcodes;
             $item = $request->item;
 
+            $ecom_customers = [
+                'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+                'tiktok' => "TIKTOK SHOP PHILIPPINES"
+            ];
+
+            $customer = $ecom_customers[$request->platform];
+
             foreach($barcodes as $key => $barcode){
                 if(isset($item[$key])){
                     $item_code = $item[$key];
 
-                    $item_data = $this->erpOperation('get', 'Item', [], $item_code);
-                    $item_data = $item_data['data'] ?? [];
-
-                    $item_data['barcodes'] = collect($item_data['barcodes'])->push([
-                        'barcode' => $barcode,
-                        'customer' => 'LAZADA E-SERVICES PHILIPPINES, INC.'
-                    ]);
+                    $item_data = Item::find($item_code);
+                    $item_data->barcodes = [compact('customer', 'barcode')];
 
                     $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
 
                     if (!isset($response['data'])) {
-                        $error = 'An error occurred. Please try again';
-                        $serverMessages = json_decode($response['_server_messages'], true);
-                    
-                        if (!empty($serverMessages) && isset($serverMessages[0]['message'])) {
-                            $error = $serverMessages[0]['message'];
-                        }
+                        $error = isset($response['exception']) ? $response['exception'] : 'An error occurred. Please try again';
                     
                         throw new \ErrorException($error);
                     }
@@ -217,7 +215,8 @@ class MainController extends Controller
             $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
 
             if(!isset($response['data'])){
-                throw new \ErrorException('An error occured. Please try again.');
+                $err = isset($response['exception']) ? $response['exception'] : 'An error occured. Please try again.';
+                throw new \ErrorException($err);
             }
 
             return response()->json([
@@ -227,7 +226,7 @@ class MainController extends Controller
         } catch (\Throwable $th) {
             return response()->json([
                 'success' => 0,
-                'message' => 'An error occured. Please try again.'
+                'message' => $th->getMessage()
             ]);
         }
     }
