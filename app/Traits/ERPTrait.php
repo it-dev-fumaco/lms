@@ -2,6 +2,8 @@
 
 namespace App\Traits;
 
+use App\Models\Item;
+use App\Models\ItemBarcode;
 use Carbon\Carbon;
 use DB;
 use Illuminate\Support\Facades\Http;
@@ -56,7 +58,7 @@ trait ERPTrait
     }
 
     public function getItemCode($sku, $platform = 'lazada'){
-        $item_exists = DB::table('tabItem')->where('name', $sku)->first();
+        $item_exists = Item::find($sku);
 
         if($item_exists){
             return $sku;
@@ -65,7 +67,7 @@ trait ERPTrait
         $customers = $this->ecom_customers;
         $customer = $customers[$platform];
 
-        $item_code = DB::table('tabItem Barcode')->where('barcode', $sku)->where('customer', $customer)->pluck('parent')->first();
+        $item_code = ItemBarcode::where('barcode', $sku)->where('customer', $customer)->pluck('parent')->first();
 
         return $item_code;
     }
