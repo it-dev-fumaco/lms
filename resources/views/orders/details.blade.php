@@ -381,7 +381,7 @@
                                             </form>
                                         </div>
                                     @endif
-                                    @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && $isPickingSlipSubmitted)
+                                    @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill', 'To Bill']) && $status == 'packed' && $isPickingSlipSubmitted)
                                         <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#arrange-modal">
                                             <i class="fas fa-dolly-flatbed"></i> Ready to Ship
                                         </button>
@@ -698,6 +698,7 @@
                                             <div class="modal-content">
                                                 <form action="/save_barcodes" method="post">
                                                     @csrf
+                                                    <input type="hidden" name="platform" value="{{ $platform }}">
                                                     <div class="modal-header bg-warning">
                                                         <h5 class="modal-title font-weight-bold">Register SKU's in ERP</h5>
                                                         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
@@ -710,7 +711,7 @@
                                                                 <b>Item</b>
                                                             </div>
                                                             <div class="col-6 col-md-4 p-2 border">
-                                                                <b>Lazada SKU</b>
+                                                                <b>Shop SKU</b>
                                                             </div>
                                                             <div class="col-6 col-md-4 p-2 border">
                                                                 <b>ERP Item Code</b>

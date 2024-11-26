@@ -25,6 +25,9 @@ class SettingsController extends Controller
             $values = $request->except('_token');
             $filePath = config_path("$platform.php");
 
+            $values['auto_confirm'] = isset($values['auto_confirm']) ? 1 : 0;
+            $values['auto_cancel'] = isset($values['auto_cancel']) ? 1 : 0;
+
             foreach($values as $key => $value){
                 $this->saveConfig(strtoupper($platform."_".$key), $value);
             }

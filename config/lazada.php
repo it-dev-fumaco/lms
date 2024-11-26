@@ -10,4 +10,7 @@ return [
     "refresh_token" => env('LAZADA_REFRESH_TOKEN', ''),
     "refresh_expires_in" => env('LAZADA_TOKEN_EXPIRY', ''),
     "last_updated" => env('LAZADA_TOKEN_LAST_UPDATE', ''),
+    "auto_confirm" => env('LAZADA_AUTO_CONFIRM', ''),
+    "confirmation_delay" => env('LAZADA_CONFIRMATION_DELAY', ''),
+    "auto_cancel" => env('LAZADA_AUTO_CANCEL', ''),
 ];

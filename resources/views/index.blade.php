@@ -28,7 +28,9 @@
         <div class="row">
             <div class="col-sm-6">
                 <h3>{{ ucwords($platform) }} Order List</h3>
-                <span class="text-muted text-italic">Reminder: <b>Pending</b> Orders will automatically be confirmed 3 hours after placing the order.</span>
+                @if (config("$platform.auto_confirm"))
+                    <span class="text-muted text-italic">Reminder: <b>Pending</b> Orders will automatically be confirmed {{ config("$platform.confirmation_delay") }} hour(s) after placing the order.</span>
+                @endif
             </div><!-- /.col -->
             <div class="col-sm-6">
                 <ol class="breadcrumb float-sm-right">

@@ -374,8 +374,8 @@ trait ERPTrait
                 $drItems[] = [
                     'item_code' => $item_code,
                     'description' => $item->description,
-                    'qty' => $item->qty,
-                    'rate' => $item->rate,
+                    'qty' => (float) $item->qty,
+                    'rate' => (float) $item->rate,
                     'against_sales_order' => $soData->name,
                     'so_detail' => $item->name,
                     'warehouse' => 'R Warehouse P2 - FI'

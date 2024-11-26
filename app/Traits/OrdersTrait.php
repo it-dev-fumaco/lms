@@ -67,7 +67,7 @@ trait OrdersTrait
                 $order['sku'] = $order['seller_sku'];
                 $order['tracking_code'] = isset($order['tracking_code']) ? $order['tracking_code'] : '-';
                 
-                $item_code = $this->getItemCode($order['seller_sku']);
+                $item_code = $this->getItemCode($order['sku_id'], 'tiktok');
                 $order['exists_in_erp'] = $item_code ? 1 : 0;
 
                 return $order;
