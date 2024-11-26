@@ -167,7 +167,7 @@
                             <small>{{ Carbon\Carbon::parse($sales_order['creation'])->format('M. d, Y - h:i A') }}</small>
                         </div>
                     @else
-                        @if (in_array($status, ['packed', 'delivered', 'canceled']) && $all_items_exists_in_erp && !$is_production)
+                        @if (in_array($status, ['packed', 'delivered']) && $all_items_exists_in_erp && !$is_production)
                             <div class="col-12 text-center">
                                 <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
                                     <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Sales Order</small>
