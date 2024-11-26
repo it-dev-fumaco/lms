@@ -79,11 +79,6 @@ trait OrdersTrait
                 throw new \ErrorException("There are SKU's not assigned to any item in ERP");
             }
 
-            // $ship_order = $this->tiktokShipPackage($orderId);
-            // if($ship_order['code']){
-            //     throw new \ErrorException('An error occured while confirming order');
-            // }
-
             $erpResponse = $this->erpCreateSalesOrder('tiktok', $orderId, $system_generated);
 
             $sales_order_data = $erpResponse['data'];
@@ -112,27 +107,34 @@ trait OrdersTrait
 
     public function cancelERPDocuments($orderId, $customer){
         try {
-            $sales_order = SalesOrder::where('po_no', $orderId)->where('customer', $customer)->with('delivery_note')->first();
-
-            $sales_invoice = SalesInvoice::where('po_no', $orderId)->where('customer', $customer)->first();
-            if($sales_invoice && $sales_invoice->docstatus == 1){
-                $response = $this->erpOperation('put', 'Sales Invoice', ['docstatus' => 2], $sales_invoice->name);
-                if(!isset($response['data'])){
-                    $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales invoice';
-                    throw new \Exception($err);
-                }
-            }
+            $sales_order = SalesOrder::where('po_no', $orderId)->where('customer', $customer)->with('delivery_note')->with('delivery_return')->first();
 
             $delivery_note = $sales_order ? $sales_order->delivery_note : [];
-            if($delivery_note && $delivery_note->docstatus == 1){
-                $dr_response = $this->erpOperation('put', 'Delivery Note', ['docstatus' => 2], $delivery_note->name);
-                if(!isset($dr_response['data'])){
-                    $err = isset($dr_response['exception']) ? $dr_response['exception'] : 'An error occured while canceling delivery note';
-                    throw new \Exception($err);
-                }
+            $delivery_return = $sales_order ? $sales_order->delivery_return : [];
+
+            if($delivery_return || $sales_order->docstatus == 2){
+                return [
+                    'success' => 1,
+                    'message' => "Document(s) canceled"
+                ];
             }
 
-            if($sales_order && $sales_order->docstatus == 1){
+            if($delivery_note){
+                if($delivery_note->docstatus == 1){ // Create DR Return
+                    $response = $this->erpCreateDeliveryReturn($delivery_note->name);
+                    if(!isset($response['data'])){
+                        $response = json_decode($response['data'], true);
+                        $err = isset($response['exception']) ? $response['exception'] : 'An error occured while creating DR Returns';
+                        throw new \Exception($err);
+                    }
+                }else{ 
+                    $response = $this->erpOperation('put', 'Sales Order', ['docstatus' => 2], $sales_order->name);
+                    if(!isset($response['data'])){
+                        $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales order';
+                        throw new \Exception($err);
+                    }
+                }
+            }else{
                 $response = $this->erpOperation('put', 'Sales Order', ['docstatus' => 2], $sales_order->name);
                 if(!isset($response['data'])){
                     $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales order';

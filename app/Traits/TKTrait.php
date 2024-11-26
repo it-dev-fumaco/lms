@@ -159,9 +159,10 @@ trait TKTrait
                 'access_token' => $access_token,
                 'app_key' => $app_key,
                 'timestamp' => $timestamp,
-                'offset' => 1,
+                'offset' => 0,
                 'size' => $size,
-                'sort_type' => $sort_type
+                'sort_type' => $sort_type,
+                'reverse_type' => 2
             ];
 
             if($order_number){
@@ -274,6 +275,41 @@ trait TKTrait
                 'shop_id' => $shop_id,
                 'cancel_reason_key' => $cancel_reason_key,
                 'version' => 202212
+            ];
+
+            $sign = $this->generateTiktokSign($endpoint, $secret, $params);
+
+            $params['sign'] = $sign;
+            $query = http_build_query($params);
+
+            $response = $this->tiktokOperation('POST', "$endpoint?$query", $params);
+
+            if($response['message'] != 'Success'){
+                throw new \ErrorException($response['message']);
+            }
+
+            return ['success' => 1, 'message' => "Order Canceled"];
+        } catch (\Throwable $th) {
+            return ['success' => 0, 'message' => $th->getMessage()];
+        }
+    }
+
+    public function tiktokReturnOrder($return_id){
+        try {
+            $endpoint = '/api/reverse/reverse_request/confirm';
+            $timestamp = Carbon::now()->timestamp;
+            $access_token = $this->access_token;
+            $secret = $this->secret_key;
+            $app_key = $this->app_key;
+            $shop_id = $this->shop_id;
+
+            $params = [
+                'access_token' => $access_token,
+                'app_key' => $app_key,
+                'timestamp' => $timestamp,
+                'shop_id' => $shop_id,
+                'version' => 202212,
+                'reverse_order_id' => $return_id
             ];
 
             $sign = $this->generateTiktokSign($endpoint, $secret, $params);

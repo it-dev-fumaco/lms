@@ -390,13 +390,14 @@ class OrderController extends Controller
             $items = $details['items'] ?? [];
             $tempItems = $details['tempItems'] ?? [];
             $sales_order = $details['sales_order'] ?? [];
+            $delivery_return = $details['delivery_return'] ?? [];
             $sales_invoice = $details['sales_invoice'] ?? [];
             $delivery_note = $details['delivery_note'] ?? [];
             $exists_in_erp = $details['exists_in_erp'] ?? [];
             $isPickingSlipSubmitted = $details['isPickingSlipSubmitted'] ?? false;
             $cancellation_reasons = $details['cancellation_reasons'] ?? [];
 
-            return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'platform', 'cancellation_reasons'));
+            return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'platform', 'cancellation_reasons', 'delivery_return'));
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -543,10 +544,11 @@ class OrderController extends Controller
                     }
                 }
             }else{
-                $orders = [];
+                $orders = $return_details = [];
                 $total = 0;
                 if($request->status == 'returns'){
                     $orders = $this->tiktokGetReturns(20, $sort == 2 ? 0 : 1); // returns
+                    $return_details = collect($orders)->groupBy('order_id');
                     $all_returns = $this->tiktokGetReturns(100); // count
 
                     $total = $all_returns ? count($all_returns) : 0;
@@ -588,11 +590,17 @@ class OrderController extends Controller
                     $order_data = collect($order_list_details)->groupBy('order_id');
 
                     $items_per_order = $orderList = [];
-                    foreach($order_list_details as $detail){
+                    foreach($order_list_details as $i => $detail){
                         $tempItems = [];
 
                         if($detail['order_status'] == 111 && isset($sales_orders[$detail['order_id']])){
                             $detail['order_status'] = 101;
+                        }
+
+                        // Handle Returns
+                        if($request->status == 'returns' && isset($return_details[$detail['order_id']])){
+                            $return_detail = $return_details[$detail['order_id']][0];
+                            $detail['order_status'] = $return_detail['reverse_status_value'] == 100 ? 203 : 201;
                         }
                         
                         foreach($detail['item_list'] as $item){
@@ -641,33 +649,29 @@ class OrderController extends Controller
                             $order['order_status'] = 101;
                         }
 
-                        if($request->status == 'returns'){
-                            $order_status = $request->status;
-                        }else{
-                            switch ($order['order_status']) {
-                                case 100: // Unpaid
-                                case 105: // On Hold
-                                case 111: // Awaiting Shipment
-                                    $order_status = 'pending';
-                                    break;
-                                case 101: // Custom Status "Packed"
-                                    $order_status = 'packed';
-                                    break;
-                                case 112: // Awaiting Collection
-                                    $order_status = 'ready_to_ship';
-                                    break;
-                                case 114: // Partially Shipping
-                                case 121: // In Transit
-                                    $order_status = 'shipped';
-                                    break;
-                                case 122: // Delivered
-                                case 130: // Completed
-                                    $order_status = 'delivered';
-                                    break;
-                                default: // Canceled
-                                    $order_status = 'canceled';
-                                    break;
-                            }
+                        switch ($order['order_status']) {
+                            case 100: // Unpaid
+                            case 105: // On Hold
+                            case 111: // Awaiting Shipment
+                                $order_status = 'pending';
+                                break;
+                            case 101: // Custom Status "Packed"
+                                $order_status = 'packed';
+                                break;
+                            case 112: // Awaiting Collection
+                                $order_status = 'ready_to_ship';
+                                break;
+                            case 114: // Partially Shipping
+                            case 121: // In Transit
+                                $order_status = 'shipped';
+                                break;
+                            case 122: // Delivered
+                            case 130: // Completed
+                                $order_status = 'delivered';
+                                break;
+                            default: // Canceled
+                                $order_status = 'canceled';
+                                break;
                         }
 
                         $details = isset($order_data[$order_id]) ? collect($order_data[$order_id])->first() : [];
@@ -710,13 +714,25 @@ class OrderController extends Controller
 
             $erp = $this->getERPInformation('tiktok', $order_id);
 
+            $return_id = null;
+
             $sales_order = isset($erp['sales_order']) ? $erp['sales_order'] : [];
             $sales_invoice = isset($erp['sales_invoice']) ? $erp['sales_invoice'] : [];
             $delivery_note = isset($erp['delivery_note']) ? $erp['delivery_note'] : [];
+            $delivery_return = isset($erp['delivery_return']) ? $erp['delivery_return'] : [];
             $packing_slip = isset($erp['packing_slip'][0]) ? $erp['packing_slip'][0] : [];
 
             if(isset($order_data[0])){
                 $order_details = $order_data[0];
+
+                $return_details = $this->tiktokGetReturns(1, 1, $order_id);
+                if(count($return_details) > 0){
+                    $return_detail = $return_details[0];
+                    $return_id = $return_detail['reverse_order_id'];
+
+                    $order_details['order_status'] = $return_detail['reverse_status_value'] == 100 ? 203 : 201;
+                    $order_details['cancel_reason'] = $return_detail['return_reason'];
+                }
 
                 $address_details = $order_details['recipient_address'];
 
@@ -744,9 +760,12 @@ class OrderController extends Controller
                     case 111: // Awaiting Shipment
                         $order_status = 'pending';
                         break;
+                    case 101: // Custom Status "Packed"
+                        $order_status = 'packed';
+                        break;
                     case 112: // Awaiting Collection
-                        // $order_status = 'ready_to_ship';
-                        // break;
+                        $order_status = 'ready_to_ship';
+                        break;
                     case 114: // Partially Shipping
                     case 121: // In Transit
                         $order_status = 'shipped';
@@ -754,6 +773,12 @@ class OrderController extends Controller
                     case 122: // Delivered
                     case 130: // Completed
                         $order_status = 'delivered';
+                        break;
+                    case 201: // Custom Status "Refund Pending"
+                        $order_status = 'refund_pending';
+                        break;
+                    case 203: // Custom Status "Refund Completed"
+                        $order_status = 'refund_completed';
                         break;
                     default: // Canceled
                         $order_status = 'canceled';
@@ -791,10 +816,11 @@ class OrderController extends Controller
                     'extra_attributes' => null,
                     'order_id' => $order_details['order_id'] ?? null,
                     'gift_message' => null,
+                    'return_id' => $return_id,
                     'remarks' => null
                 ];
 
-                if($order_status == 'canceled'){
+                if(in_array($order_status, ['canceled', 'refund_pending', 'refund_completed'])){
                     $data['cancel_reason'] = $order_details['cancel_reason'];
                 }
 
@@ -853,7 +879,7 @@ class OrderController extends Controller
                 $cancellation_reasons = $this->tiktokCancelReasons($order_id);
                 $cancellation_reasons = !isset($cancellation_reasons['error']) ? $cancellation_reasons : [];
 
-                return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'cancellation_reasons');
+                return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'delivery_return', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'cancellation_reasons');
             }
         } catch (\Throwable $th) {
             throw $th;
@@ -1141,24 +1167,25 @@ class OrderController extends Controller
     
             $customer = $ecom_customers[$platform];
     
-            $sales_order = $delivery_note = $sales_invoice = $packing_slip = [];
+            $sales_order = $delivery_note = $sales_invoice = $packing_slip = $delivery_return = [];
             $packing_slip_number = null;
     
             $sales_order = SalesOrder::with(['delivery_note' => function ($delivery_note){
                     return $delivery_note->with(['packing_slips' => function ($packing_slip) {
                         return $packing_slip->with('items');
                     }]);
-                }])
+                }])->with('delivery_return')
                 ->where('customer', $customer)
                 ->where('po_no', $order_id)
                 ->first();
     
             $delivery_note = isset($sales_order->delivery_note) ? $sales_order->delivery_note : [];
+            $delivery_return = isset($sales_order->delivery_return) ? $sales_order->delivery_return : [];
             $packing_slip = isset($delivery_note->packing_slips) ? $delivery_note->packing_slips : [];
     
             $sales_invoice = SalesInvoice::where('customer', $customer)->where('po_no', $order_id)->first();
     
-            return compact('sales_order', 'sales_invoice', 'delivery_note', 'packing_slip');
+            return compact('sales_order', 'sales_invoice', 'delivery_note', 'packing_slip', 'delivery_return');
         } catch (\Throwable $th) {
             // throw $th;
             return $th->getMessage();
