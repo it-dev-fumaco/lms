@@ -97,6 +97,7 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
         Route::post('/ready_to_ship', 'OrderController@readyToShip');
         Route::get('/count_orders/{status?}', 'OrderController@countOrders');
 
+        Route::post('/return_order', 'OrderController@returnOrder');
         Route::post('/cancel_order', 'OrderController@cancelOrder');
         Route::get('/cancel_order/reasons', 'OrderController@cancelOrderReasons');
     });

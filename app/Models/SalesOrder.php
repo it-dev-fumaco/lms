@@ -18,6 +18,10 @@ class SalesOrder extends Model
     }
 
     public function delivery_note(){
-        return $this->hasOne(DeliveryNote::class, 'sales_order', 'name');
+        return $this->hasOne(DeliveryNote::class, 'sales_order', 'name')->where('naming_series', '!=', 'DR-RET-');
+    }
+
+    public function delivery_return(){
+        return $this->hasOne(DeliveryNote::class, 'sales_order', 'name')->where('naming_series', 'DR-RET-');
     }
 }

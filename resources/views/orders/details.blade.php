@@ -133,6 +133,7 @@
                     @if ($sales_order)
                         <div class="col-4">
                             @php
+                                $sales_order['status'] = $delivery_return ? 'Return' : $sales_order['status'];
                                 switch ($sales_order['status']) {
                                     case 'Completed':
                                         $so_badge = 'success';
@@ -211,6 +212,7 @@
                     @if ($delivery_note)
                         <div class="col-4">
                             @php
+                                $delivery_note['status'] = $delivery_return ? 'Return' : $delivery_note['status'];
                                 switch ($delivery_note['status']) {
                                     case 'Approved':
                                     case 'Completed':
@@ -277,7 +279,39 @@
                             </div>
                         </div>
                     @endif
-                    @if ($sales_invoice)
+                    @if ($delivery_return)
+                        <div class="col-4">
+                            @php
+                                switch ($delivery_return['status']) {
+                                    case 'Approved':
+                                    case 'Completed':
+                                        $dr_badge = 'success';
+                                        break;
+                                    case 'Draft':
+                                        $dr_badge = 'danger';
+                                        break;
+                                    default:
+                                        $dr_badge = 'secondary';
+                                        break;
+                                }
+
+                                $owner = explode('@', $delivery_return['owner']);
+                                $owner = str_replace('.', ' ', $owner[0]);
+
+                                $dr_url = config('erp.base_url').'/app/delivery-note/'.$delivery_return['name'];
+                            @endphp
+                            <small class="text-muted d-block">Delivery Return</small>
+                            <span class="font-weight-bold d-block mb-1">
+                                <span id="delivery-note"><a href="{{ $dr_url }}" target="_blank">{{ $delivery_return['name'] }}&nbsp;<i class="fa fa-external-link font-size-9pt"></i></a></span>
+                                <span class="badge badge-{{ $dr_badge }}">{{ $delivery_return['status'] }}</span>
+                            </span>
+                            <small class="text-muted d-block">Created By</small>
+                            <span class="text-capitalize d-block mb-1">{{ $owner }}</span>
+                            <small class="text-muted d-block">Created At</small>
+                            <small>{{ Carbon\Carbon::parse($delivery_return['creation'])->format('M. d, Y - h:i A') }}</small>
+                        </div>
+                    @elseif(!$delivery_return && $sales_invoice)
+                        {{-- Display Sales Invoice information if there are no DR for returns --}}
                         <div class="col-4">
                             @php
                                 switch ($sales_invoice['status']) {
@@ -512,6 +546,49 @@
                                                         <div class="modal-footer">
                                                             <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
                                                             <button type="submit" class="btn btn-danger"><i class="fas fa-check"></i> Cancel Order</button>
+                                                        </div>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    @endif
+
+                                    @if($delivery_note && $delivery_note->docstatus == 1 && $data->return_id && $status != 'refund completed')
+                                        <button class="btn btn-sm btn-secondary font-responsive" data-toggle="modal" data-target="#return-modal">
+                                            <i class="fas fa-exchange-alt"></i>&nbsp;&nbsp;Return Order
+                                        </button>
+
+                                        <div class="modal fade" id="return-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                            <div class="modal-dialog" role="document">
+                                                <form action="/return_order" class="trigger-forms" method="POST">
+                                                    @csrf
+                                                    <div class="modal-content">
+                                                        <div class="modal-header bg-secondary">
+                                                            <h5 class="modal-title">Return Order</h5>
+                                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                            <span aria-hidden="true">&times;</span>
+                                                            </button>
+                                                        </div>
+                                                        <div class="modal-body text-center">
+                                                            <p>Return Order <b>{{ $data->order_id }}</b>?</p>
+                                                            <div class="d-none">
+                                                                <input type="text" name="orderId" required value="{{ $data->order_id }}"> 
+                                                                <input type="text" name="return_id" required value="{{ $data->return_id }}">
+                                                                <input type="text" name="platform" required value="{{ $platform }}">
+                                                            </div>
+                                                            <div class="callout callout-secondary">
+                                                                <small><b>* Note: This action cannot be undone</b></small>
+                                                            </div>
+
+                                                            <div class="text-center">
+                                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                                    <span class="sr-only">Loading...</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                            <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Return Order</button>
                                                         </div>
                                                     </div>
                                                 </form>

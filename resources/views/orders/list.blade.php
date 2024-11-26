@@ -25,6 +25,7 @@
         122 => 'primary',
         130 => 'success',
         140 => 'danger',
+        201 => 'warning'
     ];
 
     $intStatusMapping = [
@@ -36,7 +37,11 @@
         121 => 'In Transit',
         122 => 'Delivered',
         130 => 'Completed',
-        140 => 'Canceled'
+        140 => 'Canceled',
+        // Custom Tiktok Statuses
+        201 => 'Refund - Pending',
+        202 => 'Refund - Approved',
+        203 => 'Refund - Completed'
     ];
 @endphp
 

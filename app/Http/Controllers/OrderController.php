@@ -184,6 +184,50 @@ class OrderController extends Controller
         }
     }
 
+    public function returnOrder(Request $request){
+        try {
+            $platform = $request->platform;
+            $orderId = $request->orderId;
+            $return_id = $request->return_id;
+
+            $customer = $this->ecom_customers[$platform];
+            $sales_order = SalesOrder::where('po_no', $orderId)->where('customer', $customer)->with('delivery_note')->with('delivery_return')->first();
+
+            $delivery_note = $sales_order ? $sales_order->delivery_note : [];
+            $delivery_return = $sales_order ? $sales_order->delivery_return : [];
+
+            if(!$delivery_return && $delivery_note && $delivery_note->docstatus == 1){
+                $response = $this->erpCreateDeliveryReturn($delivery_note->name);
+                if(!isset($response['data'])){
+                    $response = json_decode($response['data'], true);
+                    $err = isset($response['exception']) ? $response['exception'] : 'An error occured while creating DR Returns';
+                    throw new \Exception($err);
+                }
+            }
+
+            $functions = [
+                'lazada' => 'lazReturnOrder',
+                'tiktok' => 'tiktokReturnOrder'
+            ];
+
+            $fn = $functions[$platform];
+
+            $response = $this->$fn($return_id);
+
+            if(!$response['success']){
+                throw new \ErrorException('An error occured while cancelling order.');
+            }
+
+            return redirect()->back()->with('success', 'Order Returned!');
+        } catch (\Throwable $th) {
+            throw $th;
+            return response()->json([
+                'success' => 0,
+                'message' => $th->getMessage()
+            ], 500);
+        }
+    }
+
     public function printTiktokAWB(Request $request) {
         try {
             $order_id = $request->orderId;
