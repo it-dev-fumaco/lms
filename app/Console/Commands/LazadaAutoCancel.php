@@ -63,7 +63,7 @@ class LazadaAutoCancel extends Command
 
                 info("No. of orders to cancel: ".$count);
                 foreach($pending_to_cancel as $order_number){
-                    $cancellation_array[] = $this->cancelERPDocuments($order_number, 'LAZADA E-SERVICES PHILIPPINES, INC.');
+                    $cancellation_array[$order_number] = $this->cancelERPDocuments($order_number, 'LAZADA E-SERVICES PHILIPPINES, INC.');
                 }
 
                 info($cancellation_array);
