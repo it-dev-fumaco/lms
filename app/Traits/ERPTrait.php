@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Models\DeliveryNote;
 use App\Models\Item;
 use App\Models\ItemBarcode;
 use Carbon\Carbon;
@@ -52,7 +53,7 @@ trait ERPTrait
         }else if($response->status() === 404){
             return [];
         } else {
-            return $response;
+            return json_decode($response, true);
             throw new \Exception($response->getMessage(), 500);
         }
     }
@@ -200,7 +201,7 @@ trait ERPTrait
                 switch ($platform) {
                     case 'tiktok':
                         $sku = $item['sku_id'];
-                        $item_code = $this->getItemCode($item['seller_sku']);
+                        $item_code = $this->getItemCode($sku, 'tiktok');
                         $rate = $item['sku_original_price'];
                         $status = $item['sku_display_status'];
                         $qty = $item['quantity'];
@@ -214,9 +215,9 @@ trait ERPTrait
                         break;
                 }
 
-                if($status == 'canceled'){
-                    continue;
-                }
+                // if($status == 'canceled'){
+                //     continue;
+                // }
                 
                 if(!$item_code){
                     throw new \ErrorException("Item SKU $sku is not assigned to any Item in ERP");
@@ -426,6 +427,49 @@ trait ERPTrait
         }
     }
 
+    public function erpCreateDeliveryReturn($delivery_note_id){
+        try {
+            $delivery_note = DeliveryNote::with('items')->find($delivery_note_id);
+            if(!$delivery_note){
+                throw new \Exception("DR $delivery_note_id not found!");
+            }
+
+            $data = [
+                'naming_series' => "DR-RET-",
+                'customer' => $delivery_note->customer,
+                'sales_order' => $delivery_note->sales_order,
+                'reference' => $delivery_note->sales_order,
+                'sales_type' => $delivery_note->sales_type,
+                'sales_person' => $delivery_note->sales_person,
+                'company' => $delivery_note->company,
+                'po_no' => $delivery_note->po_no,
+                'po_date' => $delivery_note->po_date,
+                'return_against' => $delivery_note->name,
+                'is_return' => 1,
+                'return_status' => 'For Return',
+                'taxes_and_charges' => 'Output tax - FI',
+                'docstatus' => 1,
+            ];
+
+            foreach($delivery_note->items as $item){
+                $item_code = $item->item_code;
+                $data['items'][] = [
+                    'item_code' => $item_code,
+                    'qty' => abs((float) $item->qty) * -1,
+                    'rate' => (float)$item->rate,
+                    'against_sales_order' => $item->against_sales_order,
+                    'so_detail' => $item->so_detail,
+                    'warehouse' => 'QA Warehouse - FI',
+                    'item_status' => 'For Return'
+                ];
+            }
+
+            return $response = $this->erpOperation('POST', 'Delivery Note', $data);
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     public function erpSubmitDeliveryNote($drNoteId, $system_generated = false) {
         try {
             $current_user = $system_generated ? 'lms@fumaco.local' : Session::get('logged_user')['username'];
@@ -526,7 +570,36 @@ trait ERPTrait
                 'tin_no' => $this->lazTinNo,
             ];
 
-            return $this->erpOperation('POST', 'Sales Invoice', $body);
+            $data = $this->erpOperation('POST', 'Sales Invoice', $body);
+            $si_data = json_decode($data, true);
+
+            // if(isset($si_data['data'])){
+            //     $si_data = $si_data['data'];
+            //     $payment_ledger_entry_data = $this->erpOperation('POST', 'Payment Ledger Entry', [
+            //         'posting_date' => $si_data['posting_date'],
+            //         'amount' => $si_data['grand_total'],
+            //         'party_type' => 'Customer',
+            //         'party' => $si_data['customer'],
+            //         'account' => $si_data['debit_to'],
+            //         'voucher_type' => 'Sales Invoice',
+            //         'voucher_no' => $si_data['name'],
+            //         'against_voucher' => $si_data['name'],
+            //         'docstatus' => 1,
+            //         "company" => $si_data['company'],
+            //         "account_type" => 'Receivable',
+            //         "due_date" => $si_data['due_date'],
+            //         "against_voucher_type" => 'Sales Invoice',
+            //         "against_voucher_no" => $si_data['name'],
+            //         "account_currency" => 'PHP',
+            //         "amount_in_account_currency" => $si_data['base_grand_total'],
+            //         "delinked" => 0,
+            //         "remarks" => $si_data['remarks']
+            //     ]);
+
+            //     return $payment_ledger_entry_data;
+            // }
+
+            return $data;
         } catch (\Throwable $th) {
             throw $th;
         }

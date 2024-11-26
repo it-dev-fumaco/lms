@@ -499,8 +499,8 @@
                                         </div>
                                     @endif
 
-                                    @if (($sales_order && $sales_order->docstatus == 1) || ($delivery_note && $delivery_note->docstatus == 1) || ($sales_invoice && $sales_invoice->docstatus == 1) || !in_array($status, ['canceled', 'shipped']))
-                                        <button class="btn btn-sm btn-danger font-responsive" data-toggle="modal" data-target="#cancel-modal">
+                                    @if ($status == 'canceled' && ($sales_order && $sales_order->docstatus == 1 || $delivery_note && $delivery_note->docstatus == 1 || $sales_invoice && $sales_invoice->docstatus == 1))
+                                        <button class="btn btn-sm btn-danger font-responsive" data-toggle="modal" data-target="#cancel-modal"> 
                                             <i class="fa fa-times"></i> Cancel Order
                                         </button>
 
@@ -524,18 +524,6 @@
                                                             <div class="callout callout-danger">
                                                                 <small><b>* Note: This action cannot be undone</b></small>
                                                             </div>
-
-                                                            @if ($status !== 'canceled' && $cancellation_reasons)
-                                                                <div class="container-fluid text-left">
-                                                                    Reason for Cancellation
-                                                                    <select name="reason" class="mt-2 form-control" required>
-                                                                        <option value="" selected disabled> - Select a Reason - </option>
-                                                                        @foreach ($cancellation_reasons as $reason)
-                                                                            <option value="{{ $reason['id'] }}">{{ $reason['name'] }}</option>
-                                                                        @endforeach
-                                                                    </select>
-                                                                </div>
-                                                            @endif
 
                                                             <div class="text-center">
                                                                 <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
