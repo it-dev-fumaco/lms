@@ -36,6 +36,7 @@ class LazadaAutoCancel extends Command
      */
     public function handle()
     {
+        ini_set('max_execution_time', 3600);
         try {
             if(!config('lazada.auto_cancel')){
                 return null;
@@ -55,7 +56,7 @@ class LazadaAutoCancel extends Command
             }
     
             $order_numbers = collect($canceled_orders->data->orders)->pluck('order_number');
-            $pending_to_cancel = SalesOrder::whereIn('po_no', $order_numbers)->where('docstatus', 1)->pluck('po_no');
+            $pending_to_cancel = SalesOrder::whereIn('po_no', $order_numbers)->where('customer', 'LAZADA E-SERVICES PHILIPPINES, INC.')->where('docstatus', 1)->pluck('po_no');
 
             $count = count($pending_to_cancel);
             if($count > 0){
@@ -71,7 +72,7 @@ class LazadaAutoCancel extends Command
                 info("Lazada Auto-cancel Complete...");
             }
         } catch (\Throwable $th) {
-            throw $th;
+            info("Lazada Auto-cancel Error: ".$th->getMessage());
         }
     }
 }
