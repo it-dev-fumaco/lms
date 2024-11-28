@@ -18,11 +18,11 @@ class SalesOrder extends Model
     }
 
     public function delivery_note(){
-        return $this->hasOne(DeliveryNote::class, 'sales_order', 'name')->where('naming_series', '!=', 'DR-RET-');
+        return $this->hasOne(DeliveryNote::class, 'sales_order', 'name')->whereNotIn('naming_series', ['DR-RET-', 'DRO-RET-']);
     }
 
     public function delivery_return(){
-        return $this->hasOne(DeliveryNote::class, 'sales_order', 'name')->where('naming_series', 'DR-RET-');
+        return $this->hasOne(DeliveryNote::class, 'sales_order', 'name')->whereIn('naming_series', ['DR-RET-', 'DRO-RET-']);
     }
 
     public function sales_invoice(){

@@ -21,6 +21,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('laz:auto-cancel')->everyMinute();
         $schedule->command('tk:auto-confirm')->everyMinute();
         $schedule->command('tk:auto-cancel')->everyMinute();
+        $schedule->command('laz:auto-return')->everyMinute();
         $schedule->command('tk:auto-return')->everyMinute();
     }
 
