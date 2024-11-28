@@ -167,7 +167,7 @@
                             <small>{{ Carbon\Carbon::parse($sales_order['creation'])->format('M. d, Y - h:i A') }}</small>
                         </div>
                     @else
-                        @if (in_array($status, ['packed', 'delivered']) && $all_items_exists_in_erp && !$is_production)
+                        @if (in_array($status, ['packed', 'delivered', 'returned']) && $all_items_exists_in_erp && !$is_production)
                             <div class="col-12 text-center">
                                 <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
                                     <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Sales Order</small>
@@ -541,7 +541,20 @@
                                         </div>
                                     @endif
 
-                                    @if($delivery_note && $delivery_note->docstatus == 1 && $data->return_id && $status != 'refund completed')
+                                    @php
+                                        $allow_return = 0;
+                                        if($platform == 'tiktok'){
+                                            if(($delivery_note && $delivery_note->docstatus == 1 && $data->return_id && $status != 'refund completed')){
+                                                $allow_return = 1;
+                                            }
+                                        }else{
+                                            if(!$delivery_return && ($delivery_note && $delivery_note->docstatus == 1 || $sales_order && $sales_order->docstatus == 1)){
+                                                $allow_return = 1;
+                                            }
+                                        }
+                                    @endphp
+
+                                    @if($allow_return)
                                         <button class="btn btn-sm btn-secondary font-responsive" data-toggle="modal" data-target="#return-modal">
                                             <i class="fas fa-exchange-alt"></i>&nbsp;&nbsp;Return Order
                                         </button>

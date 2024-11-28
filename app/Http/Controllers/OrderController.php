@@ -184,20 +184,22 @@ class OrderController extends Controller
             $delivery_note = $sales_order ? $sales_order->delivery_note : [];
             $delivery_return = $sales_order ? $sales_order->delivery_return : [];
 
-            if(!$delivery_return && $delivery_note && $delivery_note->docstatus == 1){
-                $response = $this->erpCreateDeliveryReturn($delivery_note->name);
-                if(!isset($response['data'])){
-                    $response = json_decode($response['data'], true);
-                    $err = isset($response['exception']) ? $response['exception'] : 'An error occured while creating DR Returns';
-                    throw new \Exception($err);
+            if(!$delivery_return){
+                if($delivery_note && $delivery_note->docstatus == 1){
+                    $response = $this->erpCreateDeliveryReturn($delivery_note->name);
+                    if(!isset($response['data'])){
+                        $response = json_decode($response['data'], true);
+                        $err = isset($response['exception']) ? $response['exception'] : 'An error occured while creating DR Returns';
+                        throw new \Exception($err);
+                    }
                 }
-            }
 
-            if($sales_order && (!$delivery_note || !$delivery_note->docstatus)){
-                $response = $this->erpOperation('put', 'Sales Order', ['docstatus' => 2], $sales_order->name);
-                if(!isset($response['data'])){
-                    $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales order';
-                    throw new \Exception($err);
+                if($sales_order && (!$delivery_note || !$delivery_note->docstatus)){
+                    $response = $this->erpOperation('put', 'Sales Order', ['docstatus' => 2], $sales_order->name);
+                    if(!isset($response['data'])){
+                        $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales order';
+                        throw new \Exception($err);
+                    }
                 }
             }
 
@@ -1064,6 +1066,7 @@ class OrderController extends Controller
             $sales_order = $erp['sales_order'] ?? [];
             $sales_invoice = $erp['sales_invoice'] ?? [];
             $delivery_note = $erp['delivery_note'] ?? [];
+            $delivery_return = $erp['delivery_return'] ?? [];
             $packing_slip = isset($erp['packing_slip'][0]) ? $erp['packing_slip'][0] : [];
 
             $status = $data->statuses[0] ?? null;
@@ -1075,6 +1078,7 @@ class OrderController extends Controller
 
                 $return_reason = $return_details->reverse_order_lines[0]->reason_text;
                 $data->cancel_reason = $return_reason;
+                $data->return_id = $return_details->reverse_order_id;
             }
 
             $item_data = $this->lazGetOrderItems($order_id);
@@ -1083,8 +1087,6 @@ class OrderController extends Controller
             $isPickingSlipSubmitted = false;
             $packing_slip_items = [];
             if($packing_slip){
-                // $packing_slip = $this->erpOperation('get', 'Packing Slip', [], $packing_slip_number);
-                // $packing_slip = $packing_slip['data'] ?? [];
                 $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
                 $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
             }
@@ -1143,7 +1145,7 @@ class OrderController extends Controller
                 }
             }
 
-            return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
+            return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'delivery_return', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
             // return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', 'An error occured. Please try again');
