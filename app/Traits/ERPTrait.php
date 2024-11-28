@@ -449,6 +449,7 @@ trait ERPTrait
                 'return_status' => 'For Return',
                 'taxes_and_charges' => 'Output tax - FI',
                 'docstatus' => 1,
+                'dr_ref_no' => str_replace("DRO-", null, $delivery_note_id)
             ];
 
             foreach($delivery_note->items as $item){
