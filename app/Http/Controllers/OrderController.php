@@ -193,17 +193,27 @@ class OrderController extends Controller
                 }
             }
 
-            $functions = [
-                'lazada' => 'lazReturnOrder',
-                'tiktok' => 'tiktokReturnOrder'
-            ];
+            if($sales_order && (!$delivery_note || !$delivery_note->docstatus)){
+                $response = $this->erpOperation('put', 'Sales Order', ['docstatus' => 2], $sales_order->name);
+                if(!isset($response['data'])){
+                    $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales order';
+                    throw new \Exception($err);
+                }
+            }
 
-            $fn = $functions[$platform];
-
-            $response = $this->$fn($return_id);
-
-            if(!$response['success']){
-                throw new \ErrorException('An error occured while cancelling order.');
+            if($platform == 'tiktok'){
+                $functions = [
+                    // 'lazada' => 'lazReturnOrder',
+                    'tiktok' => 'tiktokReturnOrder'
+                ];
+    
+                $fn = $functions[$platform];
+    
+                $response = $this->$fn($return_id);
+    
+                if(!$response['success']){
+                    throw new \ErrorException('An error occured while cancelling order.');
+                }
             }
 
             return redirect()->back()->with('success', 'Order Returned!');

@@ -151,9 +151,9 @@ trait TKTrait
         try {
             $endpoint = '/api/reverse/reverse_order/list';
             $timestamp = Carbon::now()->timestamp;
-            $access_token = $this->access_token;
-            $secret = $this->secret_key;
-            $app_key = $this->app_key;
+            $access_token = config('tiktok.access_token');
+            $secret = config('tiktok.secret_key');
+            $app_key = config('tiktok.app_key');
 
             $params = [
                 'access_token' => $access_token,
@@ -298,10 +298,10 @@ trait TKTrait
         try {
             $endpoint = '/api/reverse/reverse_request/confirm';
             $timestamp = Carbon::now()->timestamp;
-            $access_token = $this->access_token;
-            $secret = $this->secret_key;
-            $app_key = $this->app_key;
-            $shop_id = $this->shop_id;
+            $access_token = config('tiktok.access_token');
+            $secret = config('tiktok.secret_key');
+            $app_key = config('tiktok.app_key');
+            $shop_id = config('tiktok.client_id');
 
             $params = [
                 'access_token' => $access_token,
