@@ -69,7 +69,7 @@ class TKReturnOrder extends Command
         
                     $delivery_note = isset($sales_order->delivery_note) ? $sales_order->delivery_note : [];
 
-                    if($delivery_note->docstatus == 1){
+                    if($delivery_note && $delivery_note->docstatus == 1){
                         $response = $this->erpCreateDeliveryReturn($delivery_note->name);
                         if(!isset($response['data'])){
                             $response = json_decode($response['data'], true);
