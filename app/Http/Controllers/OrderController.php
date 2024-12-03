@@ -164,7 +164,7 @@ class OrderController extends Controller
 
             return redirect()->back()->with('success', 'Order Canceled!');
         } catch (\Throwable $th) {
-            throw $th;
+            // throw $th;
             return response()->json([
                 'success' => 0,
                 'message' => $th->getMessage()
@@ -588,9 +588,16 @@ class OrderController extends Controller
 
                     $order_data = collect($order_list_details)->groupBy('order_id');
 
-                    $items_per_order = $orderList = [];
+                    $items_per_order = $orderList = $canceled = [];
                     foreach($order_list_details as $i => $detail){
                         $tempItems = [];
+
+                        $detail['order_status'] = isset($detail['cancel_reason']) ? 140 : $detail['order_status'];
+
+                        if($status != 'canceled' && $detail['order_status'] == 140){
+                            $canceled[] = $detail['order_id'];
+                            continue;
+                        }
 
                         if($detail['order_status'] == 111 && isset($sales_orders[$detail['order_id']])){
                             $detail['order_status'] = 101;
@@ -643,6 +650,10 @@ class OrderController extends Controller
 
                     foreach ($orders as $order) {
                         $order_id = $order['order_id'];
+
+                        if(in_array($order_id, $canceled) && $status != 'canceled'){
+                            continue;
+                        }
 
                         if(isset($sales_orders[$order_id])){
                             $order['order_status'] = 101;
@@ -732,6 +743,8 @@ class OrderController extends Controller
                     $order_details['order_status'] = $return_detail['reverse_status_value'] == 100 ? 203 : 201;
                     $order_details['cancel_reason'] = $return_detail['return_reason'];
                 }
+
+                $order_details['order_status'] = isset($order_details['cancel_reason']) ? 140 : $order_details['order_status'];
 
                 $address_details = $order_details['recipient_address'];
 
@@ -1333,6 +1346,14 @@ class OrderController extends Controller
                     $sales_orders = SalesOrder::whereIn('po_no', $order_ids)->pluck('name', 'po_no');
 
                     $tiktok_count = collect($order_ids)->filter(function ($id) use ($status, $sales_orders){
+                        $order_data = $this->tiktokGetOrderDetails([$id]);
+                        if(isset($order_data[0])){
+                            $order_details = $order_data[0];
+                            if($status != 'canceled' && isset($order_details['cancel_reason'])){
+                                return false;
+                            }
+                        }
+
                         if($status == 'pending'){
                             return !isset($sales_orders[$id]);
                         }else{
