@@ -501,7 +501,7 @@
 
                                     @if ($status == 'canceled' && ($sales_order && $sales_order->docstatus == 1 || $delivery_note && $delivery_note->docstatus == 1 || $sales_invoice && $sales_invoice->docstatus == 1))
                                         <button class="btn btn-sm btn-danger font-responsive" data-toggle="modal" data-target="#cancel-modal"> 
-                                            <i class="fa fa-times"></i> Cancel Order
+                                            <i class="fa fa-times"></i> Cancel Transactions in ERP
                                         </button>
 
                                         <div class="modal fade" id="cancel-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -510,13 +510,13 @@
                                                     @csrf
                                                     <div class="modal-content">
                                                         <div class="modal-header bg-danger">
-                                                            <h5 class="modal-title">Cancel Order</h5>
+                                                            <h5 class="modal-title">Cancel Transactions in ERP</h5>
                                                             <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                                                             <span aria-hidden="true">&times;</span>
                                                             </button>
                                                         </div>
                                                         <div class="modal-body text-center">
-                                                            <p>Cancel Order <b>{{ $data->order_id }}</b>?</p>
+                                                            <p>Cancel Transactions in ERP of Order <b>{{ $data->order_id }}</b>?</p>
                                                             <div class="d-none">
                                                                 <input type="text" name="orderId" required value="{{ $data->order_id }}">
                                                                 <input type="text" name="platform" required value="{{ $platform }}">
@@ -533,7 +533,7 @@
                                                         </div>
                                                         <div class="modal-footer">
                                                             <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                            <button type="submit" class="btn btn-danger"><i class="fas fa-check"></i> Cancel Order</button>
+                                                            <button type="submit" class="btn btn-danger"><i class="fas fa-check"></i> Cancel Transactions in ERP</button>
                                                         </div>
                                                     </div>
                                                 </form>
