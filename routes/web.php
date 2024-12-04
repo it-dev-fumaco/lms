@@ -35,6 +35,7 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
         Route::post('/save_barcodes', 'MainController@saveBarcodes');
         
         Route::get('/pending_delivery_note/count', 'MainController@pendingDRCount');
+        Route::get('/pending_delivery_notes', 'MainController@getPendingDR');
 
         Route::prefix('create')->group(function () {
             Route::post('/sales_order', 'MainController@createSalesOrder');
@@ -97,6 +98,7 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
         Route::get('/generate_access_token/{platform}', 'SettingsController@generateAccessToken');
         // Route::post('/confirm_order', 'OrderController@confirmOrder');
         Route::post('/ready_to_ship', 'OrderController@readyToShip');
+
         Route::get('/count_orders/{status?}', 'OrderController@countOrders');
 
         Route::post('/return_order', 'OrderController@returnOrder');

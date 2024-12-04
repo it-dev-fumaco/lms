@@ -328,4 +328,40 @@ class MainController extends Controller
         }
     }
 
+    public function getPendingDR(Request $request){
+        try {
+            if($request->ajax()){
+                $customers = [
+                    "LAZADA E-SERVICES PHILIPPINES, INC.",
+                    "TIKTOK SHOP PHILIPPINES",
+                    'SHOPEE PHILIPPINES'
+                ];
+    
+                $delivery_notes = DeliveryNote::where('docstatus', 0)
+                    ->whereIn('customer', $customers)
+                    ->whereHas('parent_sales_order', function ($query) {
+                        $query->where('docstatus', '<', 2);
+                    })
+                    ->with(['items', 'parent_sales_order'])
+                    ->with('packing_slips', function ($packing_slip) {
+                        return $packing_slip->with('items');
+                    })
+                    ->orderByDesc('creation')
+                    ->paginate(20);
+
+                $item_codes = collect($delivery_notes->items())->flatMap(function($delivery_note) {
+                    return $delivery_note->items->pluck('item_code');
+                })->unique()->values();
+        
+                $images = ItemImages::whereIn('parent', $item_codes)->pluck('image_path', 'parent');
+    
+                return view('erp.tbl_pending_delivery_note', compact('delivery_notes', 'images'));
+            }
+                
+            return view('erp.pending_delivery_note');
+        } catch (\Throwable $th) {
+            throw $th;
+            return response()->json(['success' => 0, 'message' => $th->getMessage()]);
+        }
+    }
 }
