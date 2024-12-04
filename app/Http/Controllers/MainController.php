@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use App\Models\ItemImages;
+use App\Models\DeliveryNote;
 use App\Traits\ERPTrait;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
@@ -310,4 +312,20 @@ class MainController extends Controller
             return redirect()->back()->with('error', $th->getMessage());
         }
     }
+
+    public function pendingDRCount(){
+        try {
+            $customers = [
+                "LAZADA E-SERVICES PHILIPPINES, INC.",
+                "TIKTOK SHOP PHILIPPINES",
+                'SHOPEE PHILIPPINES'
+            ];
+
+            $count = DeliveryNote::whereIn('customer', $customers)->where('docstatus', 0)->where('status', 'Draft')->count();
+            return response()->json(compact('count'));
+        } catch (\Throwable $th) {
+            return redirect()->json(['message' => 'An error occured while fetching Pending DR'], 500);
+        }
+    }
+
 }

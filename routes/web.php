@@ -33,6 +33,8 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
         Route::get('/get_items', 'MainController@getItems');
         
         Route::post('/save_barcodes', 'MainController@saveBarcodes');
+        
+        Route::get('/pending_delivery_note/count', 'MainController@pendingDRCount');
 
         Route::prefix('create')->group(function () {
             Route::post('/sales_order', 'MainController@createSalesOrder');

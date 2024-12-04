@@ -70,6 +70,11 @@
             color: #fff
         }
 
+        .bg-purple{
+            background-color: #A020F0;
+            color: #fff;
+        }
+
         .text-italic{
             font-style: italic
         }
@@ -145,7 +150,7 @@
                         </div>
                     </div>
                     @php
-                        $dashboard_pages = ['lazada_orders', 'tiktok_orders', 'pending_sales_invoice', 'orders_list'];
+                        $dashboard_pages = ['lazada_orders', 'tiktok_orders', 'orders_list'];
                     @endphp
                     <li class="nav-item {{ in_array($activePage, ['dashboard']) ? 'menu-open' : '' }}">
                         <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
@@ -186,14 +191,37 @@
                                     </div>
                                 </a>
                             </li>
+                        </ul>
+                    </li>
+                    <li class="nav-item {{ in_array($activePage, ['pending_sales_invoice', 'pending_delivery_note']) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['pending_sales_invoice', 'pending_delivery_note']) ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-project-diagram"></i>
+                            <p>
+                                ERP &nbsp; 
+                                <i class="right fas fa-angle-left"></i>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
                             <li class="nav-item">
                                 <a href="/orders/unpaid" class="nav-link {{ in_array($activePage, ['pending_sales_invoice']) ? 'active' : '' }}">
-                                    <i class="nav-icon fas fa-file-invoice"></i>
+                                    <i class="nav-icon fas fa-receipt"></i>
                                     <p>Unpaid Orders</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/pending_delivery_notes" class="nav-link {{ in_array($activePage, ['pending_delivery_note']) ? 'active' : '' }}">
+                                    <i class="nav-icon fas fa-truck"></i>
+                                    <p>Pending DR's</p>
                                 </a>
                             </li>
                         </ul>
                     </li>
+                    {{-- <li class="nav-item">
+                        <a href="/orders/unpaid" class="nav-link {{ in_array($activePage, ['pending_sales_invoice']) ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-file-invoice"></i>
+                            <p>Unpaid Orders</p>
+                        </a>
+                    </li> --}}
                     <li class="nav-item {{ in_array($activePage, ['item_list']) ? 'menu-open' : '' }}">
                         <a href="/items/list" class="nav-link {{ in_array($activePage, ['item_list']) ? 'active' : '' }}">
                             <i class="fas fa-tag nav-icon"></i>

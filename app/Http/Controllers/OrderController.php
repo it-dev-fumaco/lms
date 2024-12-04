@@ -1245,10 +1245,10 @@ class OrderController extends Controller
                     ->select('name', 'creation', 'parent', 'item_code', 'delivery_date', 'description', 'qty', 'uom', 'rate', 'amount')
                     ->get()->groupBy('parent');
 
-                return view('orders.tbl_pending_sales_invoice', compact('sales_order_data', 'sales_order', 'sales_order_item'));
+                return view('erp.tbl_pending_sales_invoice', compact('sales_order_data', 'sales_order', 'sales_order_item'));
             }
 
-            return view('orders.pending_sales_invoice');
+            return view('erp.pending_sales_invoice');
         } catch (\Throwable $th) {
             // throw $th;
             return redirect()->back()->with(['error' => $th->getMessage()]);
