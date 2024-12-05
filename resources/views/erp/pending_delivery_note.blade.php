@@ -33,18 +33,37 @@
 </div>
 @endsection
 @section('content')
+@php
+    $customers = [
+        'Lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+        'Tiktok' => "TIKTOK SHOP PHILIPPINES",
+        'Shopee' => "SHOPEE PHILIPPINES"
+    ];
+@endphp
 <div class="tab-content p-3">
     <div class="tab-pane active show" id="custom-all" role="tabpanel" aria-labelledby="all-tab">
-        {{-- <div class="card pt-2 pb-2 mt-1 mb-2 card-info card-outline">
-            <div class="d-flex flex-row text-uppercase font-weight-bold">
-                <div class="col text-center">Reference No.</div>
-                <div class="col text-center">SO Reference No.</div>
-                <div class="col text-center">Customer</div>
-                <div class="col text-center">Actions</div>
-            </div>
-        </div> --}}
         <div class="card">
             <div class="card-body">
+                <div class="row my-2">
+                    <div class="col-2 offset-6">
+                        <select name="platform" class="form-control">
+                            <option value="">- Select a Platform -</option>
+                            @foreach ($customers as $title => $value)
+                                <option value="{{ $value }}">{{ $title }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <div class="row">
+                            <div class="col-9">
+                                <input type="text" class="form-control" name="search_string" placeholder="Search...">
+                            </div>
+                            <div class="col-3">
+                                <button type="button" class="search w-100 btn btn-primary mb-2">Search&nbsp;&nbsp;<i class="fa fa-search"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <div id="delivery-notes">
                     <div class="container text-center align-middle mt-3">
                         <div class="spinner-border" role="status">
@@ -78,11 +97,14 @@
             }
 
             const load = (page = 1) => {
+                const customer = $('select[name="platform"]').val()
+                const search = $('input[name="search_string"]').val()
+
                 $.ajax({
                     type: 'get',
                     url: '/pending_delivery_notes',
                     data: {
-                        page
+                        page, customer, search
                     },
                     success: (response) => {
                         $('#delivery-notes').html(response)
@@ -99,6 +121,16 @@
                 e.preventDefault();
                 const page = $(this).attr('href').split('page=')[1];
                 load(page);
+            })
+
+            $(document).on('change', 'select[name="platform"]', function (e){
+                e.preventDefault()
+                load(1);
+            })
+
+            $(document).on('click', '.search', function (e){
+                e.preventDefault()
+                load(1);
             })
         })
     </script>

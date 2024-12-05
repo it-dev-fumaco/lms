@@ -336,9 +336,16 @@ class MainController extends Controller
                     "TIKTOK SHOP PHILIPPINES",
                     'SHOPEE PHILIPPINES'
                 ];
+
+                if($request->customer){
+                    $customers = [$request->customer];
+                }
     
                 $delivery_notes = DeliveryNote::where('docstatus', 0)
                     ->whereIn('customer', $customers)
+                    ->when($request->search, function ($q) use ($request) {
+                        return $q->where('name', 'LIKE', "%$request->search%");
+                    })
                     ->whereHas('parent_sales_order', function ($query) {
                         $query->where('docstatus', '<', 2);
                     })
