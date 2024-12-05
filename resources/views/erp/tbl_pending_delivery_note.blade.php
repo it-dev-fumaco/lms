@@ -12,33 +12,33 @@
             <th class="p-2 text-center">Customer</th>
             <th class="p-2 text-center">Action</th>
         </tr>
-        @foreach ($delivery_notes->items() as $delivery_note)
-        @php
-            $status_badge = [
-                'To Bill' => 'warning',
-                'To Deliver' => 'warning',
-                'To Deliver and Bill' => 'warning',
-                'Completed' => 'success'
-            ];
+        @forelse ($delivery_notes->items() as $delivery_note)
+            @php
+                $status_badge = [
+                    'To Bill' => 'warning',
+                    'To Deliver' => 'warning',
+                    'To Deliver and Bill' => 'warning',
+                    'Completed' => 'success'
+                ];
 
-            $sales_order = $packing_slip = $packing_slip_items = [];
-            $sales_order_id = $sales_order_status = '-';
-            $sales_order_badge = 'secondary';
-            if(isset($delivery_note->parent_sales_order->name)){
-                $sales_order = $delivery_note->parent_sales_order;
-                $sales_order_id = $sales_order->name;
-                $sales_order_status = $sales_order->status;
+                $sales_order = $packing_slip = $packing_slip_items = [];
+                $sales_order_id = $sales_order_status = '-';
+                $sales_order_badge = 'secondary';
+                if(isset($delivery_note->parent_sales_order->name)){
+                    $sales_order = $delivery_note->parent_sales_order;
+                    $sales_order_id = $sales_order->name;
+                    $sales_order_status = $sales_order->status;
 
-                $sales_order_badge = isset($status_badge[$sales_order_status]) ? $status_badge[$sales_order_status] : $sales_order_badge;
-            }
+                    $sales_order_badge = isset($status_badge[$sales_order_status]) ? $status_badge[$sales_order_status] : $sales_order_badge;
+                }
 
-            $delivery_note_badge = isset($status_badge[$delivery_note->status]) ? $status_badge[$delivery_note->status] : 'secondary';
+                $delivery_note_badge = isset($status_badge[$delivery_note->status]) ? $status_badge[$delivery_note->status] : 'secondary';
 
-            if(isset($delivery_note->packing_slips[0])){
-                $packing_slip = $delivery_note->packing_slips[0];
-                $packing_slip_status = $packing_slip->item_status;
-            }
-        @endphp
+                if(isset($delivery_note->packing_slips[0])){
+                    $packing_slip = $delivery_note->packing_slips[0];
+                    $packing_slip_status = $packing_slip->item_status;
+                }
+            @endphp
             <tr>
                 <td class="p-2 text-center">
                     <a href='{{ "$erp_url/app/delivery-note/$delivery_note->name" }}' target="_blank">
@@ -129,7 +129,13 @@
                     </div>
                 </td>
             </tr>
-        @endforeach
+        @empty
+            <tr>
+                <td colspan=6 class="p-2 text-center">
+                    No record(s) found.
+                </td>
+            </tr>
+        @endforelse
     </table>
 </div>
 
