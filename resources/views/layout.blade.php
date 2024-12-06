@@ -87,6 +87,11 @@
         #loginModal .login-box{
             margin: auto;
         }
+
+        .delivery-note-container{
+            max-height: 60vh !important;
+            overflow-y: auto;
+        }
     </style>
     @yield('style')
 </head>
