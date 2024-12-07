@@ -128,7 +128,7 @@ trait ERPTrait
     public function erpCreateSalesOrder($platform, $orderId, $system_generated = false) {
         $currentDate = Carbon::now();
         try {
-            $current_user = $system_generated ? 'lms@fumaco.local' : Session::get('logged_user')['username'];
+            $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
 
             $parameters = [
                 ['po_no', '=', $orderId],
@@ -365,7 +365,7 @@ trait ERPTrait
 
     public function erpCreateDeliveryNote($salesOrderId, $system_generated = false) {
         try {
-            $current_user = $system_generated ? 'lms@fumaco.local' : Session::get('logged_user')['username'];
+            $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
 
             $soData = SalesOrder::with('items')->find($salesOrderId);
 
@@ -473,7 +473,7 @@ trait ERPTrait
 
     public function erpSubmitDeliveryNote($drNoteId, $system_generated = false) {
         try {
-            $current_user = $system_generated ? 'lms@fumaco.local' : Session::get('logged_user')['username'];
+            $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
 
             $drBody = [
                 'docstatus' => 1,
