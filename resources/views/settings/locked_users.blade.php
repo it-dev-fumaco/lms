@@ -21,8 +21,11 @@
                             <form action="/settings/system/unlock-account" class="lockout-form" method="post">
                                 @csrf
                                 <div class="d-none">
-                                    <input type="text" name="ip" value="{{ $user['ip'] }}">
-                                    <input type="text" name="key" value="{{ $key }}">
+                                    @php
+                                        $lock_username = str_replace('.', null, $user['username']);
+                                        $lockout_key = 'lockout_'.$lock_username;
+                                    @endphp
+                                    <input type="text" name="key" value="{{ $lockout_key }}">
                                 </div>
                                 <div class="modal-header">
                                     <h5 class="modal-title">Unlock Account?</h5>

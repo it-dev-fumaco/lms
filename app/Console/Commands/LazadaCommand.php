@@ -7,6 +7,7 @@ use Illuminate\Console\Command;
 
 use App\Traits\LazadaTrait;
 use App\Traits\GeneralTrait;
+use Illuminate\Support\Facades\Cache;
 
 class LazadaCommand extends Command
 {
@@ -41,21 +42,47 @@ class LazadaCommand extends Command
      *
      * @return int
      */
-    public function handle()
-    {
+    // public function handle()
+    // {
+    //     try {
+    //         if (config('lazada.access_token')) {
+    //             Cache::forget('refresh_lazada_token_notification');
+    //             $this->lazRefreshAccessToken(config('lazada.refresh_token'));
+    //             $this->slackNotification('Lazada Access Token has been Refreshed!');
+    //             info('Lazada Refresh Token');
+    //         } else {
+    //             $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
+    //             $this->slackNotification('Lazada Access Token has been Expired');
+    //         }
+            
+    //         return 1;
+    //     } catch (\Throwable $th) {
+    //         //throw $th;
+    //         if(!Cache::get('refresh_lazada_token_notification')){
+    //             Cache::forever('refresh_lazada_token_notification', true);
+    //             $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh');
+    //             $this->slackNotification('Unable to Refresh Lazada Access Token');
+    //         }
+    //         return 0;
+    //     }
+    // }
+
+    public function handle(){
         if (config('lazada.access_token')) {
             $now = Carbon::now();
             $tokenLastUpdate = Carbon::parse(config('lazada.last_updated'));
             $expiryDate = Carbon::parse($tokenLastUpdate)->addSeconds(config('lazada.refresh_expires_in'));
 
-            $diffInSeconds = $expiryDate->diffInSeconds($now);
+            $diff = $now->diffInDays($expiryDate, false);
 
-            if ($diffInSeconds <= 1800) {
+            if ($diff <= 5) {
                 $this->lazRefreshAccessToken(config('lazada.refresh_token'));
+                $this->slackNotification('Lazada Access Token has been Refreshed!');
                 info('Lazada Refresh Token');
             }
         } else {
             $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
+            $this->slackNotification('Lazada Access Token has been Expired');
         }
         
         return 0;

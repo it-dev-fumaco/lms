@@ -21,7 +21,9 @@ class CustomCspPolicy extends Basic
             'https://ph-live.slatic.net',
             'https://laravel.com',
             'https://*.google-analytics.com',
-            'https://*.googletagmanager.com'
+            'https://*.googletagmanager.com',
+            'https://*.fumaco.org',
+            'https://p16-oec-va.ibyteimg.com'
         ];
 
         foreach ($allowed_resources as $resource) {

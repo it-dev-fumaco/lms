@@ -1,6 +1,6 @@
 @extends('layout', [
     'namePage' => 'Order Details',
-    'activePage' => 'dashboard'
+    'activePage' => $platform."_orders"
 ])
 @php
     $user = $group = null;
@@ -43,7 +43,7 @@
                     <div class="col-12 col-md-4">
                         <h5 class="font-weight-bold border-bottom pb-1">Buyer Information</h5>
                         <small class="text-muted d-block mt-1">Customer Name</small>
-                        <span class="d-block">{{ $data->customer_first_name }} {{ $data->customer_last_name }}</span>
+                        <span class="d-block">{{ $data->customer_name }}</span>
                         <small class="text-muted d-block mt-1">Customer Phone</small>
                         <span class="d-block">+{{ $shipping_address->phone }}</span>
                     </div>
@@ -53,7 +53,7 @@
                         <span class="d-block">{{ $shipping_address->address1 }}, {{ $shipping_address->address2 }}, {{ $shipping_address->address3 }}, {{ $shipping_address->address4 }}, </span>
                         <span class="d-block">{{ $shipping_address->address5 }}, {{ $shipping_address->city }}, {{ $shipping_address->country }}</span>
                         <small class="text-muted d-block mt-1">Receiver Name</small>
-                        <span class="d-block">{{ $shipping_address->first_name }} {{ $shipping_address->last_name }} (+{{ $shipping_address->phone }})</span>
+                        <span class="d-block">{{ $shipping_address->full_name }} (+{{ $shipping_address->phone }})</span>
                     </div>
                     @if (!$is_production)
                         <div class="col-12 col-md-3 pt-4 pt-md-0 text-center">
@@ -101,7 +101,17 @@
             }
 
             $order_number = $data->order_number;
-            $laz_url = "https://sellercenter.lazada.com.ph/apps/order/detail?tradeOrderId=${order_number}"
+            switch ($platform) {
+                case 'lazada':
+                    $platform_url = "https://sellercenter.lazada.com.ph/apps/order/detail?tradeOrderId=$order_number";
+                    $icon = 'Lazada-Logo 2.png';
+                    break;
+                default:
+                    $platform_url = "https://seller-ph.tiktok.com/order/detail?order_no=$order_number&shop_region=PH";
+                    $icon = 'tiktok-logo-3.png';
+                    break;
+            }
+            
         @endphp
 
         <div class="col-12 col-md-4">
@@ -155,7 +165,7 @@
                         <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                             <div class="modal-dialog" role="document">
                                 <div class="modal-content text-left">
-                                    <form action="/create/sales_order" method="post">
+                                    <form action="/create/sales_order" class="trigger-form" method="post">
                                         @csrf
                                         <div class="modal-header bg-success">
                                             <h5 class="modal-title font-weight-bold">Create a Sales Order</h5>
@@ -166,10 +176,17 @@
                                         <div class="modal-body text-center">
                                             <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
                                             <input type="hidden" name="order_number" value="{{ $data->order_number }}">
+                                            <input type="hidden" name="platform" value="{{ $platform }}">
+                                            
+                                            <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                <span class="sr-only">Loading...</span>
+                                            </div>
                                         </div>
                                         <div class="modal-footer">
                                             <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                            <button type="submit" class="btn btn-primary"><i class="fa fa-plus"></i> Create</button>
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="fa fa-plus"></i> Create
+                                            </button>
                                         </div>
                                     </form>
                                 </div>
@@ -186,6 +203,7 @@
                             @php
                                 switch ($delivery_note['status']) {
                                     case 'Approved':
+                                    case 'Completed':
                                         $dr_badge = 'success';
                                         break;
                                     case 'Draft':
@@ -218,6 +236,9 @@
                                 switch ($sales_invoice['status']) {
                                     case 'Paid':
                                         $si_badge = 'success';
+                                        break;
+                                    case 'Unpaid':
+                                        $si_badge = 'warning';
                                         break;
                                     case 'Draft':
                                     case 'Overdue':
@@ -255,10 +276,17 @@
                     <div class="col-12">
                         <div class="row">
                             <div class="col-12 col-md-6">
-                                <h5>
-                                    <b>Order #: <a href="{{ $laz_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link font-size-11pt"></i></a></b> <span class="text-capitalize badge badge-{{ $badge }}">{{ $status }}</span>
-                                </h5>
-                                <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
+                                <div class="row">
+                                    <div class="col-1 d-flex justify-content-center align-items-center">
+                                        <img src='{{ asset("images/$icon") }}' alt="" class="w-100">
+                                    </div>
+                                    <div class="col-11">
+                                        <h5>
+                                            <b>Order #: <a href="{{ $platform_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link font-size-11pt"></i></a></b> <span class="text-capitalize badge badge-{{ $badge }}">{{ $status }}</span>
+                                        </h5>
+                                        <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
+                                    </div>
+                                </div>
                             </div>
                             <div class="col-12 col-md-6 text-md-right">
                                 @if (!$is_production)
@@ -268,7 +296,7 @@
                                         </button>
 
                                         <div class="modal fade" id="confirm-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                            <form action="/confirm_order" method="POST">
+                                            <form action="/orders/{{ $platform }}/confirm_order" class="trigger-form" method="POST">
                                                 @csrf
                                                 <div class="modal-dialog" role="document">
                                                     <div class="modal-content">
@@ -281,13 +309,20 @@
                                                         <div class="modal-body text-center">
                                                             <p>Confirm Order <b>{{ $data->order_id }}</b> ?</p>
                                                             <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
+                                                            <input type="hidden" name="platform" required value="{{ $platform }}">
                                                             <div class="callout callout-info">
                                                                 <small><b>* Note: Confirming this order will automatically generate<br/>an approved Sales Order and a Draft Delivery Receipt</b></small>
+                                                            </div>
+
+                                                            <div class="text-center">
+                                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                                    <span class="sr-only">Loading...</span>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">
                                                             <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                            <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Confirm</button>
+                                                            <button type="submit" class="btn btn-primary trigger-preloader"><i class="fas fa-check"></i> Confirm</button>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -302,7 +337,7 @@
 
                                         <div class="modal fade" id="arrange-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                             <div class="modal-dialog" role="document">
-                                                <form action="/ready_to_ship" method="POST">
+                                                <form action="/ready_to_ship" class="trigger-form" method="POST">
                                                     @csrf
                                                     <div class="modal-content">
                                                         <div class="modal-header bg-info">
@@ -317,6 +352,12 @@
                                                             <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
                                                             <div class="callout callout-info">
                                                                 <small><b>* Note: Updating this order will automatically submit its Delivery Receipt</b></small>
+                                                            </div>
+
+                                                            <div class="text-center">
+                                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                                    <span class="sr-only">Loading...</span>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">
@@ -337,7 +378,7 @@
                                         <div class="modal fade" id="create-si-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                             <div class="modal-dialog" role="document">
                                                 <div class="modal-content text-left">
-                                                    <form action="/create/sales_invoice" method="post">
+                                                    <form action="/create/sales_invoice" class="trigger-form" method="post">
                                                         @csrf
 
                                                         <div class="modal-header bg-success">
@@ -351,6 +392,12 @@
                                                             <input type="hidden" name="salesOrderId" value="{{ $sales_order['name'] }}">
                                                             <div class="callout callout-info">
                                                                 <small><b>* Note: Completing this order will automatically generate a submitted Sales Invoice</b></small>
+                                                            </div>
+
+                                                            <div class="text-center">
+                                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                                    <span class="sr-only">Loading...</span>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">
@@ -497,7 +544,7 @@
                                 @endif
 
                                 @if (!in_array($status, ['pending', 'packed', 'canceled']))
-                                    <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}"><i class="fa fa-map-marker"></i> Track Order</button>
+                                    <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}" data-platform="{{ $platform }}"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
 
                                 {{-- <div class="modal fade" id="print-receiving-copy-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -578,7 +625,7 @@
                                 <div class="modal fade" id="print-all-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <div class="modal-content">
-                                            <form action="/orders/lazada/utils/print" id="print-form" method="post">
+                                            <form action="/orders/{{ $platform }}/utils/print" id="print-form" method="post" data-target="_blank">
                                                 @csrf
                                                 <div class="modal-header bg-warning">
                                                     <h5 class="modal-title font-weight-bold">Print AWB</h5>
@@ -589,6 +636,11 @@
                                                 <div class="modal-body">
                                                     <p class="text-center">Print all AWB for Order <b>{{ $data->order_id }}</b> ?</p>
                                                     <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
+                                                    <input type="hidden" name="document" required value="SHIPPING_LABEL">
+
+                                                    <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                        <span class="sr-only">Loading...</span>
+                                                    </div>
                                                 </div>
                                                 <div class="modal-footer">
                                                     <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
@@ -816,7 +868,13 @@
                                             @if ($loop->first)
                                             <td class="text-center align-middle d-none d-sm-table-cell" rowspan="{{ count($order_items) }}">
                                                 <span class="badge badge-{{ $item_status }} text-uppercase">{{ str_replace('_', ' ', $item['status']) }}</span> <br>
-                                                <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
+                                                @if (!in_array($item['status'], ['confirmed', 'delivered', 'completed', 'canceled']))
+                                                    @if ($item['sla_diff'])
+                                                        <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
+                                                    @else
+                                                        <span class="d-inline-block mt-2 custom-badge-danger pl-1 pr-1 rounded font-size-9pt"><b>Expired</b></span>
+                                                    @endif
+                                                @endif
                                                 <span class="d-block mt-2">{{ $item['sla_time_stamp'] }}</span>
                                                 <small class="text-muted m-0">SLA Expiry Date</small>
                                             </td>
@@ -832,8 +890,15 @@
                                                     </button>
                                                     <div class="dropdown-menu dropdown-menu-right">
                                                         @if (in_array($status, ['packed', 'ready to ship']))
+                                                            @php
+                                                                $order_id = $data->order_number;
+                                                                $receiving_copy_url = "/orders/$platform/utils/print/manifest/$order_id";
+                                                                if($platform == 'lazada'){
+                                                                    $receiving_copy_url .= "/$tracking_code";
+                                                                }
+                                                            @endphp
                                                             <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-{{ $item['tracking_code'] }}">AWB</button>
-                                                            <a class="dropdown-item" href="/orders/lazada/utils/print/manifest/{{ $data->order_number }}/{{ $tracking_code }}" target="_blank">Receiving Copy</a>
+                                                            <a class="dropdown-item" href="{{ $receiving_copy_url }}" target="_blank">Receiving Copy</a>
                                                         @else
                                                             <button class="dropdown-item" type="button" disabled>AWB</button>
                                                             <button class="dropdown-item" type="button" disabled>Receiving Copy</button>
@@ -844,7 +909,7 @@
                                                 <div class="modal fade" id="print-{{ $item['tracking_code'] }}" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                                     <div class="modal-dialog" role="document">
                                                         <div class="modal-content">
-                                                            <form action="/orders/lazada/utils/print" id="print-form" method="post">
+                                                            <form action="/orders/{{ $platform }}/utils/print" id="print-form" method="post">
                                                                 @csrf
                                                                 <div class="modal-header bg-warning">
                                                                     <h5 class="modal-title font-weight-bold">Print AWB</h5>
@@ -908,6 +973,30 @@
                 $("#sales-order-print-container").printThis({removeInline: false})
             })
 
+            $(document).on('submit', '.trigger-form', function (e){
+                e.preventDefault()
+                const form = $(this)
+
+                $(this).find('.action-preloader').removeClass('d-none')
+                $(this).find(':submit').attr('disabled', true)
+
+                $.ajax({
+                    type: 'POST',
+                    url: form.attr('action'),
+                    data: form.serialize(),
+                    success: (response) => {
+                        location.reload()
+                        $('.modal').modal('hide')
+                        form.find('.action-preloader').addClass('d-none')
+                    },
+                    error: (error, xhr, e) => {
+                        form.find('.action-preloader').addClass('d-none')
+                        form.find(':submit').attr('disabled', false)
+                        showNotification("danger", 'An error occured while loading order.', "fa fa-info")
+                    }
+                })
+            })
+
             $(document).on('submit', '#print-form', function (e){
                 e.preventDefault()
                 const form = $(this)
@@ -917,10 +1006,10 @@
                     data: form.serialize(),
                     success: (response) => {
                         window.open(response.url, "_blank")
-                        $('#print-modal').modal('hide')
+                        $('.modal').modal('hide')
                     },
                     error: (error, xhr, e) => {
-                        showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                        showNotification("danger", 'An error occured while loading order.', "fa fa-info")
                     }
                 })
             })
@@ -929,16 +1018,21 @@
                 e.preventDefault()
                 btn = $(this)
                 orderId = btn.data('id')
+                const platform = '{{ $platform }}'
                 $.ajax({
                     type: 'POST',
-                    url: `/orders/lazada/utils/print/manifest/${orderId}`,
-                    data: { _token: '{{ csrf_token() }}'},
+                    url: `/orders/${platform}/utils/print/manifest/${orderId}`,
+                    data: { _token: '{{ csrf_token() }}' },
                     success: (response) => {
-                        $('#receiving-copy').html(response.html)
-                        $('#print-receiving-copy-modal').modal('show')
+                        if(platform == 'lazada'){
+                            $('#receiving-copy').html(response.html)
+                        }else{
+                            window.open(response.url, "_blank")
+                        }
+                        $('.modal').modal('hide')
                     },
                     error: (error, xhr, e) => {
-                        showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                        showNotification("danger", 'An error occured while loading {{ $platform }} orders.', "fa fa-info")
                     }
                 })
             })
@@ -1004,10 +1098,6 @@
             min-height: 230px;
         }
 
-        .width-100, .select2-container{
-            width: 100% !important;
-        }
-
         .select2-selection__rendered {
             line-height: 37px !important;
         }
@@ -1068,12 +1158,6 @@
 
         .font-weight-100{
             font-weight: 100;
-        }
-
-        .custom-badge-success{
-            background-color: #D1EEC4 !important;
-            border: 1px solid #58C266 !important;
-            color: #58C266 !important;
         }
 
         @media print{

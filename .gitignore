@@ -13,3 +13,8 @@ npm-debug.log
 yarn-error.log
 /.idea
 /.vscode
+app/Http/Controllers/TestingEnvironmentController.php
+resources/views/for_testing_only
+*.orig
+vendor-orig
+routes/test_routes.php

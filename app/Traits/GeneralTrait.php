@@ -3,8 +3,10 @@
 namespace App\Traits;
 
 use Mail;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Http;
 
 trait GeneralTrait
 {
@@ -44,8 +46,8 @@ trait GeneralTrait
     public function getJson($file){
         try {
             $log_data = [];
-            if(Storage::disk('public')->exists($file)){
-                $log_data = json_decode(file_get_contents(storage_path("/app/public/$file")), true);
+            if(Storage::disk('public')->exists("$file.json")){
+                $log_data = json_decode(file_get_contents(storage_path("/app/public/$file.json")), true);
             }
 
             return $log_data;
@@ -75,6 +77,40 @@ trait GeneralTrait
         } catch (\Throwable $th) {
             // throw $th;
             return 0;
+        }
+    }
+
+    public function timestampFromMilisecond($timestamp, $format = null){
+        try {
+            $timestampInSeconds = $timestamp / 1000;
+
+            $time = Carbon::createFromTimestamp($timestampInSeconds)->toDateTimeString();
+            if($format){
+                $time = Carbon::parse($time)->format($format);
+            }
+            return $time;
+        } catch (\Throwable $th) {
+            // throw $th;
+            return 0;
+        }
+    }
+
+    public function slackNotification($message){
+        try {
+            $response = Http::withOptions([
+                'Content-Type' => 'application/json',
+                'verify' => false,
+            ])->post(config('general.slack-webhook'), [
+                'text' => $message
+            ]);
+
+            if($response != 'ok'){
+                return new \ErrorException();
+            }
+
+            return 1;
+        } catch (\Throwable $th) {
+            throw $th;
         }
     }
 }

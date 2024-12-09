@@ -22,6 +22,15 @@
         .font-size-8pt{
             font-size: 8pt;
         }
+
+        #login-overlay, #verify-overlay{
+            z-index: 99;
+            background-color: rgba(255, 255, 255, .4)
+        }
+
+        #login-form, #verify-form{
+            z-index: 98;
+        }
     </style>
 </head>
 

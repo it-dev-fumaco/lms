@@ -16,87 +16,58 @@
     <link rel="stylesheet" href="{{asset('/dist/css/adminlte.min.css')}}">
 
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" /> {{-- ✔ CSP --}}
+    <link rel="stylesheet" type="text/css" href="{{ asset('/dist/css/dynamic.css.php') }}">
     @include('includes.gtag')
     <style nonce="{{ csp_nonce() }}">
-        .width-5{
-            width: 5%;
+        .modal{
+            background-color: rgba(0,0,0,0.4)
         }
 
-        .width-8{
-            width: 8%;
+        .modal-xl {
+            max-width: 80% !important;
         }
 
-        .width-10{
-            width: 10%;
+        .modal-xxl {
+            max-width: 90% !important;
         }
 
-        .width-12{
-            width: 12%;
-        }
-
-        .width-13{
-            width: 13%;
-        }
-
-        .width-15{
-            width: 15%;
-        }
-
-        .width-44{
-            width: 44%;
-        }
-
-        .width-60{
-            width: 60%;
-        }
-
-        .font-size-8pt{
-            font-size: 8pt;
-        }
-
-        .font-size-9pt{
-            font-size: 9pt;
-        }
-        
-        .font-size-10pt{
-            font-size: 10pt;
-        }
-
-        .font-size-11pt{
-            font-size: 11pt;
-        }
-
-        .font-size-12pt{
-            font-size: 12pt;
-        }
-
-        .font-size-13pt{
-            font-size: 13pt;
-        }
-
-        .font-size-14pt{
-            font-size: 14pt;
-        }
-
-        .font-size-15pt{
-            font-size: 15pt;
-        }
-
-        .font-size-16pt{
-            font-size: 16pt;
-        }
-
-        .font-size-3rem{
-            font-size: 3rem;
+        .select2-container{
+            width: 100% !important;
         }
 
         .height-auto{
             height: auto;
         }
 
+        .custom-badge-success{
+            background-color: #D1EEC4 !important;
+            border: 1px solid #58C266 !important;
+            color: #58C266 !important;
+        }
+
+        .custom-badge-danger{
+            background-color: #e6afb4 !important;
+            border: 1px solid #DC3545 !important;
+            color: #DC3545 !important;
+        }
+
+        .cursor-pointer{
+            cursor: pointer;
+        }
+
         .badge-orange{
             background-color: #FE662A;
             color: #fff;
+        }
+
+        .badge-blue{
+            background-color: #092EC8;
+            color: #fff;
+        }
+
+        .bg-erp-blue{
+            background-color: #0089FF;
+            color: #fff
         }
 
         #tracker{
@@ -122,7 +93,7 @@
         @endphp
         <!-- Preloader -->
         <div class="preloader flex-column justify-content-center align-items-center">
-            <img class="animation__shake" src="{{asset('/images/fumaco_logo.png')}}" width="10%">
+            <img class="animation__shake" src="{{ asset('/images/fumaco_logo.png') }}" width="10%">
         </div>
         <nav class="main-header navbar navbar-expand navbar-white navbar-light">
             <ul class="navbar-nav">
@@ -132,10 +103,9 @@
             </ul>
 
             <ul class="navbar-nav ml-auto">
-        
                 <li class="nav-item">
-                    <a class="nav-link" data-widget="fullscreen" href="#" role="button">
-                        <i class="fas fa-expand-arrows-alt"></i>
+                    <a class="nav-link" href="{{ asset('/storage/LMS - User Manual.pdf') }}" target="_blank">
+                        <i class="fas fa-question"></i>
                     </a>
                 </li>
 
@@ -166,22 +136,61 @@
                             <a href="#" class="d-block text-capitalize">{{ $user }}</a>
                         </div>
                     </div>
+                    @php
+                        $dashboard_pages = ['lazada_orders', 'tiktok_orders', 'pending_sales_invoice', 'orders_list'];
+                    @endphp
                     <li class="nav-item {{ in_array($activePage, ['dashboard']) ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
+                        <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
                             <i class="nav-icon fas fa-tachometer-alt"></i>
+                            <p>Dashboard</p>
+                        </a>
+                    </li>
+                    <li class="nav-item menu-open">
+                        <a href="#" class="nav-link {{ in_array($activePage, $dashboard_pages) ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-shopping-cart"></i>
                             <p>
-                                Dashboard
+                                Orders &nbsp; 
                                 <i class="right fas fa-angle-left"></i>
                             </p>
                         </a>
                         <ul class="nav nav-treeview">
                             <li class="nav-item">
-                                <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
-                                    <i class="far fa-circle nav-icon"></i>
-                                    <p>Order List</p>
+                                <a href="/orders/lazada" class="nav-link {{ in_array($activePage, ['lazada_orders']) ? 'active' : '' }}">
+                                    <div class="row">
+                                        <div class="col-2 p-0 pl-2 d-flex justify-content-center align-items-center">
+                                            <img src='{{ asset("images/Lazada-Logo 2.png") }}' alt="" class="width-80">
+                                        </div>
+                                        <div class="col-10 p-0 pl-1 d-flex justify-content-start align-items-center">
+                                            Lazada
+                                        </div>
+                                    </div>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/orders/tiktok" class="nav-link {{ in_array($activePage, ['tiktok_orders']) ? 'active' : '' }}">
+                                    <div class="row">
+                                        <div class="col-2 p-0 pl-2 d-flex justify-content-center align-items-center">
+                                            <img src='{{ asset("images/tiktok-logo-3.png") }}' alt="" class="width-80">
+                                        </div>
+                                        <div class="col-10 p-0 pl-1 d-flex justify-content-start align-items-center">
+                                            Tiktok
+                                        </div>
+                                    </div>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/orders/unpaid" class="nav-link {{ in_array($activePage, ['pending_sales_invoice']) ? 'active' : '' }}">
+                                    <i class="nav-icon fas fa-file-invoice"></i>
+                                    <p>Unpaid Orders</p>
                                 </a>
                             </li>
                         </ul>
+                    </li>
+                    <li class="nav-item {{ in_array($activePage, ['item_list']) ? 'menu-open' : '' }}">
+                        <a href="/items/list" class="nav-link {{ in_array($activePage, ['item_list']) ? 'active' : '' }}">
+                            <i class="fas fa-tag nav-icon"></i>
+                            <p>Products</p>
+                        </a>
                     </li>
                     @if (in_array($group, $allowed_groups))
                         @php
@@ -197,6 +206,10 @@
                                 [
                                     'name' => 'shopee_api',
                                     'title' => 'Shopee'
+                                ],
+                                [
+                                    'name' => 'tiktok_api',
+                                    'title' => 'Tiktok'
                                 ] 
                             ];
                         @endphp
@@ -221,25 +234,14 @@
                             </ul>
                         </li>
                         <li class="nav-item {{ in_array($activePage, ['email']) ? 'menu-open' : null }}">
-                            <a href="#" class="nav-link {{ in_array($activePage, ['email']) ? 'active' : null }}">
-                                <i class="nav-icon fas fa-cogs"></i>
-                                <p>
-                                    Email Settings
-                                    <i class="right fas fa-angle-left"></i>
-                                </p>
+                            <a href="/settings/email/setup" class="nav-link {{ $activePage == 'email' ? 'active' : null }}">
+                                <i class="fas fa-envelope nav-icon"></i>
+                                <p>Email Settings</p>
                             </a>
-                            <ul class="nav nav-treeview">
-                                <li class="nav-item">
-                                    <a href="/settings/email/setup" class="nav-link {{ $activePage == 'email' ? 'active' : null }}">
-                                        <i class="far fa-circle nav-icon"></i>
-                                        <p>Email Setup</p>
-                                    </a>
-                                </li>
-                            </ul>
                         </li>
                         <li class="nav-item {{ in_array($activePage, ['system']) ? 'menu-open' : null }}">
                             <a href="/settings/system" class="nav-link {{ $activePage == 'system' ? 'active' : null }}">
-                                <i class="far fa-circle nav-icon"></i>
+                                <i class="fas fa-laptop nav-icon"></i>
                                 <p>System Settings</p>
                             </a>
                         </li>
@@ -309,7 +311,7 @@
     </script>
     <!-- Bootstrap 4 -->
 
-
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="{{asset('/plugins/bootstrap/js/bootstrap.bundle.min.js')}}"></script> {{-- ✔ CSP --}}
     <script src="{{asset('/plugins/bootstrap-notify.js')}}"></script> {{-- ✔ CSP --}}
     <script src="{{asset('/dist/js/adminlte.js')}}"></script> {{-- ✔ CSP --}}
@@ -340,9 +342,10 @@
             $(document).on('click', '.track-order', function(e){
                 e.preventDefault()
                 const id = $(this).data('id')
+                const platform = $(this).data('platform')
                 $.ajax({
                     type: 'get',
-                    url: `/orders/track/${id}`,
+                    url: `/orders/track/${platform}/${id}`,
                     success: (response) => {
                         $('#track-order-modal').modal('show')
                         $('#tracker').html(response)

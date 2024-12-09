@@ -1,6 +1,6 @@
 @extends('layout', [
-    'namePage' => 'Dashboard',
-    'activePage' => 'dashboard',
+    'namePage' => 'Orders List',
+    'activePage' => $platform.'_orders',
     'user' => isset($user) ? $user : ''
 ])
 
@@ -27,7 +27,7 @@
     <div class="container-fluid pl-2 pr-2">
         <div class="row">
             <div class="col-sm-6">
-                <h3 class="m-0 text-uppercase">Order List</h3>
+                <h3>{{ ucwords($platform) }} Order List</h3>
             </div><!-- /.col -->
             <div class="col-sm-6">
                 <ol class="breadcrumb float-sm-right">
@@ -44,19 +44,29 @@
 @php
     $order_statuses = [
         'pending' => 'Pending',
-        'packed' => 'Packed',
         'ready_to_ship' => 'Ready to Ship',
         'shipped' => 'Shipped',
         'delivered' => 'Delivered',
         'canceled' => 'Canceled',
     ];
+
+    if($platform == 'lazada'){
+        $order_statuses['packed'] = 'Packed';
+        $desired_order = [
+            'pending', 'packed', 'ready_to_ship', 'shipped', 'delivered', 'canceled'
+        ];
+
+        $order_statuses = collect($order_statuses)->sortBy(function ($value, $key) use ($desired_order) {
+            return array_search($key, $desired_order);
+        });
+    }
 @endphp
     <div class="container-fluid">
         <div class="p-2">
             <div class="pt-0 pb-2 d-none d-md-block mt-1 mb-2">
                 <input type="hidden" name="lazada_status" value="pending">
                 <div class="row">
-                    <div class="col-9 col-lg-8">
+                    <div class="col-8 col-lg-7">
                         <ul class="nav nav-pills" id="orders-tablist" role="tablist">
                             <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="">
                                 <a class="nav-link border font-weight-bold" id="all-tab" data-toggle="pill" href="#custom-all" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">All</a>
@@ -68,11 +78,11 @@
                             @endforeach
                         </ul>
                     </div>
-                    <div class="col-3 col-lg-4">
+                    <div class="col-4 col-lg-5">
                         <div class="row mb-2">
                             <div class="w-100">
                                 <div class="d-flex flex-row">
-                                    <div class="col-8">
+                                    <div class="col-6 offset-3">
                                         <div class="input-group">
                                             <input type="text" name="search" class="form-control" placeholder="Search Order Number...">
                                             <div class="input-group-append">
@@ -80,7 +90,18 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="col-3">
+                                    {{-- <div class="col-2">
+                                        @php
+                                            $platforms = ['Lazada', 'Tiktok', 'Shopee']
+                                        @endphp
+                                        <select name="platform" class="form-control text-center">
+                                            <option value="0">Platform</option>
+                                            @foreach ($platforms as $platform)
+                                                <option value="{{ $platform }}">{{ $platform }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div> --}}
+                                    <div class="col-2">
                                         <select name="sort_dir" class="form-control">
                                             <option value="DESC">Newest</option>
                                             <option value="ASC">Oldest</option>
@@ -155,17 +176,18 @@
             })
         }
 
-        const loadLazOrders = (status = null, page = 1) => {
+        const loadOrders = (status = null, page = 1, tk_next = null) => {
             const $preloader = $("#custom-preloader" + status)
 
             $preloader.fadeIn();
             const order_number = $('input[name="search"]').val()
             const sort_dir = $('select[name="sort_dir"]').val()
+            const platform = $('select[name="platform"]').val()
             $.ajax({
                 type: 'GET',
-                url: '/orders/lazada',
+                url: '/orders/{{ $platform }}',
                 data: {
-                    page, status, order_number, sort_dir
+                    page, status, order_number, sort_dir, platform, tk_next
                 },
                 success: function(response){
                     $preloader.fadeOut();
@@ -178,7 +200,7 @@
                     }
                 },
                 error: (error, xhr, e) => {
-                    showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                    showNotification("danger", 'An error occured while loading orders.', "fa fa-info")
                 }
             });
         }
@@ -187,7 +209,7 @@
             showNotification("danger", "{{ session()->get('error') }}", "fa fa-info")
         @endif
 
-        loadLazOrders('pending')
+        loadOrders('pending')
 
         $(document).on('click', '.orders-pagination li a', function (e){
             e.preventDefault()
@@ -200,6 +222,7 @@
             const action = $(this).data('action')
             const current_page = $(this).closest('ul').data('current-page')
             const last_page = $(this).closest('ul').data('last-page')
+            const tk_next = $(this).closest('ul').data('tk-next')
 
             const actions = {
                 first: 1,
@@ -208,7 +231,7 @@
                 last: last_page
             }
 
-            loadLazOrders(status, actions[action])
+            loadOrders(status, actions[action], tk_next)
         })
 
         $(document).on('click', '#orders-tablist li', function (e){
@@ -216,20 +239,22 @@
             const status = $(this).data('status')
 
             $('input[name="lazada_status"]').val(status)
-            loadLazOrders(status)
+            loadOrders(status)
         })
 
         $(document).on('click', '.search-order-button', function (e){
             e.preventDefault()
             const status = $('input[name="lazada_status"]').val()
 
-            loadLazOrders(status)
+            loadOrders(status)
         })
 
         const countOrders = (status = '') => {
+            const platform = '{{ $platform }}';
             $.ajax({
                 type: 'GET',
                 url: '/count_orders/' + status,
+                data: { platform },
                 success: function(response){
                    if (status) {
                         $('#count-orders-' + status).text(response)
@@ -241,7 +266,7 @@
                     }
                 },
                 error: (error, xhr, e) => {
-                    showNotification("danger", 'An error occured while counting lazada orders.', "fa fa-info")
+                    showNotification("danger", 'An error occured while counting orders.', "fa fa-info")
                 }
             });
         }
@@ -251,7 +276,7 @@
 
             const status = $('input[name="lazada_status"]').val()
             countOrders(status)
-            loadLazOrders(status)
+            loadOrders(status)
         })
 
         $(document).on('change', 'select[name="sort_dir"]', function (e){
@@ -259,7 +284,15 @@
 
             const status = $('input[name="lazada_status"]').val()
             countOrders(status)
-            loadLazOrders(status)
+            loadOrders(status)
+        })
+
+        $(document).on('change', 'select[name="platform"]', function (e){
+            e.preventDefault()
+
+            const status = $('input[name="lazada_status"]').val()
+            countOrders(status)
+            loadOrders(status)
         })
 
         countOrders('pending')
@@ -281,7 +314,7 @@
                     $('.modal').modal('hide')
                 },
                 error: (error, xhr, e) => {
-                    showNotification("danger", 'An error occured while loading lazada orders.', "fa fa-info")
+                    showNotification("danger", 'An error occured while loading orders.', "fa fa-info")
                 }
             })
         })

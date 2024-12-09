@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use App\Traits\GeneralTrait;
 use App\Traits\LazadaTrait;
+use App\Traits\TKTrait;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -15,6 +16,7 @@ class SettingsController extends Controller
 {    
     use LazadaTrait;
     use GeneralTrait;
+    use TKTrait;
     public function viewForm($platform){
         return view('settings.api', compact('platform'));
     }
@@ -52,14 +54,27 @@ class SettingsController extends Controller
                 throw new \ErrorException('Authentication Code is required');
             }
 
-            $response = $this->lazGenerateAccessToken($request->code);
-            if($response->code != 0){
-                return redirect('/settings/api/' . $platform)->with("error", $response->code . ": " . $response->message);
+            $code = 0;
+            $message = null;
+            if($platform == 'lazada'){
+                $response = $this->lazGenerateAccessToken($request->code);
+
+                $code = $response->code;
+                $message = $response->message;
+            }else if($platform == 'tiktok'){
+                $response = $this->tiktokGenerateAccessToken($request->code);
+
+                $code = $response['code'];
+                $message = $response['message'];
             }
 
-            return redirect('/settings/api/' . $platform)->with("success", 'Lazada access token has been generated!');
+            if($code){
+                return redirect('/settings/api/' . $platform)->with("error", "$code : $message");
+            }
+            
+            return redirect('/settings/api/' . $platform)->with("success", ucwords($platform).' access token has been generated!');
         } catch (\Throwable $th) {
-            return redirect('/settings/api/' . $platform)->with("error", 'An error occured while generating Lazada access token.');
+            return redirect('/settings/api/' . $platform)->with("error", 'An error occured while generating '.ucwords($platform).' access token.');
         }
     }
 
@@ -129,19 +144,17 @@ class SettingsController extends Controller
     public function unlockAccount(Request $request){
         try {
             $key = $request->key;
-            $ip = $request->ip;
             $locked_users = Cache::get('lockedout_users');
-
-            if(isset($locked_users)){
-                unset($locked_users[$key]);
-            }
             
-            $locked_users = collect($locked_users)->values()->all();
+            $locked_users = collect($locked_users)->filter(function ($user) use ($key){
+                return $user['lockout_key'] != $key;
+            })->values()->all();
 
             Cache::forget('lockedout_users');
-            Cache::forget("lockout_$ip");
-            Cache::forget("lockout_${ip}_attempts");
-            Cache::forget("lockout_${ip}_timestamp");
+            Cache::forget($key);
+            Cache::forget("${key}_attempts");
+            Cache::forget("${key}_timestamp");
+
             Cache::put('lockedout_users', $locked_users);
 
             return response()->json(['success' => 1, 'message' => "Account Unlocked!"]);
