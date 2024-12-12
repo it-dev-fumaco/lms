@@ -1085,6 +1085,7 @@ class OrderController extends Controller
             $status = $data->statuses[0] ?? null;
 
             $data->status = $status;
+            $data->return_id = null;
             if($status == 'returned'){
                 $return_details = $this->lazGetReturns(1, $order_id);
                 $return_details = $return_details->result->items[0] ?? [];
