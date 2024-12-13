@@ -149,16 +149,47 @@ class MainController extends Controller
 
             $customer = $ecom_customers[$request->platform];
 
+            $items = Item::whereIn('item_code', $item)->get()->groupBy('item_code');
+
             foreach($barcodes as $key => $barcode){
                 if(isset($item[$key])){
                     $item_code = $item[$key];
 
-                    $item_data = Item::find($item_code);
+                    if(!isset($items[$item_code])){
+                        continue;
+                    }
+
+                    $item_data = $items[$item_code][0];
                     $item_data->barcodes = [compact('customer', 'barcode')];
 
                     $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
 
                     if (!isset($response['data'])) {
+                        if(isset($response['exc_type']) && $response['exc_type'] == 'TimestampMismatchError'){
+                            $item_details = $this->erpOperation('get', 'Item', [], $item_code);
+                            if(!isset($item_details['data'])){
+                                $error = isset($response['exception']) ? $response['exception'] : 'An error occurred. Please try again';
+                                throw new \ErrorException($error);
+                            }
+
+                            $item_data = $item_details['data'];
+                            $item_data['barcodes'] = collect($item_data['barcodes'])->merge([compact('customer', 'barcode')]);
+
+                            $item_data['item_defaults'] = collect($item_data['item_defaults'])->map(function ($item) {
+                                if(!isset($item['default_warehouse']) || !$item['default_warehouse']){
+                                    $item['default_warehouse'] = $item['company'] == 'FUMACO Inc.' ? 'Finished Goods - FI' : 'Finished Goods - FU';
+                                }
+                    
+                                return $item;
+                            });
+
+                            $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
+
+                            if(!isset($response['data'])){
+                                $error = isset($response['exception']) ? $response['exception'] : 'An error occurred. Please try again';
+                                throw new \ErrorException($error);
+                            }
+                        }
                         $error = isset($response['exception']) ? $response['exception'] : 'An error occurred. Please try again';
                     
                         throw new \ErrorException($error);
