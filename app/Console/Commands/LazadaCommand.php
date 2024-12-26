@@ -57,8 +57,14 @@ class LazadaCommand extends Command
             //throw $th;
             if(!Cache::get('refresh_lazada_token_notification')){
                 Cache::forever('refresh_lazada_token_notification', true);
-                $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh');
-                $this->slackNotification('Unable to Refresh Lazada Access Token');
+                // $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh');
+                $data = ['data' => [
+                    'error_message' => $th->getMessage(),
+                    'file' => $th->getFile(),
+                    'line' => $th->getLine(),
+                    'stack_trace' => $th->getTraceAsString(),
+                ]];
+                $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh', $data);
             }
             return 0;
         }
