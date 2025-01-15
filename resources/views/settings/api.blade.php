@@ -35,6 +35,8 @@
                 <div class="card-body">
                     <div class="row">
                         <div class="col-6">
+                            <label>API Settings</label>
+                            <hr>
                             <div class="form-group">
                                 <label for="inputClientCompany">Base URL</label>
                                 <input type="text" name="BASE_URL" class="form-control" value="{{ config($platform.'.base_url') }}">
@@ -56,31 +58,63 @@
                                 <input type="password" name="SECRET_KEY" class="form-control" value="{{ config($platform.'.secret_key') }}">
                             </div>
                         </div>
-                        <div class="col-6">
-                            <div class="container-fluid d-flex justify-content-between align-items-center">
-                                <label>Auto-Confirm Orders</label>
-                                <label class="switch my-auto">
-                                    <input type="checkbox" class="toggle" name="auto_confirm" value="{{ config($platform.'.auto_confirm') }}" {{ config($platform.'.auto_confirm') ? 'checked' : null }}/>
-                                    <span class="slider round"></span>
-                                </label>
-                            </div>
-                            <div class="container-fluid mt-2">
-                                <div class="form-group">
-                                    <span style="font-size: 11pt;">Confirmation Delay (hours)</span>
-                                    <input type="text" name="confirmation_delay" class="form-control my-2" value="{{ config($platform.'.confirmation_delay') }}">
+                        @if ($platform != 'erp')
+                            <div class="col-6">
+                                <div class="container-fluid d-flex justify-content-between align-items-center">
+                                    <label>Auto-Confirm Orders</label>
+                                    <label class="switch my-auto">
+                                        <input type="checkbox" class="toggle" name="auto_confirm" value="{{ config($platform.'.auto_confirm') }}" {{ config($platform.'.auto_confirm') ? 'checked' : null }}/>
+                                        <span class="slider round"></span>
+                                    </label>
+                                </div>
+                                <div class="container-fluid mt-2">
+                                    <div class="form-group">
+                                        <span style="font-size: 11pt;">Confirmation Delay (hours)</span>
+                                        <input type="text" name="confirmation_delay" class="form-control my-2" value="{{ config($platform.'.confirmation_delay') }}">
+                                    </div>
+                                </div>
+                                <div class="container-fluid mt-2 d-flex justify-content-between align-items-center">
+                                    <label>Auto-Cancel Orders</label>
+                                    <label class="switch my-auto">
+                                        <input type="checkbox" class="toggle" name="auto_cancel" value="{{ config($platform.'.auto_cancel') }}" {{ config($platform.'.auto_cancel') ? 'checked' : null }}/>
+                                        <span class="slider round"></span>
+                                    </label>
+                                </div>
+                                <div class="container-fluid mt-2 d-flex justify-content-between align-items-center">
+                                    <small class="text-italic">Note: This is to automatically cancel ERP Documents (Sales Order, Delivery Note, Packing Slip, and Sales Invoice) after the client cancels their order</small>
                                 </div>
                             </div>
-                            <div class="container-fluid mt-2 d-flex justify-content-between align-items-center">
-                                <label>Auto-Cancel Orders</label>
-                                <label class="switch my-auto">
-                                    <input type="checkbox" class="toggle" name="auto_cancel" value="{{ config($platform.'.auto_cancel') }}" {{ config($platform.'.auto_cancel') ? 'checked' : null }}/>
-                                    <span class="slider round"></span>
-                                </label>
+                        @else
+                            <div class="col-6">
+                                <div class="container-fluid">
+                                    <div class="form-group">
+                                        <div class="form-group d-flex justify-content-between align-items-center">
+                                            <label>Payment Entry Generation</label>
+                                            <label class="switch my-auto">
+                                                <input type="checkbox" class="toggle" name="enable_payment_entry" {{ config($platform.'.enable_payment_entry') ? 'checked' : null }}/>
+                                                <span class="slider round"></span>
+                                            </label>
+                                        </div>
+                                        <hr>
+                                        @php
+                                            $frequency = ['Daily', 'Weekly', 'Monthly', 'Custom'];
+                                        @endphp
+                                        <div class="form-group">
+                                            <label for="frequency">Frequency</label>
+                                            <select name="frequency" class="form-control" required>
+                                                @foreach ($frequency as $value)
+                                                    <option value="{{ $value }}" {{ config($platform.'.payment_entry_frequency') == $value ? 'selected' : null }}>{{ $value }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div id="payment-entry-custom-frequency" class="form-group">
+                                            <label for="frequency">Generate Payment Entry Every __  Days:</label>
+                                            <input type="text" name="custom_frequency" class="form-control" placeholder="Specify Number of Days..." value="{{ config($platform.'.custom_frequency') }}">
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="container-fluid mt-2 d-flex justify-content-between align-items-center">
-                                <small class="text-italic">Note: This is to automatically cancel ERP Documents (Sales Order, Delivery Note, Packing Slip, and Sales Invoice) after the client cancels their order</small>
-                            </div>
-                        </div>
+                        @endif
                     </div>
                 </div>
                 <div class="card-footer">
@@ -193,6 +227,20 @@
                     showNotification("danger", error.responseJSON.message, "fa fa-info")
                 }
             });
+        })
+
+        const check_payment_entry_frequency = () => {
+            if($('select[name="frequency"]').val() == 'Custom'){
+                $('#payment-entry-custom-frequency').slideDown('fast');
+            }else{
+                $('#payment-entry-custom-frequency').slideUp('fast');
+            }
+        }
+
+        check_payment_entry_frequency()
+
+        $(document).on('change', 'select[name="frequency"]', function (e){
+            check_payment_entry_frequency()
         })
     })
 </script>

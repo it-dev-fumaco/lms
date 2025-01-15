@@ -28,7 +28,25 @@ class SettingsController extends Controller
             $values['auto_confirm'] = isset($values['auto_confirm']) ? 1 : 0;
             $values['auto_cancel'] = isset($values['auto_cancel']) ? 1 : 0;
 
+            if($platform == 'erp'){
+                $values['enable_payment_entry'] = isset($values['enable_payment_entry']) ? 1 : 0;
+            }
+
             foreach($values as $key => $value){
+                if($platform == 'erp'){
+                    if(in_array(strtolower($key), ['auto_confirm', 'auto_cancel', 'callback_url', 'client_id'])){
+                        continue;
+                    }
+
+                    $map = [
+                        'base_url' => 'api_url',
+                        'secret_key' => 'api_secret',
+                        'frequency' => 'payment_entry_frequency'
+                    ];
+
+                    $key = isset($map[strtolower($key)]) ? $map[strtolower($key)] : $key;
+                }
+
                 $this->saveConfig(strtoupper($platform."_".$key), $value);
             }
 
