@@ -257,6 +257,7 @@ trait ERPTrait
                 'order_type_1' => "DR Only",
                 'po_date' => Carbon::parse($order_data->created_at)->format('Y-m-d'),
                 'tc_name' => "Cash",
+                'payment_terms_template' => "CASH",
                 'items' => array_values($items),
                 'additional_notes' => $customer_information,
                 'payment_terms_template' => 'CASH'
@@ -551,6 +552,7 @@ trait ERPTrait
                     'rate' => $soItem['rate'],
                     'sales_order' => $soItem['parent'],
                     'so_detail' => $soItem['name'],
+                    'income_account' => 'Sales - ON DR - FI'
                 ];
             }
 
