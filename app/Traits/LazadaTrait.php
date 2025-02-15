@@ -534,6 +534,64 @@ trait LazadaTrait
         }
     }
 
+    public function laz_get_statement ($date){
+        try {
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/finance/payout/status/get', 'GET');
+
+            $parameters = [
+                // 'created_after' => '2024-09-30',
+                'created_after' => Carbon::parse($date)->subDay()->format('Y-m-d'),
+            ];
+
+            foreach($parameters as $title => $value){
+                $lazRequest->addApiParam($title, $value);
+            }
+
+            $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+
+            $statement_array = collect($response->data)->map(function ($data) {
+                $data->transaction_date = str_replace('PH10X4R-', null, $data->statement_number);
+                $data->transaction_date = Carbon::createFromFormat('Y-md', $data->transaction_date)->format('d M Y');
+
+                return $data;
+            });
+
+            return $statement_array;
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function laz_get_settlement ($date) {
+        try {
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/finance/transaction/details/get', 'GET');
+
+            $date = Carbon::parse($date)->format('Y-m-d');
+
+            $parameters = [
+                'start_time' => $date,
+                'end_time' => $date
+            ];
+
+            foreach($parameters as $title => $value){
+                $lazRequest->addApiParam($title, $value);
+            }
+
+            $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+
+            return collect($response->data)->map(function ($arr) {
+                $arr->amount = (float) str_replace(',', null, $arr->amount);
+                $arr->fee = $arr->amount < 0 ? $arr->amount : 0;
+
+                return $arr;
+            });
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
     // public function lazPrintManifest($orderId){
     //     try {
     //         $lazOp = $this->createLazopClient();

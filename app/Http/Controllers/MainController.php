@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Models\ItemImages;
 use App\Models\DeliveryNote;
 use App\Traits\ERPTrait;
+use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Session;
@@ -400,6 +401,27 @@ class MainController extends Controller
         } catch (\Throwable $th) {
             throw $th;
             return response()->json(['success' => 0, 'message' => $th->getMessage()]);
+        }
+    }
+
+    public function view_payment_entry (Request $request){
+        try {
+            $now = Carbon::now();
+            $settlement_date = $now->format('Y-m-d');
+
+            if($request->ajax()){
+                $settlement = $this->laz_get_settlement($settlement_date);
+
+                // $barcodes = collect($settlement)->pluck('seller_sku');
+
+                $settlement = collect($settlement)->groupBy(['order_no', 'orderItem_no']);
+
+                return view('erp.payment_entry_tbl', compact('settlement', 'settlement_date'));
+            }
+            
+            return view('erp.payment_entry');
+        } catch (\Throwable $th) {
+            throw $th;
         }
     }
 }
