@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"> {{-- ✔ CSP --}}
     <link rel="stylesheet" href="{{asset('/dist/css/adminlte.min.css')}}">
 
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" /> {{-- ✔ CSP --}}
     <link rel="stylesheet" type="text/css" href="{{ asset('/dist/css/dynamic.css.php') }}">
     @include('includes.gtag')
@@ -198,8 +199,8 @@
                             </li>
                         </ul>
                     </li>
-                    <li class="nav-item {{ in_array($activePage, ['pending_sales_invoice', 'pending_delivery_note']) ? 'menu-open' : '' }}">
-                        <a href="#" class="nav-link {{ in_array($activePage, ['pending_sales_invoice', 'pending_delivery_note']) ? 'active' : '' }}">
+                    <li class="nav-item {{ in_array($activePage, ['pending_sales_invoice', 'pending_delivery_note', 'payment_entry']) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['pending_sales_invoice', 'pending_delivery_note', 'payment_entry']) ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-project-diagram"></i>
                             <p>
                                 ERP &nbsp; 
@@ -211,6 +212,12 @@
                                 <a href="/orders/unpaid" class="nav-link {{ in_array($activePage, ['pending_sales_invoice']) ? 'active' : '' }}">
                                     <i class="nav-icon fas fa-receipt"></i>
                                     <p>Unpaid Orders</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/payment_entry" class="nav-link {{ in_array($activePage, ['payment_entry']) ? 'active' : '' }}">
+                                    <i class="nav-icon fas fa-wallet"></i>
+                                    <p>Payment Entry</p>
                                 </a>
                             </li>
                             <li class="nav-item">
@@ -377,6 +384,8 @@
     <script src="{{asset('/plugins/bootstrap-notify.js')}}"></script> {{-- ✔ CSP --}}
     <script src="{{asset('/dist/js/adminlte.js')}}"></script> {{-- ✔ CSP --}}
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script> {{-- ✔ CSP --}}
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
     <script nonce="{{ csp_nonce() }}">
         $(document).ready(function (){
             const showNotification = (color, message, icon) => {
