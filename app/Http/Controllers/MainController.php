@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Item;
 use App\Models\ItemImages;
+use App\Models\SalesInvoice;
 use App\Models\DeliveryNote;
 use App\Traits\ERPTrait;
 use Carbon\Carbon;
@@ -407,12 +408,11 @@ class MainController extends Controller
     public function view_payment_entry (Request $request){
         try {
             $now = Carbon::now();
-            $settlement_date = $now->format('Y-m-d');
 
             if($request->ajax()){
-                $settlement = $this->laz_get_settlement($settlement_date);
-
-                // $barcodes = collect($settlement)->pluck('seller_sku');
+                    ->where('party', 'LAZADA E-SERVICES PHILIPPINES, INC.')->where('docstatus', 1)
+                    ->select('name', 'party', 'payment_type', 'posting_date', 'mode_of_payment', 'paid_amount')
+                    ->orderByDesc('creation')->paginate(10);
 
                 $settlement = collect($settlement)->groupBy(['order_no', 'orderItem_no']);
 
@@ -420,6 +420,132 @@ class MainController extends Controller
             }
             
             return view('erp.payment_entry');
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function add_payment_entry (Request $request){
+        try {
+            $statement_number = $request->statement_number;
+            $statement_details = $this->laz_get_statement($statement_number);
+
+            $settlement_details = $this->laz_get_settlement($statement_details->transaction_date);
+
+            // return $settlement_details;
+
+            $feeMappings = [
+                'Commission' => 'Commission Expense - FI',
+                'Payment Fee' => 'Service  Fee - FI',
+                'Campaign Fee' => 'Service  Fee - FI',
+                // 'Item Price Credit' => 'Paid Amount'
+            ];
+    
+            $deductions = [
+                [
+                    'account' => 'Commission Expense - FI',
+                    'cost_center' => 'Main - FI',
+                    'amount' => 0,
+                ],
+                [
+                    'account' => 'Service  Fee - FI',
+                    'cost_center' => 'Main - FI',
+                    'amount' => 0,
+                ],
+                [
+                    'account' => 'Sales Discount - FI',
+                    'cost_center' => 'Main - FI',
+                    'amount' => 0,
+                ],
+                [
+                    'account' => 'Marketing Expenses - FI',
+                    'cost_center' => 'Main - FI',
+                    'amount' => 0,
+                ],
+                // [
+                //     'account' => 'Paid Amount',
+                //     'cost_center' => 'Main - FI',
+                //     'amount' => 0,
+                // ]
+            ];
+    
+            $total_received = 0;
+            $posting_date = Carbon::parse($statement_details->transaction_date)->format('Y-m-d');
+                
+            foreach($settlement_details as $settlement){
+                if($settlement->fee_name !== 'Item Price Credit'){
+                    $account = $feeMappings[$settlement->fee_name] ?? 'Marketing Expenses - FI';
+
+                    foreach ($deductions as &$deduction) {
+                        if ($deduction['account'] === $account) {
+                            $deduction['amount'] += ($settlement->amount < 0 ? ($settlement->amount * -1) : $settlement->amount);
+                            break;
+                        }
+                    }
+                }else{
+                    $total_received += $settlement->amount;
+                }
+            }
+    
+            $order_numbers = collect($settlement_details)->pluck('order_no');
+            $sales_invoices = SalesInvoice::whereIn('po_no', $order_numbers)->where('customer', 'LAZADA E-SERVICES PHILIPPINES, INC.')->get();
+
+            $payment_terms = DB::table('tabPayment Schedule')->whereIn('parent', collect($sales_invoices)->pluck('name'))->pluck('payment_term', 'parent');
+    
+            $sales_invoice_total = collect($sales_invoices)->sum('total');
+            $deductions[2]['amount'] = $total_received != $sales_invoice_total ? $sales_invoice_total - $total_received : 0;
+
+            $total_amount = collect($settlement_details)->sum('amount');
+            $references = [];
+            foreach($sales_invoices as $sales_invoice){
+                $references[] = [
+                    'reference_doctype' => 'Sales Invoice',
+                    'reference_name' => $sales_invoice->name,
+                    'due_date' => $sales_invoice->due_date,
+                    'total_amount' => (float) $sales_invoice->total,
+                    'allocated_amount' => (float) $sales_invoice->total,
+                    'payment_term' => isset($payment_terms[$sales_invoice->name]) ? $payment_terms[$sales_invoice->name] : null
+                ];
+            }
+
+            $data = [
+                'docstatus' => 0,
+                'naming_series' => 'PE-.YYYY.-',
+                'payment_type' => "Receive",
+                'payment_order_status' => "Initiated",
+                'posting_date' => $posting_date,
+                'company' => "FUMACO Inc.",
+                'mode_of_payment' => "CHECK DEPOSIT",
+                'party_type' => "Customer",
+                'party' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+                'party_name' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+                'sales_type' => "DR Only",
+                'order_type' => "DR Only",
+                'paid_from' => "ACCOUNTS RECEIVABLE - DR - FI",
+                'paid_from_account_type' => "Receivable",
+                'paid_from_account_currency' => "PHP",
+                'paid_to' => "Cash In bank - MBTC - FI",
+                'paid_to_account_type' => "Bank",
+                'paid_to_account_currency' => "PHP",
+                'reference_no' => "CHECK DEPOSIT",
+                'reference_date' => $posting_date,
+                'paid_amount' => $total_amount,
+                'received_amount' => $total_amount,
+                'letter_head' => "FUMACO Plant 2",
+                'title' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+                'doctype' => "Payment Entry",
+                'references' => $references,
+                'deductions' => $deductions,
+            ];
+
+            // return $data;
+
+            // $response = $this->erpOperation('post', 'Payment Entry', $data);
+            $response = $this->erpOperation('get', 'Payment Entry', [], 'PE-2024-02379');
+
+            $data = $response['data'];
+            return view('erp.payment_entry_form', compact('data'));
+
         } catch (\Throwable $th) {
             throw $th;
         }

@@ -37,6 +37,8 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
         Route::get('/pending_delivery_note/count', 'MainController@pendingDRCount');
         Route::get('/pending_delivery_notes', 'MainController@getPendingDR');
         Route::get('/payment_entry', 'MainController@view_payment_entry');
+        Route::get('/add_payment_entry', 'MainController@add_payment_entry');
+        Route::get('/submit_payment_entry', 'MainController@submit_payment_entry');
 
         Route::prefix('create')->group(function () {
             Route::post('/sales_order', 'MainController@createSalesOrder');

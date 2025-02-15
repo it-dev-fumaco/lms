@@ -42,18 +42,50 @@
 @endphp
 <div class="tab-content p-3">
     <div class="tab-pane active show" id="custom-all" role="tabpanel" aria-labelledby="all-tab">
-        <button type="button" id="reload-tbl" class="btn btn-primary mb-2">Reload Table</button>
         <div class="card">
             <div class="card-body">
                 <div class="row my-2">
-                    <div class="col-4">
-                        <input type="text" class="form-control" name="daterange">
+                    <div class="col-4 ">
+                        <button class="btn btn-primary bg-olive border-none" data-toggle="modal" data-target="#paymentEntryModal">
+                            <i class="fa fa-plus"></i>&nbsp;&nbsp;Payment Entry
+                        </button>
+
+                        <div class="modal fade" id="paymentEntryModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-olive">
+                                        <h5 class="modal-title" id="exampleModalLabel">Payment Entry</h5>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                            <span aria-hidden="true">&times;</span>
+                                        </button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row align-items-center my-2">
+                                            <div class="col-auto">
+                                                <label class="mb-0">Settlement ID</label>
+                                            </div>
+                                            <div class="col-auto">
+                                                <input type="text" class="form-control" name="statement_number" value="PH10X4R-2025-0214">
+                                            </div>
+                                            <div class="col-auto">
+                                                <button type="button" class="btn btn-primary bg-olive border-none save-payment-entry">Save</button>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div id="payment-entry-form" class="col-12"></div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-primary bg-olive border-none submit-payment-entry">Submit</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div id="payment-entries"></div>
             </div>
         </div>
-        
     </div>
 </div>
 @endsection
@@ -90,6 +122,9 @@
                 $.ajax({
                     type: 'get',
                     url: '/payment_entry',
+                    data: {
+                        page
+                    },
                     success: (response) => {
                         $('#payment-entries').html(response)
                     },
@@ -106,34 +141,74 @@
                 load()
             })
 
-            $('input[name="daterange"]').daterangepicker({
-                startDate: moment().subtract(7, 'days'),
-                endDate: moment(),
-                ranges: {
-                    'Today': [moment(), moment()],
-                    'Yesterday': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
-                    'Last 7 Days': [moment().subtract(6, 'days'), moment()],
-                    'Last 30 Days': [moment().subtract(29, 'days'), moment()],
-                    'This Month': [moment().startOf('month'), moment().endOf('month')],
-                    'Last Month': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')]
-                }
+            $(document).on('click', '#pe-pagination a', function(event){
+				event.preventDefault();
+				var page = $(this).attr('href').split('page=')[1];
+                load(page)
+			});
+
+            $(document).on('click', '.save-payment-entry', function (e){
+                e.preventDefault()
+
+                $('#payment-entry-form').html(`
+                    <div class="container text-center align-middle mt-3">
+                        <div class="spinner-border" role="status">
+                            <span class="sr-only">Loading...</span>
+                        </div>
+                    </div>
+                `)
+
+                const statement_number = $('input[name="statement_number"]').val()
+
+                $.ajax({
+                    type: 'get',
+                    url: '/add_payment_entry',
+                    data: {
+                        statement_number
+                    },
+                    success: (response) => {
+                        $('#payment-entry-form').html(response)
+                    },
+                    error: (error, xhr, e) => {
+                        showNotification("danger", error, "fa fa-info")
+                    }
+                })
             })
 
-            // $(document).on('click', '#tbl-pagination a', function(e){
-            //     e.preventDefault();
-            //     const page = $(this).attr('href').split('page=')[1];
-            //     load(page);
-            // })
+            $(document).on('click', '.submit-payment-entry', function (e){
+                e.preventDefault()
 
-            // $(document).on('change', 'select[name="platform"]', function (e){
-            //     e.preventDefault()
-            //     load(1);
-            // })
+                const payment_entry = $('input[name="payment_entry_id"]').val()
 
-            // $(document).on('click', '.search', function (e){
-            //     e.preventDefault()
-            //     load(1);
-            // })
+                $.ajax({
+                    type: 'get',
+                    url: '/submit_payment_entry/' + payment_entry,
+                    success: (response) => {
+                        $('#payment-entry-form').html(response)
+                    },
+                    error: (error, xhr, e) => {
+                        showNotification("danger", error, "fa fa-info")
+                    }
+                })
+            })
         })
     </script>
+@endsection
+
+@section('style')
+    <style>
+        #payment-entries, #payment-entry-form{
+            max-height: 70vh;
+            overflow: auto
+        }
+        
+        .payment-reference-table{
+            max-height: 30vh;
+            overflow: auto
+        }
+
+        .border-none{
+            border: none !important
+        }
+    </style>
 @endsection
