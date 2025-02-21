@@ -425,7 +425,7 @@ trait LazadaTrait
                 throw new \ErrorException('An error occured while getting Lazada Products', 500);
             }
 
-            $products = $products->data->products;
+            $products = isset($products->data->products) ?$products->data->products : [];
 
             $items = [];
 
@@ -534,40 +534,41 @@ trait LazadaTrait
         }
     }
 
-    public function laz_get_statement ($date){
-        try {
-            $lazOp = $this->createLazopClient();
-            $lazRequest = new LazopRequest('/finance/payout/status/get', 'GET');
+    // public function laz_get_statement ($date){
+    //     try {
+    //         $lazOp = $this->createLazopClient();
+    //         $lazRequest = new LazopRequest('/finance/payout/status/get', 'GET');
 
-            $parameters = [
-                // 'created_after' => '2024-09-30',
-                'created_after' => Carbon::parse($date)->subDay()->format('Y-m-d'),
-            ];
+    //         $parameters = [
+    //             // 'created_after' => '2024-09-30',
+    //             'created_after' => Carbon::parse($date)->subDay()->format('Y-m-d'),
+    //         ];
 
-            foreach($parameters as $title => $value){
-                $lazRequest->addApiParam($title, $value);
-            }
+    //         foreach($parameters as $title => $value){
+    //             $lazRequest->addApiParam($title, $value);
+    //         }
 
-            $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+    //         $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
 
-            $statement_array = collect($response->data)->map(function ($data) {
-                $data->transaction_date = str_replace('PH10X4R-', null, $data->statement_number);
-                $data->transaction_date = Carbon::createFromFormat('Y-md', $data->transaction_date)->format('d M Y');
+    //         $statement_array = collect($response->data)->map(function ($data) {
+    //             $data->transaction_date = str_replace('PH10X4R-', null, $data->statement_number);
+    //             $data->transaction_date = Carbon::createFromFormat('Y-md', $data->transaction_date)->format('d M Y');
 
-                return $data;
-            });
+    //             return $data;
+    //         });
 
-            return $statement_array;
-        } catch (\Throwable $th) {
-            throw $th;
-        }
-    }
+    //         return $statement_array;
+    //     } catch (\Throwable $th) {
+    //         throw $th;
+    //     }
+    // }
 
     public function laz_get_settlement ($date) {
         try {
             $lazOp = $this->createLazopClient();
             $lazRequest = new LazopRequest('/finance/transaction/details/get', 'GET');
 
+            $start_date = Carbon::parse($date)->subMonths(3)->format('Y-m-d');
             $date = Carbon::parse($date)->format('Y-m-d');
 
             $parameters = [
@@ -587,6 +588,42 @@ trait LazadaTrait
 
                 return $arr;
             });
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function laz_get_statement ($statement_number){
+        try {
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/finance/payout/status/get', 'GET');
+
+            $created_after = str_replace('PH10X4R-', null, $statement_number);
+            $created_after = Carbon::createFromFormat('Y-md', $created_after)->format('Y-m-d');
+
+            $parameters = [
+                'created_after' => $created_after,
+                'statement_number' => 'PH10X4R-2025-0214',
+            ];
+
+            foreach($parameters as $title => $value){
+                $lazRequest->addApiParam($title, $value);
+            }
+
+            $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+
+            $statement_array = collect($response->data)->map(function ($data) use ($statement_number) {
+                if($data->statement_number != $statement_number){
+                    return null;
+                }
+
+                $data->transaction_date = str_replace('PH10X4R-', null, $data->statement_number);
+                $data->transaction_date = Carbon::createFromFormat('Y-md', $data->transaction_date)->format('d M Y');
+
+                return $data;
+            })->filter()->first();
+
+            return $statement_array;
         } catch (\Throwable $th) {
             throw $th;
         }
