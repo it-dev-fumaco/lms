@@ -407,16 +407,13 @@ class MainController extends Controller
 
     public function view_payment_entry (Request $request){
         try {
-            $now = Carbon::now();
-
             if($request->ajax()){
+                $payment_entries = DB::table('tabPayment Entry')
                     ->where('party', 'LAZADA E-SERVICES PHILIPPINES, INC.')->where('docstatus', 1)
                     ->select('name', 'party', 'payment_type', 'posting_date', 'mode_of_payment', 'paid_amount')
                     ->orderByDesc('creation')->paginate(10);
 
-                $settlement = collect($settlement)->groupBy(['order_no', 'orderItem_no']);
-
-                return view('erp.payment_entry_tbl', compact('settlement', 'settlement_date'));
+                return view('erp.payment_entry_tbl', compact('payment_entries'));
             }
             
             return view('erp.payment_entry');

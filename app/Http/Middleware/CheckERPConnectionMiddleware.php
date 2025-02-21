@@ -25,7 +25,7 @@ class CheckERPConnectionMiddleware
             // Check API connection
             $response = $this->erpOperation('get', 'User', [], 'lms@fumaco.local');
             if (!isset($response['data'])) {
-                $err = isset($response['exception']) ? $response['exception'] : 'An error occurred while fetching LMS User';
+                $err = isset($response['exception']) ? $response['exception'] : 'An error occurred while fetching LMS User.';
                 throw new \Exception($err);
             }
 
