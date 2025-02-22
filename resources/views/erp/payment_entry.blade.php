@@ -45,7 +45,7 @@
         <div class="card">
             <div class="card-body">
                 <div class="row my-2">
-                    <div class="col-4 ">
+                    <div class="col">
                         <button class="btn btn-primary bg-olive border-none" data-toggle="modal" data-target="#paymentEntryModal">
                             <i class="fa fa-plus"></i>&nbsp;&nbsp;Payment Entry
                         </button>
@@ -82,8 +82,22 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-3">
+                        <input type="text" class="search-filter form-control date-range" name="posting_date">
+                    </div>
+                    {{-- <div class="col">
+                        <input type="text" class="search-filter form-control" placeholder="Statement No." name="statement_no">
+                    </div> --}}
+                    <div class="col">
+                        <input type="text" class="search-filter form-control" placeholder="Payment ID" name="payment_entry_id">
+                    </div>
+                    <div class="col-2">
+                        <button class="btn btn-primary w-100 bg-olive border-none search-btn">
+                            <i class="fa fa-search"></i>&nbsp;&nbsp;Search
+                        </button>
+                    </div>
                 </div>
-                <div id="payment-entries"></div>
+                <div id="payment-entries" style="font-size: 9pt"></div>
             </div>
         </div>
     </div>
@@ -107,10 +121,23 @@
                     }
                 })
             }
+
+            const get_search_filters = (page = 1) => {
+                let filterValues = {};
+    
+                $('.search-filter').each(function() {
+                    let name = $(this).attr('name');
+                    let value = $(this).val();
+                    filterValues[name] = value;
+                });
+
+                filterValues['page'] = page
+
+                return filterValues;
+            }
             
             const load = (page = 1) => {
-                const customer = $('select[name="platform"]').val()
-                const search = $('input[name="search_string"]').val()
+                // const customer = $('select[name="platform"]').val() // placeholder
                 $('#payment-entries').html(`
                     <div class="container text-center align-middle mt-3">
                         <div class="spinner-border" role="status">
@@ -122,9 +149,7 @@
                 $.ajax({
                     type: 'get',
                     url: '/payment_entry',
-                    data: {
-                        page
-                    },
+                    data: get_search_filters(page),
                     success: (response) => {
                         $('#payment-entries').html(response)
                     },
@@ -135,6 +160,12 @@
             }
 
             load()
+
+            $(document).on('click', '.search-btn', function (e){
+                e.preventDefault()
+
+                load()
+            })
 
             $(document).on('click', '#reload-tbl', function (e){
                 e.preventDefault();
@@ -190,6 +221,25 @@
                         showNotification("danger", error, "fa fa-info")
                     }
                 })
+            })
+
+            $('input[name="posting_date"]').daterangepicker({
+                opens: 'left',
+                placeholder: 'Select Date Range',
+                ranges: {
+                    'Today': [moment(), moment()],
+                    'Yesterday': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+                    'Last 7 Days': [moment().subtract(6, 'days'), moment()],
+                    'Last 30 Days': [moment().subtract(29, 'days'), moment()],
+                    'This Month': [moment().startOf('month'), moment().endOf('month')],
+                    'Last Month': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')],
+                    'Last Year (Jan - Dec)': [moment().subtract(1, 'year').startOf('year'), moment().subtract(1, 'year').endOf('year')]
+                },
+                locale: {
+                    format: 'YYYY-MMM-DD',
+                    separator: " to "
+                },
+                startDate: moment().subtract(30, 'days'), endDate: moment(),
             })
         })
     </script>
