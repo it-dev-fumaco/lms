@@ -65,7 +65,7 @@
                                                 <label class="mb-0">Settlement ID</label>
                                             </div>
                                             <div class="col-auto">
-                                                <input type="text" class="form-control" name="statement_number" value="PH10X4R-2025-0214">
+                                                <input type="text" class="form-control" name="statement_number">
                                             </div>
                                             <div class="col-auto">
                                                 <button type="button" class="btn btn-primary bg-olive border-none save-payment-entry">Save</button>
@@ -201,27 +201,39 @@
                         $('#payment-entry-form').html(response)
                     },
                     error: (error, xhr, e) => {
-                        showNotification("danger", error, "fa fa-info")
+                        showNotification("danger", error.responseJSON.message, "fa fa-info")
                     }
                 })
             })
 
-            $(document).on('click', '.submit-payment-entry', function (e){
-                e.preventDefault()
+            $(document).on('click', '.submit-payment-entry', function (e) {
+                e.preventDefault();
 
-                const payment_entry = $('input[name="payment_entry_id"]').val()
+                const payment_entry = $('input[name="payment_entry_id"]').val();
 
                 $.ajax({
-                    type: 'get',
+                    type: 'POST',
                     url: '/submit_payment_entry/' + payment_entry,
-                    success: (response) => {
-                        $('#payment-entry-form').html(response)
+                    data: {
+                        _token: $('input[name="_token"]').val(),
+                        posting_date: $('input[name="posting_date"]').val(),
+                        reference_no: $('input[name="reference_no"]').val(),
+                        reference_date: $('input[name="reference_date"]').val()
                     },
-                    error: (error, xhr, e) => {
-                        showNotification("danger", error, "fa fa-info")
+                    headers: {
+                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                    },
+                    success: (response) => {
+                        load(1)
+                        $('.modal').modal('hide')
+                        showNotification("success", "Payment entry submitted successfully!", "fa fa-check");
+                    },
+                    error: (xhr, status, error) => {
+                        console.error('Error:', error);
+                        showNotification("danger", "An error occured while submitting Payment Entry", "fa fa-info");
                     }
-                })
-            })
+                });
+            });
 
             $('input[name="posting_date"]').daterangepicker({
                 opens: 'left',

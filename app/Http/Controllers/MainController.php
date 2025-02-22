@@ -8,6 +8,7 @@ use App\Models\SalesInvoice;
 use App\Models\DeliveryNote;
 use App\Traits\ERPTrait;
 use Carbon\Carbon;
+use ErrorException;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Session;
@@ -558,18 +559,32 @@ class MainController extends Controller
 
             $response = $this->erpOperation('post', 'Payment Entry', $data);
             // $response = $this->erpOperation('get', 'Payment Entry', [], 'PE-2024-02379');
+            // $response = $this->erpOperation('get', 'Payment Entry', [], 'PE-2025-00478');
+
+            if(!isset($response['data'])){
+                throw new ErrorException('An error occured while creating Payment Entry');
+            }
 
             $data = $response['data'];
             return view('erp.payment_entry_form', compact('data'));
-
         } catch (\Throwable $th) {
             throw $th;
         }
     }
 
-    public function submit_payment_entry($payment_entry_id){
+    public function submit_payment_entry(Request $request, $payment_entry_id){
         try {
-            $response = $this->erpOperation('put', 'Payment Entry', ['docstatus' => 1], $payment_entry_id);
+            $data = [
+                'docstatus' => 1,
+                'posting_date' => $request->posting_date,
+                'reference_date' => $request->reference_date,
+                'reference_no' => $request->reference_no
+            ];
+            $response = $this->erpOperation('put', 'Payment Entry', $data, $payment_entry_id);
+
+            if(!isset($response['data'])){
+                throw new ErrorException('An error occured while submitting Payment Entry');
+            }
 
             return $response;
         } catch (\Throwable $th) {
