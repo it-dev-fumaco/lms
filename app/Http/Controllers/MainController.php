@@ -566,4 +566,14 @@ class MainController extends Controller
             throw $th;
         }
     }
+
+    public function submit_payment_entry($payment_entry_id){
+        try {
+            $response = $this->erpOperation('put', 'Payment Entry', ['docstatus' => 1], $payment_entry_id);
+
+            return $response;
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
 }
