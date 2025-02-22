@@ -537,8 +537,8 @@ class MainController extends Controller
 
             // return $data;
 
-            // $response = $this->erpOperation('post', 'Payment Entry', $data);
-            $response = $this->erpOperation('get', 'Payment Entry', [], 'PE-2024-02379');
+            $response = $this->erpOperation('post', 'Payment Entry', $data);
+            // $response = $this->erpOperation('get', 'Payment Entry', [], 'PE-2024-02379');
 
             $data = $response['data'];
             return view('erp.payment_entry_form', compact('data'));
