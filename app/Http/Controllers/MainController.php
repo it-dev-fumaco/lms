@@ -408,6 +408,7 @@ class MainController extends Controller
 
     public function view_payment_entry (Request $request){
         try {
+            if($request->ajax() || $request->export){
                 $now = Carbon::now();
                 $posting_date_exploded = explode(' to ', $request->posting_date);
                 $posting_start_date = $now->subMonth();
