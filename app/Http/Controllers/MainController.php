@@ -408,7 +408,6 @@ class MainController extends Controller
 
     public function view_payment_entry (Request $request){
         try {
-            if($request->ajax()){
                 $now = Carbon::now();
                 $posting_date_exploded = explode(' to ', $request->posting_date);
                 $posting_start_date = $now->subMonth();
@@ -421,19 +420,24 @@ class MainController extends Controller
                 $posting_start_date = $posting_start_date->startOfDay()->toDateTimeString();
                 $posting_end_date = $posting_end_date->endOfDay()->toDateTimeString();
 
+                $export = $request->export;
+
                 $payment_entries = DB::table('tabPayment Entry')
                     ->where('party', 'LAZADA E-SERVICES PHILIPPINES, INC.')// ->where('docstatus', 1)
                     ->whereBetween('posting_date', [$posting_start_date, $posting_end_date])
                     ->when($request->payment_entry_id, function ($payment_entry) use ($request) {
                         return $payment_entry->where('name', $request->payment_entry_id);
                     })
-                    // ->when($request->statement_no, function ($payment_entry) use ($request) {
-                    //     return $payment_entry->where('name', $request->statement_no);
-                    // })
                     ->select('name', 'docstatus', 'party', 'payment_type', 'posting_date', 'mode_of_payment', 'paid_amount')
-                    ->orderByDesc('creation')->paginate(10);
+                    ->orderByDesc('creation'); //->get();
 
-                return view('erp.payment_entry_tbl', compact('payment_entries'));
+                if (!$request->export) {
+                    $payment_entries = $payment_entries->paginate(10);
+                } else {
+                    $payment_entries = $payment_entries->get();
+                }
+
+                return view('erp.payment_entry_tbl', compact('payment_entries', 'export'));
             }
             
             return view('erp.payment_entry');

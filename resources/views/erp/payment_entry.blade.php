@@ -46,9 +46,14 @@
             <div class="card-body">
                 <div class="row my-2">
                     <div class="col">
-                        <button class="btn btn-primary bg-olive border-none" data-toggle="modal" data-target="#paymentEntryModal">
-                            <i class="fa fa-plus"></i>&nbsp;&nbsp;Payment Entry
-                        </button>
+                        <div class="dropdown">
+                            <button class="btn btn-primary bg-olive border-none dropdown-toggle" type="button" data-toggle="dropdown" aria-expanded="false">
+                                Actions
+                            </button>
+                            <div class="dropdown-menu">
+                                <a class="dropdown-item" href="#" data-toggle="modal" data-target="#paymentEntryModal"><i class="fa fa-plus"></i>&nbsp;&nbsp;Payment Entry</a>
+                                <a class="dropdown-item" id="export-btn" href="#"><i class="fas fa-file-export"></i>&nbsp;&nbsp;Export Data (.xls)</a>
+                            </div>
 
                         <div class="modal fade" id="paymentEntryModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
                             <div class="modal-dialog modal-xl">
@@ -122,16 +127,20 @@
                 })
             }
 
-            const get_search_filters = (page = 1) => {
+            const get_search_filters = (page = 1, isExport = 0) => {
                 let filterValues = {};
-    
+
                 $('.search-filter').each(function() {
                     let name = $(this).attr('name');
                     let value = $(this).val();
                     filterValues[name] = value;
                 });
 
-                filterValues['page'] = page
+                filterValues['page'] = page;
+
+                if (isExport == 1) {
+                    filterValues['export'] = 1;
+                }
 
                 return filterValues;
             }
@@ -160,6 +169,16 @@
             }
 
             load()
+
+            $(document).on('click', '#export-btn', (e) => {
+                e.preventDefault()
+
+                let data = get_search_filters(1, 1)
+                let exportUrl = '{{ url()->current() }}' + '?' + $.param(data)
+
+                window.open(exportUrl, '_blank');
+            });
+
 
             $(document).on('click', '.search-btn', function (e){
                 e.preventDefault()

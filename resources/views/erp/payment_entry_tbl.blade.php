@@ -1,6 +1,19 @@
 @php
     $erp_url = env('ERP_API_URL');
+    $filename = Carbon\Carbon::now()->format('Y-m-d'). ' - Payment Entries.xls' ;
+
+    if ($export){
+        header("Content-Disposition: attachment; filename=$filename");
+        header("Content-Type: application/vnd.ms-excel; charset=utf-8");
+    }
 @endphp
+@if ($export)
+    <style>
+        table, tr, td{
+            border: 1px solid #000;
+        }
+    </style>
+@endif
 <table class="table table-bordered table-striped">
     <colgroup>
         <col class="width-10">
@@ -47,8 +60,10 @@
     @endforelse
 </table>
 
-<div class="d-flex justify-content-end align-items-center">
-    <div class="box-footer clearfix" id="pe-pagination">
-        {{ $payment_entries->links('pagination::bootstrap-4') }}
+@if(!$export)
+    <div class="d-flex justify-content-end align-items-center">
+        <div class="box-footer clearfix" id="pe-pagination">
+            {{ $payment_entries->links('pagination::bootstrap-4') }}
+        </div>
     </div>
-</div>
+@endif
