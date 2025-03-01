@@ -54,6 +54,7 @@
                                 <a class="dropdown-item" href="#" data-toggle="modal" data-target="#paymentEntryModal"><i class="fa fa-plus"></i>&nbsp;&nbsp;Payment Entry</a>
                                 <a class="dropdown-item" id="export-btn" href="#"><i class="fas fa-file-export"></i>&nbsp;&nbsp;Export Data (.xls)</a>
                             </div>
+                        </div>
 
                         <div class="modal fade" id="paymentEntryModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
                             <div class="modal-dialog modal-xl">
