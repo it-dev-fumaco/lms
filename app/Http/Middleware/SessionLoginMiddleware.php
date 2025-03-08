@@ -19,7 +19,7 @@ class SessionLoginMiddleware
     {
         $user = Session::get('logged_user');
        
-        $is_production = isset($user['user_group']) && $user['user_group'] == 'Production Team'  ? true : false;
+        $is_production = isset($user['user_group']) && ($user['user_group'] == 'Production' || $user['user_group'] == 'Production - FI')  ? true : false;
         Session::put('is_production', $is_production);
 
         if($user && $user['verified']){

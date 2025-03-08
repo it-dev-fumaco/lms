@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Session;
 use Validator;
+use DB;
 use LdapRecord\Models\ActiveDirectory\User;
 use LdapRecord\Container;
 class LoginController extends Controller
@@ -63,12 +64,6 @@ class LoginController extends Controller
 
     public function login(Request $request){
         try {
-            $ldap_connection = $this->check_ldap_connection();
-
-            if(!$ldap_connection){
-                return response()->json(['success' => 0, 'message' => 'LDAP connection failure. Please contact the system administrator.']);
-            }
-
             $username = str_replace('@fumaco.local', null, $request->email);
             $username = str_replace('@fumaco.com', null, $username);
             $lock_username = str_replace('.', null, $username);
@@ -100,49 +95,35 @@ class LoginController extends Controller
                 return response()->json(['success' => 0, 'message' => 'All fields are required.']);
             }
 
-            $full_username = "$username@fumaco.local";
+            $user = DB::table('tabWarehouse Users')
+                ->where('wh_user', "$username@fumaco.local")->orWhere('wh_user', "$username@fumaco.com")
+                ->first();
 
-            $ldap_groups = env('LDAP_GROUPS', '');
-            $allowedGroups = $ldap_groups ? explode(',', $ldap_groups) : [];
-            $connection = Container::getDefaultConnection();
-            if ($connection->auth()->attempt($full_username, $request->password, true)) {
-                $this->clearLockout($lockoutKey);
-
-                $user = User::findBy('samaccountname', $username);
-
-                $name = ucwords(str_replace('.', ' ', $username));
-                $name = $user->cn[0] ?? $name;
-                $groups = $user->groups()->get();
-    
-                $userGroups = [];
-                foreach ($groups as $group) {
-                    array_push($userGroups, $group->getName());
-                }
-
-                $allowedUserGroups = array_intersect($allowedGroups, $userGroups);    
-                $isAllowed = count($allowedUserGroups) > 0 ? true : false;
-    
-                if ($isAllowed) {
-                    $otp = $this->sendOTP($username);
-                    if(!$otp){
-                        return response()->json(['success' => 0, 'message' => 'An error occured while sending OTP. Please try again.']);
-                    }
-
-                    $user_arr = [
-                        'name' => $name,
-                        'username' => $full_username,
-                        'last_login' => Carbon::now()->toDateTimeString(),
-                        'user_group' => collect($allowedUserGroups)->first(),
-                        'verified' => 0
-                    ];
-            
-                    Session::put('logged_user', $user_arr);
-    
-                    return response()->json(['success' => 1, 'message' => 'User allowed.', 'user' => $full_username]);
-                } else {
+            if ($user) {
+                if (!$user->custom_is_lms_user) {
                     Session::forget('logged_user');
+
                     return response()->json(['success' => 0, 'message' => 'User not allowed.']);
                 }
+
+                $otp = $this->sendOTP($username);
+                if(!$otp){
+                    return response()->json(['success' => 0, 'message' => 'An error occured while sending OTP. Please try again.']);
+                }
+
+                $full_username = "$username@fumaco.local";
+                $name = ucwords(str_replace('.', ' ', $username));
+                $user_arr = [
+                    'name' => $name,
+                    'username' => $full_username,
+                    'last_login' => Carbon::now()->toDateTimeString(),
+                    'user_group' => $user->department,//collect($allowedUserGroups)->first(),
+                    'verified' => 0
+                ];
+        
+                Session::put('logged_user', $user_arr);
+
+                return response()->json(['success' => 1, 'message' => 'User allowed.', 'user' => $full_username]);
             } else {
                 Session::forget('logged_user');
 
@@ -174,7 +155,6 @@ class LoginController extends Controller
 
                 sleep($this->getBackoffDelay($attempts));
                 return response()->json(['success' => 0, 'message' => $error]);
-                // return redirect()->back()->withErrors($error)->withInput($request->except('password'));
             }
         } catch (\Throwable $th) {
             Session::forget('logged_user');
