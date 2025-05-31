@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"> {{-- ✔ CSP --}}
     <link rel="stylesheet" href="{{asset('/dist/css/adminlte.min.css')}}">
 
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" /> {{-- ✔ CSP --}}
     <link rel="stylesheet" type="text/css" href="{{ asset('/dist/css/dynamic.css.php') }}">
     @include('includes.gtag')
@@ -70,9 +71,27 @@
             color: #fff
         }
 
+        .bg-purple{
+            background-color: #A020F0;
+            color: #fff;
+        }
+
+        .text-italic{
+            font-style: italic
+        }
+
         #tracker{
             max-height: 80vh;
             overflow: auto;
+        }
+
+        #loginModal .login-box{
+            margin: auto;
+        }
+
+        .delivery-note-container{
+            max-height: 60vh !important;
+            overflow-y: auto;
         }
     </style>
     @yield('style')
@@ -137,7 +156,7 @@
                         </div>
                     </div>
                     @php
-                        $dashboard_pages = ['lazada_orders', 'tiktok_orders', 'pending_sales_invoice', 'orders_list'];
+                        $dashboard_pages = ['lazada_orders', 'tiktok_orders', 'orders_list'];
                     @endphp
                     <li class="nav-item {{ in_array($activePage, ['dashboard']) ? 'menu-open' : '' }}">
                         <a href="/" class="nav-link {{ in_array($activePage, ['dashboard']) ? 'active' : '' }}">
@@ -178,14 +197,43 @@
                                     </div>
                                 </a>
                             </li>
+                        </ul>
+                    </li>
+                    <li class="nav-item {{ in_array($activePage, ['pending_sales_invoice', 'pending_delivery_note', 'payment_entry']) ? 'menu-open' : '' }}">
+                        <a href="#" class="nav-link {{ in_array($activePage, ['pending_sales_invoice', 'pending_delivery_note', 'payment_entry']) ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-project-diagram"></i>
+                            <p>
+                                ERP &nbsp; 
+                                <i class="right fas fa-angle-left"></i>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
                             <li class="nav-item">
                                 <a href="/orders/unpaid" class="nav-link {{ in_array($activePage, ['pending_sales_invoice']) ? 'active' : '' }}">
-                                    <i class="nav-icon fas fa-file-invoice"></i>
+                                    <i class="nav-icon fas fa-receipt"></i>
                                     <p>Unpaid Orders</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/payment_entry" class="nav-link {{ in_array($activePage, ['payment_entry']) ? 'active' : '' }}">
+                                    <i class="nav-icon fas fa-wallet"></i>
+                                    <p>Payment Entry</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/pending_delivery_notes" class="nav-link {{ in_array($activePage, ['pending_delivery_note']) ? 'active' : '' }}">
+                                    <i class="nav-icon fas fa-truck"></i>
+                                    <p>Pending DR's</p>
                                 </a>
                             </li>
                         </ul>
                     </li>
+                    {{-- <li class="nav-item">
+                        <a href="/orders/unpaid" class="nav-link {{ in_array($activePage, ['pending_sales_invoice']) ? 'active' : '' }}">
+                            <i class="nav-icon fas fa-file-invoice"></i>
+                            <p>Unpaid Orders</p>
+                        </a>
+                    </li> --}}
                     <li class="nav-item {{ in_array($activePage, ['item_list']) ? 'menu-open' : '' }}">
                         <a href="/items/list" class="nav-link {{ in_array($activePage, ['item_list']) ? 'active' : '' }}">
                             <i class="fas fa-tag nav-icon"></i>
@@ -301,6 +349,26 @@
     </div>
     <!-- ./wrapper -->
 
+    <div class="modal fade" id="loginModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-erp-blue">
+                    <h5 class="modal-title" id="exampleModalLabel">Session Expired. Please login to continue</h5>
+                </div>
+                <div class="modal-body">
+                    <div id="login-container" class="mx-auto text-center">
+                        <div class="text-center">
+                            <div class="spinner-border" role="status">
+                                <span class="sr-only">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+      
+
     <!-- jQuery -->
     <script src="{{asset('/plugins/jquery/jquery.min.js')}}"></script> {{-- ✔ CSP --}}
     <!-- jQuery UI 1.11.4 -->
@@ -316,6 +384,8 @@
     <script src="{{asset('/plugins/bootstrap-notify.js')}}"></script> {{-- ✔ CSP --}}
     <script src="{{asset('/dist/js/adminlte.js')}}"></script> {{-- ✔ CSP --}}
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script> {{-- ✔ CSP --}}
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
     <script nonce="{{ csp_nonce() }}">
         $(document).ready(function (){
             const showNotification = (color, message, icon) => {
@@ -333,10 +403,46 @@
                 })
             }
 
+            @if (session()->has('error'))
+                showNotification('danger', '{{ session()->get("error") }}', 'fa fa-info')
+            @endif
+
+            let is503ErrorHandled = isErrorHandled = false;
             $(document).on('ajaxError', function(event, xhr, settings, thrownError) {
-				if(typeof xhr.status !== 'undefined' && xhr.status == 401){
-                    window.location.href = '/login'
-				}
+				if(xhr.status == 401){
+                    $('#loginModal').modal({
+                        backdrop: 'static',
+                        keyboard: false
+                    });
+                    $.ajax({
+                        type: 'get',
+                        url: `/login`,
+                        success: (response) => {
+                            $('.preloader').addClass('d-none')
+                            $("#loginModal").modal('show')
+                            $('#login-container').html(response)
+                        },
+                        error: (error, xhr, e) => {
+                            if (!isErrorHandled) {
+                                isErrorHandled = true;
+                                showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+
+                                setTimeout(() => {
+                                    isErrorHandled = false;
+                                }, 10000);
+                            }
+                        }
+                    })
+				}else if (xhr.status == 503){
+                    if (!is503ErrorHandled) {
+                        is503ErrorHandled = true;
+                        showNotification('danger', xhr.responseJSON.message || 'Service Unavailable. Please try again later.', 'fa fa-info');
+
+                        setTimeout(() => {
+                            is503ErrorHandled = false;
+                        }, 10000);
+                    }
+                }
 			})
 
             $(document).on('click', '.track-order', function(e){

@@ -75,8 +75,8 @@ trait GeneralTrait
 
             return 1;
         } catch (\Throwable $th) {
-            // throw $th;
-            return 0;
+            throw $th;
+            // return 0;
         }
     }
 
@@ -105,6 +105,7 @@ trait GeneralTrait
             ]);
 
             if($response != 'ok'){
+                info('Error sending Slack Notification');
                 return new \ErrorException();
             }
 

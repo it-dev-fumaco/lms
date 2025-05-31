@@ -6,6 +6,43 @@
     }
 
     $is_production = Session::has('is_production') ? Session::get('is_production') : false;
+
+    $statusMapping = [
+        'confirmed' => 'primary',
+        'shipped_back_success' => 'primary',
+        'shipped' => 'primary',
+        'ready_to_ship' => 'warning',
+        'packed' => 'warning',
+        'delivered' => 'info',
+        'Completed' => 'success',
+        'canceled' => 'danger',
+        100 => 'warning',
+        101 => 'warning',
+        111 => 'warning',
+        112 => 'primary',
+        114 => 'primary',
+        121 => 'primary',
+        122 => 'primary',
+        130 => 'success',
+        140 => 'danger',
+        201 => 'warning'
+    ];
+
+    $intStatusMapping = [
+        100 => 'Unpaid',
+        101 => 'Packed',
+        111 => 'Awaiting Shipment',
+        112 => 'Awaiting Collection',
+        114 => 'Partially Shipping',
+        121 => 'In Transit',
+        122 => 'Delivered',
+        130 => 'Completed',
+        140 => 'Canceled',
+        // Custom Tiktok Statuses
+        201 => 'Refund - Pending',
+        202 => 'Refund - Approved',
+        203 => 'Refund - Completed'
+    ];
 @endphp
 
 @foreach ($errors as $error)
@@ -31,17 +68,24 @@
     }
 
     $platform = strtolower($order['platform']);
+
+    $awb_conditions = $platform == 'tiktok' ? ['awaiting_collection'] : ['packed', 'ready_to_ship'];
 @endphp
 <div class="card mt-1 mb-2">
     <div class="row border rounded mr-0 ml-0">
         <div class="col-12 border-bottom pt-2 pb-2 pl-0 pr-0">
             <div class="d-flex flex-row justify-content-between align-items-center">
-                <div class="col-9 col-md-3">
+                <div class="col-9 col-md-{{ $order['order_status'] == 'pending' ? 4 : 3 }}">
                     <div class="row">
+                        @if ($order['order_status'] == 'pending')
+                            <div class="col-1 d-flex justify-content-center align-items-center">
+                                <input type="checkbox" name="orders_to_confirm" class="form-control orders-array" value="{{ $order['order_id'] }}">
+                            </div>
+                        @endif
                         <div class="col-2 d-flex justify-content-center align-items-center">
                             <img src='{{ asset("images/$icon") }}' alt="" class="w-75">
                         </div>
-                        <div class="col-10 d-flex justify-content-start align-items-center">
+                        <div class="col-{{ $order['order_status'] == 'pending' ? 9 : 10 }} d-flex justify-content-start align-items-center">
                             <h6 class="m-0">
                                 <span class="text-muted">Order Number:</span>
                                 <a href="/orders/{{ $platform }}/{{ $order['order_id'] }}" data-id="{{ $order['order_id'] }}" class="font-weight-bold m-0 p-0">
@@ -68,7 +112,7 @@
                                 <span class="sr-only">Toggle Dropdown</span>
                             </button>
                             <div class="dropdown-menu dropdown-menu-right">
-                                @if (in_array($order['order_status'], ['packed', 'ready_to_ship']))
+                                @if (in_array($order['order_status'], $awb_conditions))
                                     <a class="dropdown-item" href="#" data-toggle="modal" data-target="#print-{{ $order['order_id'] }}">Print All AWB</a>
                                 @endif
                                 @if (!in_array($order['order_status'], ['pending', 'packed', 'canceled']))
@@ -109,30 +153,8 @@
             @foreach ($order['order_items'] as $tracking_code => $items)
                 @foreach ($items as $item_code => $item)
                     @php
-                        switch ($item['status']) {
-                            case 'confirmed':
-                            case 'shipped_back_success':
-                            case 'shipped':
-                                $status = 'primary';
-                                break;
-                            case 'ready_to_ship':
-                            case 'ready to ship':
-                            case 'packed':
-                                $status = 'warning';
-                                break;
-                            case 'delivered':
-                                $status = 'info';
-                                break;
-                            case 'Completed':
-                                $status = 'success';
-                                break;
-                            case 'canceled':
-                                $status = 'danger';
-                                break;  
-                            default:
-                                $status = 'secondary';
-                                break;
-                        }
+                        $badge = isset($statusMapping[$item['status']]) ? $statusMapping[$item['status']] : 'secondary';
+                        $status = isset($intStatusMapping[$item['status']]) ? $intStatusMapping[$item['status']] : str_replace('_', ' ', $item['status'])
                     @endphp
                     {{-- Desktop View Start --}}
                     <div class="d-none d-md-flex flex-row mt-2 mb-3">
@@ -166,16 +188,17 @@
                         </div>
                         <div class="col-2 text-center">
                             @if ($loop->first)
-                            <span class="badge badge-{{ $status }} text-uppercase">{{ str_replace('_', ' ', $item['status']) }}</span> <br>
-                            @if (!in_array($item['status'], ['confirmed', 'delivered', 'completed', 'canceled']))
-                                @if ($item['sla_diff'])
-                                    <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
-                                @else
-                                    <span class="d-inline-block mt-2 custom-badge-danger pl-1 pr-1 rounded font-size-9pt"><b>Expired</b></span>
+                                <span class="badge badge-{{ $badge }} text-uppercase">{{ $status }}</span> <br>
+                                @if (!in_array($item['status'], ['confirmed', 'delivered', 'completed', 'canceled', 'returns', 'returrned', 122, 130, 140]))
+                                    @if ($item['sla_diff'])
+                                        <span class="d-inline-block mt-2 custom-badge-success pl-1 pr-1 rounded font-size-9pt"><b>{{ $item['sla_diff'] }}</b> hours</span>
+                                    @else
+                                        <span class="d-inline-block mt-2 custom-badge-danger pl-1 pr-1 rounded font-size-9pt"><b>Expired</b></span>
+                                    @endif
                                 @endif
-                            @endif
-                            <span class="d-block mt-2 font-weight-bold">{{ $item['sla_time_stamp'] }}</span>
-                            <small class="text-muted m-0">SLA Expiry Date</small>
+                                
+                                <span class="d-block mt-2 font-weight-bold">{{ $item['sla_time_stamp'] }}</span>
+                                <small class="text-muted m-0">SLA Expiry Date</small>
                             @endif
                         </div>
                         <div class="col-1 d-flex justify-content-center align-items-center text-center">
@@ -185,7 +208,7 @@
                                         <i class="fas fa-print"></i> Print
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-right">
-                                        @if (in_array($order['order_status'], ['packed', 'ready_to_ship']))
+                                        @if (in_array($order['order_status'], $awb_conditions))
                                             @php
                                                 $order_id = $order['order_id'];
                                                 $tracking_code = $item['tracking_code'];

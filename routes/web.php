@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Route;
 | contains the "web" middleware group. Now create something great!
 |
 */
-Route::group(['middleware' => ['throttle:global']], function(){
+
+Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], function(){
     Route::prefix('login')->group(function () {
         Route::get('/', 'LoginController@loginForm');
         Route::post('/', 'LoginController@login');
@@ -27,15 +28,22 @@ Route::group(['middleware' => ['throttle:global']], function(){
     Route::get('/get_lockout_remaining_time/{lockoutKey}', 'LoginController@checkLockout');
     Route::get('/clear_lockout/{lockoutKey}', 'LoginController@clearLockout');
 
-    Route::group(['middleware' => ['session_auth']], function(){
+    Route::group(['middleware' => ['session_auth', 'under_maintenance']], function(){
         Route::get('/', 'MainController@index');
         Route::get('/get_items', 'MainController@getItems');
         
         Route::post('/save_barcodes', 'MainController@saveBarcodes');
+        
+        Route::get('/pending_delivery_note/count', 'MainController@pendingDRCount');
+        Route::get('/pending_delivery_notes', 'MainController@getPendingDR');
+        Route::get('/payment_entry', 'MainController@view_payment_entry');
+        Route::get('/add_payment_entry', 'MainController@add_payment_entry');
+        Route::post('/submit_payment_entry/{payment_entry_id}', 'MainController@submit_payment_entry');
 
         Route::prefix('create')->group(function () {
             Route::post('/sales_order', 'MainController@createSalesOrder');
             Route::post('/sales_invoice', 'OrderController@setOrderAsCompleted');
+            Route::post('/delivery_receipt', 'MainController@createDeliveryNote');
         });
 
         Route::prefix('items')->group(function () {
@@ -55,11 +63,13 @@ Route::group(['middleware' => ['throttle:global']], function(){
             Route::get('/get_trending_products', 'OrderController@getTrendingProducts');
 
             Route::get('/track/{platform}/{id}', 'OrderController@trackOrder');
+            Route::post('/{platform}/confirm_order', 'OrderController@confirmOrder');
+            Route::post('/{platform}/confirm_multiple', 'OrderController@confirmMultipleOrders');
             Route::get('/{platform}/{id}', 'OrderController@getOrder');
 
             Route::prefix('lazada')->group(function () {
                 Route::get('/', 'OrderController@getLazadaOrders');
-                Route::post('/confirm_order', 'OrderController@confirmOrder');
+                // Route::post('/confirm_order', 'OrderController@confirmOrder');
                 Route::post('/utils/print', 'OrderController@printAWB');
                 Route::post('/utils/print-manifest/{id}', 'OrderController@printManifest');
                 Route::get('/utils/print/sales_order/{so}', 'OrderController@printSalesOrder');
@@ -68,7 +78,7 @@ Route::group(['middleware' => ['throttle:global']], function(){
             
             Route::prefix('tiktok')->group(function () {
                 Route::get('/', 'OrderController@getTiktokOrders');
-                Route::post('/confirm_order', 'OrderController@confirmTiktokOrder');
+                // Route::post('/confirm_order', 'OrderController@confirmOrder');
                 Route::post('/utils/print', 'OrderController@printTiktokAWB');
                 Route::get('/utils/print/manifest/{id}', 'OrderController@printTiktokManifestManual');
             });
@@ -91,6 +101,11 @@ Route::group(['middleware' => ['throttle:global']], function(){
         Route::get('/generate_access_token/{platform}', 'SettingsController@generateAccessToken');
         // Route::post('/confirm_order', 'OrderController@confirmOrder');
         Route::post('/ready_to_ship', 'OrderController@readyToShip');
+
         Route::get('/count_orders/{status?}', 'OrderController@countOrders');
+
+        Route::post('/return_order', 'OrderController@returnOrder');
+        Route::post('/cancel_order', 'OrderController@cancelOrder');
+        Route::get('/cancel_order/reasons', 'OrderController@cancelOrderReasons');
     });
 });

@@ -22,7 +22,9 @@
                                 @csrf
                                 <div class="d-none">
                                     @php
-                                        $lock_username = str_replace('.', null, $user['username']);
+                                        $username = str_replace('@fumaco.local', null, $user['username']);
+                                        $username = str_replace('@fumaco.com', null, $username);
+                                        $lock_username = str_replace('.', null, $username);
                                         $lockout_key = 'lockout_'.$lock_username;
                                     @endphp
                                     <input type="text" name="key" value="{{ $lockout_key }}">

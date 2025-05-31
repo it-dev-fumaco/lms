@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SalesOrder;
+use App\Models\SalesInvoice;
+
 use App\Traits\ERPTrait;
 use App\Traits\LazadaTrait;
 use App\Traits\TKTrait;
+use App\Traits\OrdersTrait;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -13,107 +17,214 @@ use DB;
 
 class OrderController extends Controller
 {
-    use LazadaTrait;
-    use ERPTrait;
-    use TKTrait;
+    use LazadaTrait, ERPTrait, TKTrait, OrdersTrait;
 
-    public function confirmOrder(Request $request) {
+    protected $ecom_customers = [
+        'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+        'tiktok' => "TIKTOK SHOP PHILIPPINES"
+    ];
+
+    public function confirmOrder(Request $request){
         try {
-            $orderId = $request->orderId;
+            switch ($request->platform) {
+                case 'tiktok':
+                    $fn = 'confirmTiktokOrder';
+                    break;
+                default:
+                    $fn = 'confirmLazOrder';
+                    break;
+            }
+    
+            $response = $this->$fn($request->orderId);
 
-            $lazResponse = $this->lazPack($orderId);
-            if ($lazResponse->code == 0) {
-                if ($lazResponse->result->success == false) {
-                    throw new \Exception($lazResponse->result->error_msg);
-                }
-                info('erpCreateSalesOrder ' . $orderId);
-                $ordered_items = $this->lazGetOrderItems($orderId);
-                $ordered_items = $ordered_items->data;
-
-                $erpResponse = $this->erpCreateSalesOrder($request->platform, $orderId);
-
-                $sales_order_data = $erpResponse['data'];
-                $salesOrderNo = $sales_order_data['name'];
-
-                $this->custom_format_so_per_tracking_code($sales_order_data, $ordered_items);
-
-                $drRes = $this->erpCreateDeliveryNote($salesOrderNo);
-
-                info(json_encode($erpResponse));
-                info(json_encode($drRes));
-                info($salesOrderNo);
-            } else {
-                throw new \Exception($lazResponse->message);
+            if(!$response['success']){
+                throw new \ErrorException('An error occured while updating order.');
             }
 
-            info(json_encode($lazResponse));
-
             return redirect()->back()->with('success', 'Order Confirmed!');
-        } catch (\Throwable $th) {
-            throw $th;
+        } catch (\Exception $e) {
             return redirect()->back()->with('error', 'An error occured while updating order.');
         }
     }
 
-    public function confirmTiktokOrder(Request $request){
+    public function confirmMultipleOrders(Request $request, $platform){
         try {
-            $orderId = $request->orderId;
-
-            info('erpCreateSalesOrder ' . $orderId);
-            $order_details = $this->tiktokGetOrderDetails([$orderId]);
-
-            $ship_order = $this->tiktokShipPackage($orderId);
-            if($ship_order['code']){
-                throw new \ErrorException('An error occured while confirming order');
+            $order_numbers = $request->orders_to_confirm ? $request->orders_to_confirm : [];
+            switch ($platform) {
+                case 'tiktok':
+                    $fn = 'confirmTiktokOrder';
+                    break;
+                default:
+                    $fn = 'confirmLazOrder';
+                    break;
             }
 
-            $ordered_items = $order_details[0]['item_list'];
-            $ordered_items = collect($ordered_items)->map(function ($order){
-                $order['sku'] = $order['seller_sku'];
-                $order['tracking_code'] = isset($order['tracking_code']) ? $order['tracking_code'] : '-';
-                return $order;
-            });
+            $data = [];
+            foreach($order_numbers as $order_number){
+                $response = $this->$fn($order_number);
 
-            $erpResponse = $this->erpCreateSalesOrder($request->platform, $orderId);
+                $sales_order_id = DB::table('tabSales Order')->where('po_no', $order_number)->pluck('name')->first();
 
-            $sales_order_data = $erpResponse['data'];
-            $salesOrderNo = $sales_order_data['name'];
+                $message = str_replace('-', null, $sales_order_id) ? "Order Confirmed!" : $response['message'];
 
-            $this->custom_format_so_per_tracking_code($sales_order_data, $ordered_items);
+                $data[] = compact('order_number', 'sales_order_id', 'message');
+            }
 
-            $drRes = $this->erpCreateDeliveryNote($salesOrderNo);
-
-            info(json_encode($erpResponse));
-            info(json_encode($drRes));
-            info($salesOrderNo);
-
-            return redirect()->back()->with('success', 'Order Confirmed!');
+            return response()->json(['success' => 1, 'message' => 'Orders Confirmed', 'data' => $data]);
         } catch (\Throwable $th) {
-            return redirect()->back()->with('error', 'An error occured while updating order.');
+            return response()->json(['success' => 0, 'message' => 'An error occured while confirming orders.'], 400);
         }
     }
 
     public function readyToShip(Request $request) {
         try {
+            $platform = $request->platform;
             $drNoteId = $request->drNoteId;
-            $orderId = $request->orderId;
+            $salesOrderId = $request->salesOrderId;
 
-            $lazResponse = $this->lazReadyToShip($orderId);
-            if ($lazResponse->code == 0) {
-                if ($lazResponse->result->success == false) {
-                    throw new \Exception($lazResponse->result->error_msg);
-                }
-                info('erpSubmitDeliveryNote ' . $drNoteId);
-                $this->erpSubmitDeliveryNote($drNoteId);
-            } else {
-                throw new \Exception($lazResponse->message);
+            switch ($platform) {
+                case 'tiktok':
+                    $fn = 'readyToShip_tiktok';
+                    break;
+                default:
+                    $fn = 'readyToShip_lazada';
+                    break;
             }
 
-            info(json_encode($lazResponse));
+            $this->$fn($request);
+
+            info('erpSubmitDeliveryNote ' . $drNoteId);
+            $this->erpSubmitDeliveryNote($drNoteId);
+            $this->erpCreateSalesInvoice($salesOrderId);
 
             return redirect()->back()->with('success', 'Ready to Ship.');
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', 'An error occured while updating order.');
+        }
+    }
+
+    public function readyToShip_lazada($request){
+        try {
+            $orderId = $request->orderId;
+
+            $lazResponse = $this->lazReadyToShip($orderId);
+            if ($lazResponse->code){
+                throw new \Exception($lazResponse->message);
+            }
+
+            if ($lazResponse->result->success == false) {
+                throw new \Exception($lazResponse->result->error_msg);
+            }
+            
+            $ordered_items = $this->lazGetOrderItems($orderId);
+            if($ordered_items->code){
+                throw new \Exception('An error occured while updating order.');
+            }
+
+            $ordered_items = collect($ordered_items->data)->groupBy('status');
+            $incomplete_update = isset($ordered_items['pending']) ? 1 : 0;
+            if($incomplete_update){
+                $lazResponse = $this->lazReadyToShip($orderId);
+            }
+            info(json_encode($lazResponse));
+
+            return $lazResponse;
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', 'An error occured while updating order.');
+        }
+    }
+
+    public function readyToShip_tiktok($request){
+        try {
+            $orderId = $request->orderId;
+
+            $ship_order = $this->tiktokShipPackage($orderId);
+            if($ship_order['code']){
+                throw new \ErrorException('An error occured while updating order');
+            }
+
+            info(json_encode($ship_order));
+            return $ship_order;
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', 'An error occured while updating order.');
+        }
+    }
+
+    public function cancelOrder(Request $request){
+        try {
+            $platform = $request->platform;
+            $orderId = $request->orderId;
+            $reason = $request->reason;
+
+            $customer = $this->ecom_customers[$platform];
+            $erp_response = $this->cancelERPDocuments($orderId, $customer);
+            if(!$erp_response['success']){
+                throw new \ErrorException($erp_response['message']);
+            }
+
+            return redirect()->back()->with('success', 'Order Canceled!');
+        } catch (\Throwable $th) {
+            // throw $th;
+            return response()->json([
+                'success' => 0,
+                'message' => $th->getMessage()
+            ], 500);
+        }
+    }
+
+    public function returnOrder(Request $request){
+        try {
+            $platform = $request->platform;
+            $orderId = $request->orderId;
+            $return_id = $request->return_id;
+
+            $customer = $this->ecom_customers[$platform];
+            $sales_order = SalesOrder::where('po_no', $orderId)->where('customer', $customer)->with('delivery_note')->with('delivery_return')->first();
+
+            $delivery_note = $sales_order ? $sales_order->delivery_note : [];
+            $delivery_return = $sales_order ? $sales_order->delivery_return : [];
+
+            if(!$delivery_return){
+                if($delivery_note && $delivery_note->docstatus == 1){
+                    $response = $this->erpCreateDeliveryReturn($delivery_note->name);
+                    if(!isset($response['data'])){
+                        $response = json_decode($response['data'], true);
+                        $err = isset($response['exception']) ? $response['exception'] : 'An error occured while creating DR Returns';
+                        throw new \Exception($err);
+                    }
+                }
+
+                if($sales_order && (!$delivery_note || !$delivery_note->docstatus)){
+                    $response = $this->erpOperation('put', 'Sales Order', ['docstatus' => 2], $sales_order->name);
+                    if(!isset($response['data'])){
+                        $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales order';
+                        throw new \Exception($err);
+                    }
+                }
+            }
+
+            if($platform == 'tiktok'){
+                $functions = [
+                    // 'lazada' => 'lazReturnOrder',
+                    'tiktok' => 'tiktokReturnOrder'
+                ];
+    
+                $fn = $functions[$platform];
+    
+                $response = $this->$fn($return_id);
+    
+                if(!$response['success']){
+                    throw new \ErrorException('An error occured while cancelling order.');
+                }
+            }
+
+            return redirect()->back()->with('success', 'Order Returned!');
+        } catch (\Throwable $th) {
+            throw $th;
+            return response()->json([
+                'success' => 0,
+                'message' => $th->getMessage()
+            ], 500);
         }
     }
 
@@ -233,7 +344,7 @@ class OrderController extends Controller
 
     public function printSalesOrder($id){
         $sales_order = $this->erpOperation('get', 'Sales Order', [], $id);
-        $sales_order = isset($sales_order['data']) ? $sales_order['data'] : [];
+        $sales_order = $sales_order['data'] ?? [];
 
         $user = null;
         if(Session::has('logged_user')){
@@ -252,7 +363,7 @@ class OrderController extends Controller
         if(Session::has('logged_user')){
             $user_data = Session::get("logged_user");
             $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
-            $user = isset($user_data['name']) ? $user_data['name'] : $username;
+            $user = $user_data['name'] ?? $username;
             $group = $user_data['user_group'];
         }
 
@@ -275,16 +386,17 @@ class OrderController extends Controller
                 return redirect("/orders/$platform")->with('error', 'Order Number not found!');
             }
 
-            $data = isset($details['data']) ? $details['data'] : [];
-            $items = isset($details['items']) ? $details['items'] : [];
-            $tempItems = isset($details['tempItems']) ? $details['tempItems'] : [];
-            $sales_order = isset($details['sales_order']) ? $details['sales_order'] : [];
-            $sales_invoice = isset($details['sales_invoice']) ? $details['sales_invoice'] : [];
-            $delivery_note = isset($details['delivery_note']) ? $details['delivery_note'] : [];
-            $exists_in_erp = isset($details['exists_in_erp']) ? $details['exists_in_erp'] : [];
-            $isPickingSlipSubmitted = isset($details['isPickingSlipSubmitted']) ? $details['isPickingSlipSubmitted'] : false;
+            $data = $details['data'] ?? [];
+            $items = $details['items'] ?? [];
+            $tempItems = $details['tempItems'] ?? [];
+            $sales_order = $details['sales_order'] ?? [];
+            $delivery_return = $details['delivery_return'] ?? [];
+            $sales_invoice = $details['sales_invoice'] ?? [];
+            $delivery_note = $details['delivery_note'] ?? [];
+            $exists_in_erp = $details['exists_in_erp'] ?? [];
+            $isPickingSlipSubmitted = $details['isPickingSlipSubmitted'] ?? false;
 
-            return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'platform'));
+            return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted', 'platform', 'delivery_return'));
         } catch (\Throwable $th) {
             throw $th;
         }
@@ -300,13 +412,13 @@ class OrderController extends Controller
                 if(Session::has('logged_user')){
                     $user_data = Session::get("logged_user");
                     $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
-                    $user = isset($user_data['name']) ? $user_data['name'] : $username;
+                    $user = $user_data['name'] ?? $username;
                     $group = $user_data['user_group'];
                 }
 
                 return view('index', compact('user', 'group', 'allowed_groups', 'username', 'platform'));
             }
-            
+
             $search_order_id = $request->order_number ?? null;
             $status = $request->status ?? null;
             $sort = $request->sort_dir == 'DESC' ? 1 : 2;
@@ -320,6 +432,7 @@ class OrderController extends Controller
             if($status){
                 switch ($request->status) {
                     case 'pending':
+                    case 'packed':
                         $tiktok_status = 100; // Unpaid
                         $tiktok_status2 = 111; // Awaiting Shipment
                         break;
@@ -382,7 +495,7 @@ class OrderController extends Controller
                     if($request->status == $order_status){
                         foreach($details['item_list'] as $item){
                             $sku = $item['sku_id'];
-                            $tracking_code = isset($details['tracking_number']) ? $details['tracking_number'] : 'not_set';
+                            $tracking_code = $details['tracking_number'] ?? 'not_set';
 
                             if(isset($tempItems[$tracking_code][$sku])){
                                 $tempItems[$tracking_code][$sku]['qty']++;
@@ -405,9 +518,9 @@ class OrderController extends Controller
                                     'variation' => $item['sku_name'],
                                     'fulfillment_sla' => null,
                                     'warehouse_code' => $details['warehouse_id'],
-                                    'shipment_provider' => isset($details['shipping_provider']) ? $details['shipping_provider'] : null,
+                                    'shipment_provider' => $details['shipping_provider'] ?? null,
                                     'tracking_code' => $tracking_code,
-                                    'shipping_provider_type' => isset($details['shipping_provider_id']) ? $details['shipping_provider_id'] : null,
+                                    'shipping_provider_type' => $details['shipping_provider_id'] ?? null,
                                     'amount' => $item['sku_original_price'],
                                 ];
                             }
@@ -415,7 +528,7 @@ class OrderController extends Controller
                             $items_per_order[$details['order_id']] = $tempItems;
                         }
 
-                        $order_items = isset($items_per_order[$search_order_id]) ? $items_per_order[$search_order_id] : [];
+                        $order_items = $items_per_order[$search_order_id] ?? [];
                         $customer_name = isset($details['recipient_address']) ? $details['recipient_address']['name'] : null;
 
                         $orderList[] = [
@@ -430,58 +543,103 @@ class OrderController extends Controller
                     }
                 }
             }else{
-                $order_data = $this->tiktokGetOrders($tiktok_params);
-                $orders1_list = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
-                if($tiktok_status2){
-                    $tiktok_params['order_status'] = $tiktok_status2;
-                    $order2_data = $this->tiktokGetOrders($tiktok_params);
-                    $order2_list = isset($order2_data['data']['order_list']) ? $order2_data['data']['order_list'] : [];
+                $orders = $return_details = [];
+                $total = 0;
+                if($request->status == 'returns'){
+                    $orders = $this->tiktokGetReturns(20, $sort == 2 ? 0 : 1); // returns
+                    $return_details = collect($orders)->groupBy('order_id');
+                    $all_returns = $this->tiktokGetReturns(100); // count
 
-                    $order_data['data']['order_list'] = $orders1_list ? collect($orders1_list)->merge($order2_list) : $order2_list;
-                    $order_data['data']['total'] += $order2_data['data']['total'];
+                    $total = $all_returns ? count($all_returns) : 0;
+                }else{
+                    $order_data = $this->tiktokGetOrders($tiktok_params);
+                    $orders1_list = $order_data['data']['order_list'] ?? [];
+                    if($tiktok_status2){
+                        $tiktok_params['order_status'] = $tiktok_status2;
+                        $order2_data = $this->tiktokGetOrders($tiktok_params);
+                        $order2_list = $order2_data['data']['order_list'] ?? [];
+
+                        $order_data['data']['order_list'] = $orders1_list ? collect($orders1_list)->merge($order2_list) : $order2_list;
+                        $order_data['data']['total'] += $order2_data['data']['total'];
+                    }
+
+                    $total = $order_data['data']['total'];
+
+                    $orders = $order_data['data']['order_list'] ?? [];
+
+                    $next_page = $order_data['data']['more'] ? $order_data['data']['next_cursor'] : null;
                 }
 
-                if(isset($order_data['data']['order_list']) ){
-                    $orders = isset($order_data['data']['order_list']) ? $order_data['data']['order_list'] : [];
-                    $next_page = $order_data['data']['more'] ? $order_data['data']['next_cursor'] : null;
-                    $total = $order_data['data']['total'];
-        
+                if($orders){
                     $order_ids = collect($orders)->pluck('order_id');
+                    $sales_orders = SalesOrder::whereIn('po_no', $order_ids)->pluck('name', 'po_no');
+
+                    if(in_array($request->status, ['pending', 'packed'])){
+                        $orders = collect($orders)->filter(function ($order) use ($request, $sales_orders){
+                            if($request->status == 'pending'){
+                                return !isset($sales_orders[$order['order_id']]);
+                            }else{
+                                return isset($sales_orders[$order['order_id']]);
+                            }
+                        });
+                    }
 
                     $order_list_details = count($order_ids) > 0 ? $this->tiktokGetOrderDetails($order_ids) : [];
+
                     $order_data = collect($order_list_details)->groupBy('order_id');
 
-                    $items_per_order = $orderList = [];
-                    foreach($order_list_details as $detail){
+                    $items_per_order = $orderList = $canceled = [];
+                    foreach($order_list_details as $i => $detail){
                         $tempItems = [];
+
+                        $detail['order_status'] = isset($detail['cancel_reason']) ? 140 : $detail['order_status'];
+
+                        if($status != 'canceled' && $detail['order_status'] == 140){
+                            $canceled[] = $detail['order_id'];
+                            continue;
+                        }
+
+                        if($detail['order_status'] == 111 && isset($sales_orders[$detail['order_id']])){
+                            $detail['order_status'] = 101;
+                        }
+
+                        // Handle Returns
+                        if($request->status == 'returns' && isset($return_details[$detail['order_id']])){
+                            $return_detail = $return_details[$detail['order_id']][0];
+                            $detail['order_status'] = $return_detail['reverse_status_value'] == 100 ? 203 : 201;
+                        }
+                        
                         foreach($detail['item_list'] as $item){
                             $sku = $item['sku_id'];
-                            $tracking_code = isset($detail['tracking_number']) ? $detail['tracking_number'] : 'not_set';
+                            $tracking_code = $detail['tracking_number'] ?? 'not_set';
 
                             if(isset($tempItems[$tracking_code][$sku])){
                                 $tempItems[$tracking_code][$sku]['qty']++;
                                 $tempItems[$tracking_code][$sku]['amount'] += $item['sku_original_price'];
                             }else{
-                                $sla_timestamp = Carbon::parse($detail['sla_time_stamp']);
-                                $sla_diff = Carbon::parse(Carbon::now())->lt($sla_timestamp) ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
+                                $sla_timestamp = isset($detail['sla_time_stamp']) ? Carbon::parse($detail['sla_time_stamp']) : null;
+                                $sla_diff = 0;
+                                if($sla_timestamp){
+                                    $sla_diff = Carbon::parse(Carbon::now())->lt($sla_timestamp) ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
+                                }
 
                                 $tempItems[$tracking_code][$sku] = [
                                     'qty' => $item['quantity'],
-                                    'sla_time_stamp' => Carbon::parse($detail['sla_time_stamp'])->format('M. d, Y - h:i A'),
+                                    'sla_time_stamp' => $sla_timestamp ? $sla_timestamp->format('M. d, Y - h:i A') : null,
                                     'sla_diff' => $sla_diff,
                                     'sku' => $sku,
                                     'item_code' => $item['seller_sku'],
                                     'name' => $item['product_name'],
-                                    'status' => $item['sku_display_status'],
+                                    'status' => $detail['order_status'],
                                     'image' => $item['sku_image'],
                                     'item_price' => $item['sku_original_price'],
                                     'product_detail_url' => null,
                                     'variation' => $item['sku_name'],
                                     'fulfillment_sla' => null,
                                     'warehouse_code' => $detail['warehouse_id'],
-                                    'shipment_provider' => isset($detail['shipping_provider']) ? $detail['shipping_provider'] : null,
+                                    'shipment_provider' => $detail['shipping_provider'] ?? null,
                                     'tracking_code' => $tracking_code,
-                                    'shipping_provider_type' => isset($detail['shipping_provider_id']) ? $detail['shipping_provider_id'] : null,
+                                    'shipping_provider_type' => $detail['shipping_provider_id'] ?? null,
                                     'amount' => $item['sku_original_price'],
                                 ];
                             }
@@ -493,11 +651,22 @@ class OrderController extends Controller
                     foreach ($orders as $order) {
                         $order_id = $order['order_id'];
 
+                        if(in_array($order_id, $canceled) && $status != 'canceled'){
+                            continue;
+                        }
+
+                        if(isset($sales_orders[$order_id])){
+                            $order['order_status'] = 101;
+                        }
+
                         switch ($order['order_status']) {
                             case 100: // Unpaid
                             case 105: // On Hold
                             case 111: // Awaiting Shipment
                                 $order_status = 'pending';
+                                break;
+                            case 101: // Custom Status "Packed"
+                                $order_status = 'packed';
                                 break;
                             case 112: // Awaiting Collection
                                 $order_status = 'ready_to_ship';
@@ -514,13 +683,13 @@ class OrderController extends Controller
                                 $order_status = 'canceled';
                                 break;
                         }
-                        
+
                         $details = isset($order_data[$order_id]) ? collect($order_data[$order_id])->first() : [];
 
                         $customer_name = isset($details['recipient_address']) ? $details['recipient_address']['name'] : null;
                         $created_at = isset($details['create_time']) ? Carbon::createFromTimestamp($details['create_time'] / 1000)->format('F d, Y - h:i A') : null;
 
-                        $order_items = isset($items_per_order[$order_id]) ? $items_per_order[$order_id] : [];
+                        $order_items = $items_per_order[$order_id] ?? [];
                         $orderList[] = [
                             'order_id' => $order_id,
                             'order_items' => collect($order_items),
@@ -555,22 +724,36 @@ class OrderController extends Controller
 
             $erp = $this->getERPInformation('tiktok', $order_id);
 
+            $return_id = null;
+
             $sales_order = isset($erp['sales_order']) ? $erp['sales_order'] : [];
             $sales_invoice = isset($erp['sales_invoice']) ? $erp['sales_invoice'] : [];
             $delivery_note = isset($erp['delivery_note']) ? $erp['delivery_note'] : [];
-            $packing_slip_number = isset($erp['packing_slip_number']) ? $erp['packing_slip_number'] : null;
+            $delivery_return = isset($erp['delivery_return']) ? $erp['delivery_return'] : [];
+            $packing_slip = isset($erp['packing_slip'][0]) ? $erp['packing_slip'][0] : [];
 
             if(isset($order_data[0])){
                 $order_details = $order_data[0];
+
+                $return_details = $this->tiktokGetReturns(1, 1, $order_id);
+                if(count($return_details) > 0){
+                    $return_detail = $return_details[0];
+                    $return_id = $return_detail['reverse_order_id'];
+
+                    $order_details['order_status'] = $return_detail['reverse_status_value'] == 100 ? 203 : 201;
+                    $order_details['cancel_reason'] = $return_detail['return_reason'];
+                }
+
+                $order_details['order_status'] = isset($order_details['cancel_reason']) ? 140 : $order_details['order_status'];
 
                 $address_details = $order_details['recipient_address'];
 
                 $address = [
                     'full_name' => ucwords($address_details['name']),
-                    'address1' => isset($address_details['address_line_list'][0]) ? $address_details['address_line_list'][0] : null,
-                    'address2' => isset($address_details['address_line_list'][1]) ? $address_details['address_line_list'][1] : null,
-                    'address3' => isset($address_details['address_line_list'][2]) ? $address_details['address_line_list'][2] : null,
-                    'address4' => isset($address_details['address_line_list'][3]) ? $address_details['address_line_list'][3] : null,
+                    'address1' => $address_details['address_line_list'][0] ?? null,
+                    'address2' => $address_details['address_line_list'][1] ?? null,
+                    'address3' => $address_details['address_line_list'][2] ?? null,
+                    'address4' => $address_details['address_line_list'][3] ?? null,
                     'address5' => null,
                     'phone' => $address_details['phone'],
                     'phone2' => null,
@@ -589,6 +772,9 @@ class OrderController extends Controller
                     case 111: // Awaiting Shipment
                         $order_status = 'pending';
                         break;
+                    case 101: // Custom Status "Packed"
+                        $order_status = 'packed';
+                        break;
                     case 112: // Awaiting Collection
                         $order_status = 'ready_to_ship';
                         break;
@@ -599,6 +785,12 @@ class OrderController extends Controller
                     case 122: // Delivered
                     case 130: // Completed
                         $order_status = 'delivered';
+                        break;
+                    case 201: // Custom Status "Refund Pending"
+                        $order_status = 'refund_pending';
+                        break;
+                    case 203: // Custom Status "Refund Completed"
+                        $order_status = 'refund_completed';
                         break;
                     default: // Canceled
                         $order_status = 'canceled';
@@ -630,20 +822,31 @@ class OrderController extends Controller
                     'items_count' => count($order_details['item_list']),
                     'delivery_info' => $order_details['delivery_option'] ?? null,
                     'statuses' => [$order_status],
+                    'status' => $order_status,
                     'address_billing' => $address,
                     'address_shipping' => $address,
                     'extra_attributes' => null,
                     'order_id' => $order_details['order_id'] ?? null,
                     'gift_message' => null,
+                    'return_id' => $return_id,
                     'remarks' => null
                 ];
 
+                if(in_array($order_status, ['canceled', 'refund_pending', 'refund_completed'])){
+                    $data['cancel_reason'] = $order_details['cancel_reason'];
+                }
+
                 $isPickingSlipSubmitted = false;
+                if($packing_slip){
+                    $packing_slip_items = collect($packing_slip['items'])->groupBy('item_code');
+                    $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
+                }
+
                 foreach($order_details['item_list'] as $item){
                     $sku = $item['sku_id'];
-                    $tracking_code = isset($order_details['tracking_number']) ? $order_details['tracking_number'] : 'not_set';
-                    $item_code = $item['seller_sku'];
-                    $exists_in_erp[$sku] = 1;
+                    $tracking_code = $order_details['tracking_number'] ?? 'not_set';
+                    $item_code = $this->getItemCode($sku, 'tiktok');
+                    $exists_in_erp[$sku] = $item_code ? 1 : 0;
 
                     $tempItems[$sku] = [
                         'name' => $item['product_name'],
@@ -674,22 +877,22 @@ class OrderController extends Controller
                             'variation' => $item['sku_name'],
                             'fulfillment_sla' => null,
                             'warehouse_code' => $order_details['warehouse_id'],
-                            'shipment_provider' => isset($order_details['shipping_provider']) ? $order_details['shipping_provider'] : null,
+                            'shipment_provider' => $order_details['shipping_provider'] ?? null,
                             'tracking_code' => $tracking_code,
-                            'shipping_provider_type' => isset($order_details['shipping_provider_id']) ? $order_details['shipping_provider_id'] : null,
+                            'shipping_provider_type' => $order_details['shipping_provider_id'] ?? null,
                             'amount' => $item['sku_original_price'],
-                            'erp_status' => '-'
+                            'erp_status' => isset($packing_slip_items[$item_code]) ? $packing_slip_items[$item_code][0]['status'] : '-',
                         ];
                     }
                 }
 
                 $data = (object) $data;
 
-                return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
+                return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'delivery_return', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
             }
         } catch (\Throwable $th) {
-            // throw $th;
-            return redirect()->back()->with('error', 'An error occured while fetching data. Please try again.');
+            throw $th;
+            // return redirect()->back()->with('error', 'An error occured while fetching data. Please try again.');
         }
     }
 
@@ -703,7 +906,7 @@ class OrderController extends Controller
                 if(Session::has('logged_user')){
                     $user_data = Session::get("logged_user");
                     $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
-                    $user = isset($user_data['name']) ? $user_data['name'] : $username;
+                    $user = $user_data['name'] ?? $username;
                     $group = $user_data['user_group'];
                 }
 
@@ -712,7 +915,7 @@ class OrderController extends Controller
 
             $pageSize = 20;
             $next_page = null;
-            $status = $request->status;
+            $status = $request->status == 'returns' ? 'returned' : $request->status;
             $page = $request->page ?? 1;
             $order_id = $request->order_number;
             $sort_dir = $request->sort_dir ?? 'DESC';
@@ -731,7 +934,7 @@ class OrderController extends Controller
             $total = 0;
             if($order_id){
                 $order_data = $this->lazGetOrder($order_id);
-                $data = isset($order_data->data) ? $order_data->data : [];
+                $data = $order_data->data ?? [];
                 $order_data = collect($order_data)->put('countTotal', $data ? 1 : 0);
 
                 if(isset($order_data['data'])){
@@ -753,7 +956,7 @@ class OrderController extends Controller
             if ($code == 0) {
                 $orderIds = collect($orders)->pluck('order_id')->toArray();
                 $ordersItems = $this->lazGetMultipleOrderItems($orderIds);
-                $orderItems = isset($ordersItems->data) ? $ordersItems->data : [];
+                $orderItems = $ordersItems->data ?? [];
 
                 if($orders){
                     $orders = collect($orders)->map(function ($order) {
@@ -777,6 +980,9 @@ class OrderController extends Controller
                 foreach ($orderItems as $order_id => $items) {
                     $tempItems = [];
                     foreach ($items[0]->order_items as $item) {
+                        if($status == 'returned' && $item->status != 'returned'){
+                            continue; // for orders that went thru with some returned items i.e., skip the items that went thru
+                        }
                         $sku = $item->sku;
                         $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
 
@@ -830,7 +1036,7 @@ class OrderController extends Controller
                     $orderList[] = [
                         'order_id' => $order->order_id,
                         'order_items' => collect($order_items),
-                        'customer_name' => $order->customer_first_name . ' ' . $order->customer_last_name,
+                        'customer_name' => "$order->customer_first_name $order->customer_last_name",
                         'items_count' => $order->items_count,
                         'order_status' => $order_status,
                         'created_at' => Carbon::parse($order->created_at)->format('F d, Y - h:i A'),
@@ -851,6 +1057,7 @@ class OrderController extends Controller
             // return compact('platform', 'success', 'errorMessage', 'orderList', 'next_page', 'total');
             return view('orders/list', compact('order_paginate', 'orderList', 'errorMessage'));
         } catch (\Throwable $th) {
+            return $th->getMessage();
             throw $th;
         }
     }
@@ -869,19 +1076,31 @@ class OrderController extends Controller
             }
 
             $erp = $this->getERPInformation('lazada', $order_id);
-            $sales_order = isset($erp['sales_order']) ? $erp['sales_order'] : [];
-            $sales_invoice = isset($erp['sales_invoice']) ? $erp['sales_invoice'] : [];
-            $delivery_note = isset($erp['delivery_note']) ? $erp['delivery_note'] : [];
-            $packing_slip_number = isset($erp['packing_slip_number']) ? $erp['packing_slip_number'] : null;
+            $sales_order = $erp['sales_order'] ?? [];
+            $sales_invoice = $erp['sales_invoice'] ?? [];
+            $delivery_note = $erp['delivery_note'] ?? [];
+            $delivery_return = $erp['delivery_return'] ?? [];
+            $packing_slip = isset($erp['packing_slip'][0]) ? $erp['packing_slip'][0] : [];
+
+            $status = $data->statuses[0] ?? null;
+
+            $data->status = $status;
+            $data->return_id = null;
+            if($status == 'returned'){
+                $return_details = $this->lazGetReturns(1, $order_id);
+                $return_details = $return_details->result->items[0] ?? [];
+
+                $return_reason = $return_details->reverse_order_lines[0]->reason_text;
+                $data->cancel_reason = $return_reason;
+                $data->return_id = $return_details->reverse_order_id;
+            }
 
             $item_data = $this->lazGetOrderItems($order_id);
             $item_data = $item_data ? $item_data->data : [];
 
             $isPickingSlipSubmitted = false;
             $packing_slip_items = [];
-            if($packing_slip_number){
-                $packing_slip = $this->erpOperation('get', 'Packing Slip', [], $packing_slip_number);
-                $packing_slip = isset($packing_slip['data']) ? $packing_slip['data'] : [];
+            if($packing_slip){
                 $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
                 $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
             }
@@ -909,7 +1128,7 @@ class OrderController extends Controller
 
                 $item_code = $tempItems[$sku]['item_code'];
 
-                $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
+                $tracking_code = $item->tracking_code ?? 'not_set';
 
                 $sla_timestamp = Carbon::parse($item->sla_time_stamp);
                 $sla_diff = Carbon::parse(Carbon::now())->lt($sla_timestamp) ? $sla_timestamp->diffInHours(Carbon::now()) : 0;
@@ -940,67 +1159,46 @@ class OrderController extends Controller
                 }
             }
 
-            return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
+            return compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'delivery_return', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted');
             // return view('orders/details', compact('data', 'sales_order', 'sales_invoice', 'delivery_note', 'items', 'tempItems', 'exists_in_erp', 'isPickingSlipSubmitted'));
         } catch (\Throwable $th) {
-            throw $th;
             return redirect()->back()->with('error', 'An error occured. Please try again');
         }
     }
 
     public function getERPInformation($platform, $order_id){
-        $ecom_customers = [
-            'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
-            'tiktok' => "TIKTOK SHOP PHILIPPINES"
-        ];
-
-        $so_filters = [
-            ['po_no', '=', $order_id],
-            ['customer', '=', $ecom_customers[$platform]]
-        ];
-        
-        $so_filters_json = json_encode($so_filters);
-        $so_parameter = "?filters={$so_filters_json}";
-
-        $sales_order_data = $this->erpOperation('get', 'Sales Order', [], $so_parameter);
-
-        $sales_order = $sales_invoice = $delivery_note = [];
-        $packing_slip_number = null;
-        if(isset($sales_order_data['data']) && count($sales_order_data['data']) > 0){
-            $sales_order_number = $sales_order_data['data'][0]['name'];
-
-            $sales_order = $this->erpOperation('get', 'Sales Order', [], $sales_order_number);
-            $sales_order = isset($sales_order['data']) ? $sales_order['data'] : [];
-
-            $dr_filters = [
-                ['sales_order', '=', $sales_order_number]
+        try {
+            $ecom_customers = [
+                'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+                'tiktok' => "TIKTOK SHOP PHILIPPINES"
             ];
-            
-            $dr_filters_json = json_encode($dr_filters);
-            $dr_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$dr_filters_json}";
-
-            $delivery_note_data = $this->erpOperation('get', 'Delivery Note', [], $dr_parameter);
-            $delivery_note = isset($delivery_note_data['data'][0]) ? $delivery_note_data['data'][0] : [];
-
-            $ps_parameter = "?fields=[\"name\", \"creation\", \"owner\"]&filters={$dr_filters_json}";
-
-            $packing_slip_data = $this->erpOperation('get', 'Packing Slip', [], $ps_parameter);
-            $packing_slip_number = isset($packing_slip_data['data']) && count($packing_slip_data['data']) > 0 ? $packing_slip_data['data'][0]['name'] : null;
-
-            $si_filters = [
-                ['po_no', '=', $order_id]
-            ];
-            
-            $si_filters_json = json_encode($si_filters);
-            $si_parameter = "?fields=[\"name\", \"creation\", \"owner\", \"status\"]&filters={$si_filters_json}";
-
-            $sales_invoice_data = $this->erpOperation('get', 'Sales Invoice', [], $si_parameter);
-            $sales_invoice = isset($sales_invoice_data['data'][0]) ? $sales_invoice_data['data'][0] : [];
+    
+            $customer = $ecom_customers[$platform];
+    
+            $sales_order = $delivery_note = $sales_invoice = $packing_slip = $delivery_return = [];
+            $packing_slip_number = null;
+    
+            $sales_order = SalesOrder::with(['delivery_note' => function ($delivery_note){
+                    return $delivery_note->with(['packing_slips' => function ($packing_slip) {
+                        return $packing_slip->with('items');
+                    }]);
+                }])->with('delivery_return')
+                ->where('customer', $customer)
+                ->where('po_no', $order_id)
+                ->first();
+    
+            $delivery_note = isset($sales_order->delivery_note) ? $sales_order->delivery_note : [];
+            $delivery_return = isset($sales_order->delivery_return) ? $sales_order->delivery_return : [];
+            $packing_slip = isset($delivery_note->packing_slips) ? $delivery_note->packing_slips : [];
+    
+            $sales_invoice = SalesInvoice::where('customer', $customer)->where('po_no', $order_id)->first();
+    
+            return compact('sales_order', 'sales_invoice', 'delivery_note', 'packing_slip', 'delivery_return');
+        } catch (\Throwable $th) {
+            // throw $th;
+            return $th->getMessage();
         }
-
-        return compact('sales_order', 'sales_invoice', 'delivery_note', 'packing_slip_number');
     }
-
     public function getUnpaidOrders(Request $request){
         try {
             if($request->ajax()){
@@ -1048,10 +1246,10 @@ class OrderController extends Controller
                     ->select('name', 'creation', 'parent', 'item_code', 'delivery_date', 'description', 'qty', 'uom', 'rate', 'amount')
                     ->get()->groupBy('parent');
 
-                return view('orders.tbl_pending_sales_invoice', compact('sales_order_data', 'sales_order', 'sales_order_item'));
+                return view('erp.tbl_pending_sales_invoice', compact('sales_order_data', 'sales_order', 'sales_order_item'));
             }
 
-            return view('orders.pending_sales_invoice');
+            return view('erp.pending_sales_invoice');
         } catch (\Throwable $th) {
             // throw $th;
             return redirect()->back()->with(['error' => $th->getMessage()]);
@@ -1075,6 +1273,19 @@ class OrderController extends Controller
     public function countOrders(Request $request, $status = null) {
         try {
             $platform = $request->platform;
+
+            if($status == 'returns'){
+                if($platform == 'tiktok'){
+                    $returns = $this->tiktokGetReturns(100);
+                    $returns = count($returns);
+                }else{
+                    $returns = $this->lazGetReturns();
+                    $returns = $returns->result->total ?? 0;
+                }
+
+                return number_format($returns);
+            }
+
             $lazada_parameters = [
                 'sort_by' => 'created_at',
                 'sort_direction' => 'DESC',
@@ -1086,20 +1297,22 @@ class OrderController extends Controller
                 'page_size' => 10
             ];
     
-            $tiktok_status = $tiktok_status2 = $lazada_count =$tiktok_count = 0;
+            $tiktok_status = $tiktok_status2 = $lazada_count = $tiktok_count = 0;
             if($status){
                 $lazada_parameters['status'] = $status;
 
                 switch ($status) {
                     case 'pending':
+                    case 'packed':
                         $tiktok_status = 100; // Unpaid
                         $tiktok_status2 = 111; // Awaiting Shipment
                         break;
                     case 'ready_to_ship':
-                        $tiktok_status2 = 112; // Awaiting Collection
+                    case 'ready to ship':
+                        $tiktok_status = 112; // Partial
                         break;
                     case 'shipped':
-                        $tiktok_status = 114; // Partially Shipping
+                        $tiktok_status = 114; // Partial
                         $tiktok_status2 = 121; // In Transit
                         break;
                     case 'delivered':
@@ -1121,13 +1334,44 @@ class OrderController extends Controller
             
             if(!$platform || $platform == 'tiktok'){
                 $tiktok_order_data = $this->tiktokGetOrders($tiktok_params);
-                $tiktok_count = isset($tiktok_order_data['data']['total']) ? $tiktok_order_data['data']['total'] : 0;
-                if(!in_array($status, ['canceled', 'packed'])){
-                    $tiktok_params['order_status'] = $tiktok_status2;
-                    $tiktok2 = $this->tiktokGetOrders($tiktok_params);
+                $tiktok_params['order_status'] = $tiktok_status2;
+                $tiktok2 = $this->tiktokGetOrders($tiktok_params);
+
+                if(in_array($status, ['pending', 'packed'])){
+                    $tiktok_order_data = isset($tiktok_order_data['data']['order_list']) ? $tiktok_order_data['data']['order_list'] : [];
+                    $tiktok2 = isset($tiktok2['data']['order_list']) ? $tiktok2['data']['order_list'] : [];
     
-                    $tiktok2_count = isset($tiktok2['data']['total']) ? $tiktok2['data']['total'] : 0;
-                    $tiktok_count += $tiktok2_count;
+                    $tiktok_data = collect($tiktok_order_data)->merge($tiktok2);
+    
+                    $order_ids = collect($tiktok_data)->pluck('order_id');
+                    $sales_orders = SalesOrder::whereIn('po_no', $order_ids)->pluck('name', 'po_no');
+
+                    $tiktok_count = collect($order_ids)->filter(function ($id) use ($status, $sales_orders){
+                        $order_data = $this->tiktokGetOrderDetails([$id]);
+                        if(isset($order_data[0])){
+                            $order_details = $order_data[0];
+                            if($status != 'canceled' && isset($order_details['cancel_reason'])){
+                                return false;
+                            }
+                        }
+
+                        if($status == 'pending'){
+                            return !isset($sales_orders[$id]);
+                        }else{
+                            return isset($sales_orders[$id]);
+                        }
+                    })->count();
+                }else{
+                    $tiktok_count =  $tiktok_order_data['data']['total'] ?? 0;
+
+                    if(!in_array($status, ['canceled'])){
+                        $tiktok_params['order_status'] = $tiktok_status2;
+                        $tiktok2 = $this->tiktokGetOrders($tiktok_params);
+
+                        $tiktok2_count = $tiktok2['data']['total'] ?? 0;
+        
+                        $tiktok_count += $tiktok2_count;
+                    }
                 }
             }
 
@@ -1142,7 +1386,7 @@ class OrderController extends Controller
         try {
             $year = $request->year ?? Carbon::now()->format('Y');
             $month = $request->month ?? Carbon::now()->format('F');
-            $date = Carbon::parse($month.' 1, '.$year);
+            $date = Carbon::parse("$month 1, $year");
 
             if($request->sales_today){
                 $sales = $this->erpGetTotalSales($date, 0);
@@ -1176,8 +1420,8 @@ class OrderController extends Controller
         try {
             $year = $request->year ?? Carbon::now()->format('Y');
             $month = $request->month ?? Carbon::now()->format('F');
-            $start = Carbon::parse($month.' 1,'.$year)->startOfMonth();
-            $end = Carbon::parse($month.' 1,'.$year)->endOfMonth();
+            $start = Carbon::parse("$month 1, $year")->startOfMonth();
+            $end = Carbon::parse("$month 1, $year")->endOfMonth();
 
             $items = $this->erpGetTrendingItems($start, $end);
 

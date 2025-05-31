@@ -10,7 +10,6 @@ use App\Traits\GeneralTrait;
 use App\Traits\LazadaTrait;
 use App\Traits\TKTrait;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 class SettingsController extends Controller
 {    
@@ -26,7 +25,28 @@ class SettingsController extends Controller
             $values = $request->except('_token');
             $filePath = config_path("$platform.php");
 
+            $values['auto_confirm'] = isset($values['auto_confirm']) ? 1 : 0;
+            $values['auto_cancel'] = isset($values['auto_cancel']) ? 1 : 0;
+
+            if($platform == 'erp'){
+                $values['enable_payment_entry'] = isset($values['enable_payment_entry']) ? 1 : 0;
+            }
+
             foreach($values as $key => $value){
+                if($platform == 'erp'){
+                    if(in_array(strtolower($key), ['auto_confirm', 'auto_cancel', 'callback_url', 'client_id'])){
+                        continue;
+                    }
+
+                    $map = [
+                        'base_url' => 'api_url',
+                        'secret_key' => 'api_secret',
+                        'frequency' => 'payment_entry_frequency'
+                    ];
+
+                    $key = isset($map[strtolower($key)]) ? $map[strtolower($key)] : $key;
+                }
+
                 $this->saveConfig(strtoupper($platform."_".$key), $value);
             }
 
@@ -60,21 +80,21 @@ class SettingsController extends Controller
                 $response = $this->lazGenerateAccessToken($request->code);
 
                 $code = $response->code;
-                $message = $response->message;
+                $message = $response->message ?? null;
             }else if($platform == 'tiktok'){
                 $response = $this->tiktokGenerateAccessToken($request->code);
 
                 $code = $response['code'];
-                $message = $response['message'];
+                $message = $response['message'] ?? null;
             }
 
             if($code){
-                return redirect('/settings/api/' . $platform)->with("error", "$code : $message");
+                return redirect("/settings/api/$platform")->with("error", "$code : $message");
             }
             
-            return redirect('/settings/api/' . $platform)->with("success", ucwords($platform).' access token has been generated!');
+            return redirect("/settings/api/$platform")->with("success", ucwords($platform).' access token has been generated!');
         } catch (\Throwable $th) {
-            return redirect('/settings/api/' . $platform)->with("error", 'An error occured while generating '.ucwords($platform).' access token.');
+            return redirect("/settings/api/$platform")->with("error", 'An error occured while generating '.ucwords($platform).' access token.');
         }
     }
 
@@ -126,7 +146,7 @@ class SettingsController extends Controller
     public function loginLogs(Request $request){
         try {
             $logs = $this->getJson('logs.json');
-            $logs = isset($logs['login']) ? $logs['login'] : [];
+            $logs = $logs['login'] ?? [];
 
             $logs = collect($logs)->map(function ($q){
                 $q['last_login'] = Carbon::parse($q['last_login'])->toDateTimeString();

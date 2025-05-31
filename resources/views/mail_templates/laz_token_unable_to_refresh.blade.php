@@ -13,6 +13,14 @@
                 <a href="{{ 'https://lms.fumaco.com/settings/api/lazada' }}">{{ 'https://lms.fumaco.com/settings/api/lazada' }}</a>
             </p>
             <br>
+            <p class="d-block line-height-15px font-size-14pt">
+                Error Details:
+            </p>
+            <ul>
+                @foreach ($data as $title => $message)
+                    <li>{{ "$title - $message" }}</li>
+                @endforeach
+            </ul>
             <hr>
             <b>Fumaco, Inc. / LMS </b><br></br><small>Auto Generated E-mail from LMS - DO NOT REPLY
             </small>

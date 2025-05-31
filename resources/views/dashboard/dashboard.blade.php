@@ -48,7 +48,7 @@
 <section class="content">
     <div class="container-fluid">
         <div class="row">
-            <div class="col-3">
+            <div class="col">
                 <div class="small-box badge-orange">
                     <div class="row p-2">
                         <div class="col-9">
@@ -63,7 +63,7 @@
                     <a href="/orders/lazada" class="small-box-footer text-white">More info <i class="fas fa-arrow-circle-right"></i></a>
                 </div>
             </div>
-            <div class="col-3">
+            <div class="col">
                 <div class="small-box bg-white">
                     <div class="row p-2">
                         <div class="col-9">
@@ -78,7 +78,7 @@
                     <a href="/orders/tiktok" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
                 </div>
             </div>
-            <div class="col-3">
+            <div class="col">
                 <div class="small-box bg-warning">
                     <div class="row p-2">
                         <div class="col-9">
@@ -93,7 +93,23 @@
                     <a href="/orders/unpaid" class="small-box-footer">More info <i class="fas fa-arrow-circle-right"></i></a>
                 </div>
             </div>
-            <div class="col-3">
+            <div class="col">
+                <div class="small-box bg-purple height-88">
+                    <div class="row p-2">
+                        <div class="col-9">
+                            <h3 id="pending-dr-count">0</h3>
+
+                            <p>Pending DR's</p>
+                        </div>
+                        <div class="col-3 d-flex justify-content-center align-items-center">
+                            {{-- <i class="fas fa-chart-line font-size-28pt"></i> --}}
+                            <i class="fas fa-truck font-size-28pt"></i>
+                        </div>
+                    </div>
+                    <a href="/pending_delivery_notes" class="small-box-footer text-white">More info <i class="fas fa-arrow-circle-right"></i></a>
+                </div>
+            </div>
+            <div class="col">
                 <div class="small-box bg-erp-blue height-88">
                     <div class="row p-2">
                         <div class="col-9">
@@ -322,8 +338,20 @@
                 }
             })
         }
-        
 
+        const count_pening_dr = () => {
+            $.ajax({
+                type: 'get',
+                url: `/pending_delivery_note/count`,
+                success: (response) => {
+                    $('#pending-dr-count').text(response.count)
+                },
+                error: (error, xhr, e) => {
+                    showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                }
+            })
+        }
+        
         $(document).on('change', '.trending-filter', function (e){
             e.preventDefault()
             load_trending_tbl()
@@ -335,6 +363,7 @@
         load_chart()
         load_trending_tbl()
         count_unpaid()
+        count_pening_dr()
     })
 </script>
 @endsection

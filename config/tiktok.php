@@ -13,5 +13,8 @@ return [
     "refresh_expires_in" => env('TIKTOK_REFRESH_TOKEN_EXPIRY', ''),
     "last_updated" => env('TIKTOK_TOKEN_LAST_UPDATE', ''),
     "enable_sandbox" => env('TIKTOK_ENABLE_SANDBOX', 1),
-    'shop_cipher' => env('TIKTOK_SHOP_CIPHER', '')
+    'shop_cipher' => env('TIKTOK_SHOP_CIPHER', ''),
+    "auto_confirm" => env('TIKTOK_AUTO_CONFIRM', ''),
+    "confirmation_delay" => env('TIKTOK_CONFIRMATION_DELAY', ''),
+    "auto_cancel" => env('TIKTOK_AUTO_CANCEL', ''),
 ];

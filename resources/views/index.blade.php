@@ -23,11 +23,14 @@
 @endsection
 
 @section('page-header')
-<div class="content-header pb-2">
+<div class="content-header pb-1">
     <div class="container-fluid pl-2 pr-2">
         <div class="row">
             <div class="col-sm-6">
                 <h3>{{ ucwords($platform) }} Order List</h3>
+                @if (config("$platform.auto_confirm"))
+                    <span class="text-muted text-italic">Reminder: <b>Pending</b> Orders will automatically be confirmed {{ config("$platform.confirmation_delay") }} hour(s) after placing the order.</span>
+                @endif
             </div><!-- /.col -->
             <div class="col-sm-6">
                 <ol class="breadcrumb float-sm-right">
@@ -44,16 +47,17 @@
 @php
     $order_statuses = [
         'pending' => 'Pending',
+        'packed' => 'Packed',
         'ready_to_ship' => 'Ready to Ship',
         'shipped' => 'Shipped',
         'delivered' => 'Delivered',
         'canceled' => 'Canceled',
+        'returns' => 'Returns'
     ];
 
     if($platform == 'lazada'){
-        $order_statuses['packed'] = 'Packed';
         $desired_order = [
-            'pending', 'packed', 'ready_to_ship', 'shipped', 'delivered', 'canceled'
+            'pending', 'packed', 'ready_to_ship', 'shipped', 'delivered', 'canceled', 'returns'
         ];
 
         $order_statuses = collect($order_statuses)->sortBy(function ($value, $key) use ($desired_order) {
@@ -66,7 +70,7 @@
             <div class="pt-0 pb-2 d-none d-md-block mt-1 mb-2">
                 <input type="hidden" name="lazada_status" value="pending">
                 <div class="row">
-                    <div class="col-8 col-lg-7">
+                    <div class="col-7">
                         <ul class="nav nav-pills" id="orders-tablist" role="tablist">
                             <li class="nav-item mr-2 ml-0 mb-2 mt-0" data-status="">
                                 <a class="nav-link border font-weight-bold" id="all-tab" data-toggle="pill" href="#custom-all" role="tab" aria-controls="custom-content-below-profile" aria-selected="false">All</a>
@@ -78,11 +82,55 @@
                             @endforeach
                         </ul>
                     </div>
-                    <div class="col-4 col-lg-5">
+                    <div class="col-5">
                         <div class="row mb-2">
                             <div class="w-100">
                                 <div class="d-flex flex-row">
-                                    <div class="col-6 offset-3">
+                                    <div id="confirm-multiple-orders-container" class="col-3 text-center">
+                                        <button class="btn btn-primary p-2 h-100 open-multiple-confirmation-modal font-size-10pt" data-toggle="modal" data-target="#confirm-multiple-orders-modal" disabled>
+                                            <i class="fas fa-check-circle"></i> Confirm Orders&nbsp;
+                                            <div class="d-none spinner-border spinner-border-sm confirm-multiple-orders-spinner"></div>
+                                        </button>
+
+                                        <div class="modal fade" id="confirm-multiple-orders-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                            <div class="modal-dialog modal-lg" role="document">
+                                                <div class="modal-content">
+                                                    <div class="modal-header bg-olive">
+                                                        <h5 class="modal-title" id="exampleModalLabel">Confirm Selected Orders</h5>
+                                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                            <span aria-hidden="true">&times;</span>
+                                                        </button>
+                                                    </div>
+                                                    <div class="modal-body text-left">
+                                                        <table class="table table-bordered">
+                                                            <colgroup>
+                                                                <col style="width: 30%">
+                                                                <col style="width: 20%">
+                                                                <col style="width: 50%">
+                                                            </colgroup>
+                                                            <thead>
+                                                                <tr>
+                                                                    <th>Order Number</th>
+                                                                    <th>Sales Order</th>
+                                                                    <th>Message</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody></tbody>
+                                                        </table>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                                        <button type="button" class="btn btn-primary confirm-selected-orders">
+                                                            Confirm Orders&nbsp;
+                                                            <div class="d-none confirm-multiple-orders-spinner spinner-border spinner-border-sm"></div>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div id="search-container" class="col-5">
                                         <div class="input-group">
                                             <input type="text" name="search" class="form-control" placeholder="Search Order Number...">
                                             <div class="input-group-append">
@@ -90,18 +138,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                    {{-- <div class="col-2">
-                                        @php
-                                            $platforms = ['Lazada', 'Tiktok', 'Shopee']
-                                        @endphp
-                                        <select name="platform" class="form-control text-center">
-                                            <option value="0">Platform</option>
-                                            @foreach ($platforms as $platform)
-                                                <option value="{{ $platform }}">{{ $platform }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div> --}}
-                                    <div class="col-2">
+                                    <div class="col-3">
                                         <select name="sort_dir" class="form-control">
                                             <option value="DESC">Newest</option>
                                             <option value="ASC">Oldest</option>
@@ -176,6 +213,22 @@
             })
         }
 
+        const get_selected_pending_orders = () => {
+            var orders_to_confirm = [];
+            $('input[name="orders_to_confirm"]:checked').each(function() {
+                orders_to_confirm.push($(this).val())
+            })
+
+            return orders_to_confirm
+        }
+
+        const check_selected_orders = () => {
+            var orders_to_confirm = get_selected_pending_orders()
+
+            var disabled = orders_to_confirm.length > 0 ? false : true
+            $('.open-multiple-confirmation-modal').prop('disabled', disabled)
+        }
+
         const loadOrders = (status = null, page = 1, tk_next = null) => {
             const $preloader = $("#custom-preloader" + status)
 
@@ -200,7 +253,12 @@
                     }
                 },
                 error: (error, xhr, e) => {
-                    showNotification("danger", 'An error occured while loading orders.', "fa fa-info")
+                    if (error.status != 401) {
+                        showNotification("danger", 'An error occured while loading orders.', "fa fa-info")
+                    }
+                },
+                complete: () => {
+                    check_selected_orders()
                 }
             });
         }
@@ -239,6 +297,15 @@
             const status = $(this).data('status')
 
             $('input[name="lazada_status"]').val(status)
+
+            if(status != 'pending'){
+                $('#confirm-multiple-orders-container').addClass('d-none')
+                $('#search-container').removeClass('col-5').addClass('col-8')
+            }else{
+                $('#confirm-multiple-orders-container').removeClass('d-none')
+                $('#search-container').addClass('col-5').removeClass('col-8')
+            }
+
             loadOrders(status)
         })
 
@@ -255,7 +322,7 @@
                 type: 'GET',
                 url: '/count_orders/' + status,
                 data: { platform },
-                success: function(response){
+                success: (response) => {
                    if (status) {
                         $('#count-orders-' + status).text(response)
                         if (parseInt(response) <= 0) {
@@ -265,8 +332,10 @@
                         }
                     }
                 },
-                error: (error, xhr, e) => {
-                    showNotification("danger", 'An error occured while counting orders.', "fa fa-info")
+                error: (event, xhr, settings) => {
+                    if (event.status != 401) {
+                        showNotification("danger", 'An error occured while counting orders.', "fa fa-info")
+                    }
                 }
             });
         }
@@ -301,6 +370,7 @@
         countOrders('shipped')
         countOrders('delivered')
         countOrders('canceled')
+        countOrders('returns')
 
         $(document).on('submit', '.print-form', function (e){
             e.preventDefault()
@@ -317,6 +387,78 @@
                     showNotification("danger", 'An error occured while loading orders.', "fa fa-info")
                 }
             })
+        })
+
+        $(document).on('click', 'input[name="orders_to_confirm"]', function (){
+            check_selected_orders()
+        })
+
+        $(document).on('click', '.open-multiple-confirmation-modal', function (e){
+            e.preventDefault()
+            $('#confirm-multiple-orders-modal table tbody').empty()
+
+            var orders_to_confirm = get_selected_pending_orders()
+
+            if(orders_to_confirm.length <= 0){
+                $('.confirm-selected-orders').prop('disabled')
+            }
+
+            orders_to_confirm.forEach((order_number) => {
+                $('#confirm-multiple-orders-modal table tbody').append(
+                    '<tr>' +
+                        `<td>${order_number}</td>` +
+                        `<td class="order-${order_number} soid"></td>` +
+                        `<td class="order-${order_number} err"></td>` +
+                    '</tr>'
+                )
+            })
+        })
+        
+        $(document).on('click', '.confirm-selected-orders', function (e){
+            e.preventDefault()
+
+            var btn = $(this)
+            
+            var orders_to_confirm = get_selected_pending_orders()
+
+            btn.prop('disabled', true)
+            $('.confirm-multiple-orders-spinner').removeClass('d-none')
+
+            if(orders_to_confirm.length <= 0){
+                showNotification('info', 'Nothing to confirm.', 'fa fa-info')
+                return false
+            }
+
+            $.ajax({
+                type: 'post',
+                url: '/orders/{{ $platform }}/confirm_multiple',
+                data: { 
+                    _token: "{{ csrf_token() }}",
+                    orders_to_confirm
+                },
+                success: (response) => {
+                    countOrders('pending')
+                    loadOrders('pending')
+
+                    const { data } = response
+
+                    data.forEach((arr) => {
+                        var { order_number, message, sales_order_id } = arr
+
+                        if(sales_order_id != '-'){
+                            $(`.order-${order_number}.soid`).append(`<a target="_blank" href="{{ config('erp.base_url').'/app/sales-order/' }}${sales_order_id}">${sales_order_id}&nbsp;<i class="fa fa-external-link font-size-9pt"></i></a>`)
+                        }
+                        $(`.order-${order_number}.err`).append(message)
+                    })
+                },
+                error: (error, xhr, e) => {
+                    showNotification("danger", 'An error occured while confirming orders.', "fa fa-info")
+                },
+                complete: () => {
+                    btn.prop('disabled', false)
+                    $('.confirm-multiple-orders-spinner').addClass('d-none')
+                }
+            });
         })
     })
 </script>

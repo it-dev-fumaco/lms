@@ -9,14 +9,26 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Session;
 use Validator;
+use DB;
 use LdapRecord\Models\ActiveDirectory\User;
 use LdapRecord\Container;
 class LoginController extends Controller
 {
     use GeneralTrait;
-    public function loginForm(Request $request){
+
+    private function check_ldap_connection(){
+        try {
+            Container::getDefaultConnection()->connect();
+
+            return true;
+        } catch (\Throwable $th) {
+            //throw $th;
+            return false;
+        }
+    }
+    public function loginForm(){
         $user = Session::get('logged_user');
-        $verified = isset($user['verified']) ? $user['verified'] : 0;
+        $verified = $user['verified'] ?? 0;
         if($user && $verified){
             return redirect('/');
         }
@@ -39,9 +51,21 @@ class LoginController extends Controller
         return compact('locked_out', 'remaining_time');
     }
 
+    public function getBackoffDelay($attempt) {
+        $initialDelay = 2;
+        $maxDelay = 32;
+        $jitterFactor = 0.5; // Jitter factor (0 to 1)
+      
+        $delay = $initialDelay * pow(2, $attempt - 1);
+        $jitter = rand(0, $delay * $jitterFactor);
+      
+        return min($delay + $jitter, $maxDelay);
+    }
+
     public function login(Request $request){
         try {
             $username = str_replace('@fumaco.local', null, $request->email);
+            $username = str_replace('@fumaco.com', null, $username);
             $lock_username = str_replace('.', null, $username);
             $lockoutKey = 'lockout_' . $lock_username;
 
@@ -63,9 +87,7 @@ class LoginController extends Controller
                 return response()->json(['success' => 0, 'message' => 'Your account is temporarily locked for 30 minutes due to several failed login attempts. Please try again later.', 'locked' => $lockoutKey]);
             }
 
-            $rules = array(
-                'email' => 'required'
-            );
+            $rules = ['email' => 'required'];
 
             $validator = Validator::make($request->all(), $rules);
 
@@ -73,49 +95,35 @@ class LoginController extends Controller
                 return response()->json(['success' => 0, 'message' => 'All fields are required.']);
             }
 
-            $full_username = $username . '@fumaco.local';
+            $user = DB::table('tabWarehouse Users')
+                ->where('wh_user', "$username@fumaco.local")->orWhere('wh_user', "$username@fumaco.com")
+                ->first();
 
-            $ldap_groups = env('LDAP_GROUPS', '');
-            $allowedGroups = $ldap_groups ? explode(',', $ldap_groups) : [];
-            $connection = Container::getDefaultConnection();
-            if ($connection->auth()->attempt($full_username, $request->password, true)) {
-                $this->clearLockout($lockoutKey);
-
-                $user = User::findBy('samaccountname', $username);
-
-                $name = ucwords(str_replace('.', ' ', $username));
-                $name = isset($user->cn[0]) ? $user->cn[0] : $name;
-                $groups = $user->groups()->get();
-    
-                $userGroups = [];
-                foreach ($groups as $group) {
-                    array_push($userGroups, $group->getName());
-                }
-
-                $allowedUserGroups = array_intersect($allowedGroups, $userGroups);    
-                $isAllowed = count($allowedUserGroups) > 0 ? true : false;
-    
-                if ($isAllowed) {
-                    $otp = $this->sendOTP($username);
-                    if(!$otp){
-                        return response()->json(['success' => 0, 'message' => 'An error occured while sending OTP. Please try again.']);
-                    }
-
-                    $user_arr = [
-                        'name' => $name,
-                        'username' => $full_username,
-                        'last_login' => Carbon::now()->toDateTimeString(),
-                        'user_group' => collect($allowedUserGroups)->first(),
-                        'verified' => 0
-                    ];
-            
-                    Session::put('logged_user', $user_arr);
-    
-                    return response()->json(['success' => 1, 'message' => 'User allowed.', 'user' => $full_username]);
-                } else {
+            if ($user) {
+                if (!$user->custom_is_lms_user) {
                     Session::forget('logged_user');
+
                     return response()->json(['success' => 0, 'message' => 'User not allowed.']);
                 }
+
+                $otp = $this->sendOTP($username);
+                if(!$otp){
+                    return response()->json(['success' => 0, 'message' => 'An error occured while sending OTP. Please try again.']);
+                }
+
+                $full_username = "$username@fumaco.local";
+                $name = ucwords(str_replace('.', ' ', $username));
+                $user_arr = [
+                    'name' => $name,
+                    'username' => $full_username,
+                    'last_login' => Carbon::now()->toDateTimeString(),
+                    'user_group' => $user->department,//collect($allowedUserGroups)->first(),
+                    'verified' => 0
+                ];
+        
+                Session::put('logged_user', $user_arr);
+
+                return response()->json(['success' => 1, 'message' => 'User allowed.', 'user' => $full_username]);
             } else {
                 Session::forget('logged_user');
 
@@ -145,13 +153,12 @@ class LoginController extends Controller
 
                 $this->failedLogin($log);
 
-                sleep(5);
+                sleep($this->getBackoffDelay($attempts));
                 return response()->json(['success' => 0, 'message' => $error]);
-                // return redirect()->back()->withErrors($error)->withInput($request->except('password'));
             }
         } catch (\Throwable $th) {
             Session::forget('logged_user');
-            throw $th;
+            // throw $th;
             return response()->json(['success' => 0, 'message' => 'An error occured. Please try again']);
             // return redirect()->back()->withErrors('An error occured. Please try again')->withInput($request->except('password'));
         }
@@ -188,7 +195,7 @@ class LoginController extends Controller
         $user_arr = Session::get('logged_user');
 
         $log_data = $this->getJson('logs.json');
-        $log_data = isset($log_data['login']) ? $log_data['login'] : [];
+        $log_data = $log_data['login'] ?? [];
 
         $log_data = collect($log_data)->merge([$user_arr]);
 

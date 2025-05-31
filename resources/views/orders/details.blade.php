@@ -39,6 +39,12 @@
                 <div class="row p-3">
                     @php
                         $shipping_address = $data->address_shipping;
+
+                        $address_line_1_arr = [$shipping_address->address1, $shipping_address->address2, $shipping_address->address3, $shipping_address->address4];
+                        $address_line_1 = collect($address_line_1_arr)->filter()->implode(', ');
+
+                        $address_line_2_arr = [$shipping_address->address5, $shipping_address->city, $shipping_address->country];
+                        $address_line_2 = collect($address_line_2_arr)->filter()->implode(', ');
                     @endphp
                     <div class="col-12 col-md-4">
                         <h5 class="font-weight-bold border-bottom pb-1">Buyer Information</h5>
@@ -50,8 +56,8 @@
                     <div class="col-12 col-md-5 pt-4 pt-md-0">
                         <h5 class="font-weight-bold border-bottom pb-1">Shipping Information</b></h5>
                         <small class="text-muted d-block mt-1">Detailed Address</small>
-                        <span class="d-block">{{ $shipping_address->address1 }}, {{ $shipping_address->address2 }}, {{ $shipping_address->address3 }}, {{ $shipping_address->address4 }}, </span>
-                        <span class="d-block">{{ $shipping_address->address5 }}, {{ $shipping_address->city }}, {{ $shipping_address->country }}</span>
+                        <span class="d-block">{{ $address_line_1 ? "$address_line_1," : '-' }}</span>
+                        <span class="d-block">{{ $address_line_2 }}</span>
                         <small class="text-muted d-block mt-1">Receiver Name</small>
                         <span class="d-block">{{ $shipping_address->full_name }} (+{{ $shipping_address->phone }})</span>
                     </div>
@@ -72,6 +78,10 @@
             $status = $data->statuses[$max_status];
             $status = $status == 'delivered' && $sales_invoice ? 'Completed' : $status;
             $status = str_replace('_', ' ', $status);
+
+            if($platform == 'tiktok' && $status == 'pending' && $sales_order){
+                $status = 'packed';
+            }
 
             $all_items_exists_in_erp = collect($exists_in_erp)->min();
 
@@ -123,6 +133,7 @@
                     @if ($sales_order)
                         <div class="col-4">
                             @php
+                                $sales_order['status'] = $delivery_return ? 'Return' : $sales_order['status'];
                                 switch ($sales_order['status']) {
                                     case 'Completed':
                                         $so_badge = 'success';
@@ -156,51 +167,52 @@
                             <small>{{ Carbon\Carbon::parse($sales_order['creation'])->format('M. d, Y - h:i A') }}</small>
                         </div>
                     @else
-                        @if (in_array($status, ['packed', 'delivered']) && $all_items_exists_in_erp && !$is_production)
-                        <div class="col-12 text-center">
-                            <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
-                                <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Sales Order</small>
-                            </a>
-                        </div>
-                        <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                            <div class="modal-dialog" role="document">
-                                <div class="modal-content text-left">
-                                    <form action="/create/sales_order" class="trigger-form" method="post">
-                                        @csrf
-                                        <div class="modal-header bg-success">
-                                            <h5 class="modal-title font-weight-bold">Create a Sales Order</h5>
-                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                            <span aria-hidden="true">&times;</span>
-                                            </button>
-                                        </div>
-                                        <div class="modal-body text-center">
-                                            <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
-                                            <input type="hidden" name="order_number" value="{{ $data->order_number }}">
-                                            <input type="hidden" name="platform" value="{{ $platform }}">
-                                            
-                                            <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
-                                                <span class="sr-only">Loading...</span>
+                        @if (in_array($status, ['packed', 'delivered', 'returned']) && $all_items_exists_in_erp && !$is_production)
+                            <div class="col-12 text-center">
+                                <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#sync-order-to-erp-modal">
+                                    <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Sales Order</small>
+                                </a>
+                            </div>
+                            <div class="modal fade" id="sync-order-to-erp-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                <div class="modal-dialog" role="document">
+                                    <div class="modal-content text-left">
+                                        <form action="/create/sales_order" class="trigger-form" method="post">
+                                            @csrf
+                                            <div class="modal-header bg-success">
+                                                <h5 class="modal-title font-weight-bold">Create a Sales Order</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                <span aria-hidden="true">&times;</span>
+                                                </button>
                                             </div>
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                            <button type="submit" class="btn btn-primary">
-                                                <i class="fa fa-plus"></i> Create
-                                            </button>
-                                        </div>
-                                    </form>
+                                            <div class="modal-body text-center">
+                                                <p>Create a Sales Order from <b>Order#: {{ $data->order_number }}</b>?</p>
+                                                <input type="hidden" name="order_number" value="{{ $data->order_number }}">
+                                                <input type="hidden" name="platform" value="{{ $platform }}">
+                                                
+                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                    <span class="sr-only">Loading...</span>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="fa fa-plus"></i> Create
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
                         @else
-                        <div class="col-12 text-center">
-                            <small class="text-muted text-center text-uppercase d-block">No Sales Order found</small>
-                        </div>
+                            <div class="col-12 text-center">
+                                <small class="text-muted text-center text-uppercase d-block">No Sales Order found</small>
+                            </div>
                         @endif
                     @endif
                     @if ($delivery_note)
                         <div class="col-4">
                             @php
+                                $delivery_note['status'] = $delivery_return ? 'Return' : $delivery_note['status'];
                                 switch ($delivery_note['status']) {
                                     case 'Approved':
                                     case 'Completed':
@@ -229,8 +241,77 @@
                             <small class="text-muted d-block">Created At</small>
                             <small>{{ Carbon\Carbon::parse($delivery_note['creation'])->format('M. d, Y - h:i A') }}</small>
                         </div>
+                    @elseif($sales_order)
+                        <div class="col-8">
+                            <div class="col-12 text-center">
+                                <a href="#" class="text-uppercase mb-0" data-toggle="modal" data-target="#create-dr-modal">
+                                    <small><i class="fa fa-plus font-size-8pt"></i>&nbsp;&nbsp;Create Delivery Receipt</small>
+                                </a>
+                            </div>
+                            <div class="modal fade" id="create-dr-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                <div class="modal-dialog" role="document">
+                                    <div class="modal-content text-left">
+                                        <form action="/create/delivery_receipt" class="trigger-form" method="post">
+                                            @csrf
+                                            <div class="modal-header bg-success">
+                                                <h5 class="modal-title font-weight-bold">Create a Delivery Receipt</h5>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                <span aria-hidden="true">&times;</span>
+                                                </button>
+                                            </div>
+                                            <div class="modal-body text-center">
+                                                <p>Create a Delivery Receipt for <b>Sales Order#: {{ $sales_order['name'] }}</b>?</p>
+                                                <input type="hidden" name="sales_order" value="{{ $sales_order['name'] }}">
+                                                
+                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                    <span class="sr-only">Loading...</span>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="fa fa-plus"></i> Create
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     @endif
-                    @if ($sales_invoice)
+                    @if ($delivery_return)
+                        <div class="col-4">
+                            @php
+                                switch ($delivery_return['status']) {
+                                    case 'Approved':
+                                    case 'Completed':
+                                        $dr_badge = 'success';
+                                        break;
+                                    case 'Draft':
+                                        $dr_badge = 'danger';
+                                        break;
+                                    default:
+                                        $dr_badge = 'secondary';
+                                        break;
+                                }
+
+                                $owner = explode('@', $delivery_return['owner']);
+                                $owner = str_replace('.', ' ', $owner[0]);
+
+                                $dr_url = config('erp.base_url').'/app/delivery-note/'.$delivery_return['name'];
+                            @endphp
+                            <small class="text-muted d-block">Delivery Return</small>
+                            <span class="font-weight-bold d-block mb-1">
+                                <span id="delivery-note"><a href="{{ $dr_url }}" target="_blank">{{ $delivery_return['name'] }}&nbsp;<i class="fa fa-external-link font-size-9pt"></i></a></span>
+                                <span class="badge badge-{{ $dr_badge }}">{{ $delivery_return['status'] }}</span>
+                            </span>
+                            <small class="text-muted d-block">Created By</small>
+                            <span class="text-capitalize d-block mb-1">{{ $owner }}</span>
+                            <small class="text-muted d-block">Created At</small>
+                            <small>{{ Carbon\Carbon::parse($delivery_return['creation'])->format('M. d, Y - h:i A') }}</small>
+                        </div>
+                    @elseif(!$delivery_return && $sales_invoice)
+                        {{-- Display Sales Invoice information if there are no DR for returns --}}
                         <div class="col-4">
                             @php
                                 switch ($sales_invoice['status']) {
@@ -282,9 +363,14 @@
                                     </div>
                                     <div class="col-11">
                                         <h5>
-                                            <b>Order #: <a href="{{ $platform_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link font-size-11pt"></i></a></b> <span class="text-capitalize badge badge-{{ $badge }}">{{ $status }}</span>
+                                            <b>Order #: <a href="{{ $platform_url }}" target="_blank">{{ $data->order_number }} <i class="fa fa-external-link font-size-11pt"></i></a></b>&nbsp;&nbsp;<span class="text-capitalize badge badge-{{ $badge }}">{{ $status }}</span>
                                         </h5>
                                         <h6 class="d-block text-muted">Created At: {{ Carbon\Carbon::parse($data->created_at)->format('M. d, Y - h:i A') }}</h6>
+                                    </div>
+                                    <div class="col-12 py-2">
+                                        @if(in_array($data->status, ['returned', 'canceled']))
+                                            <small class="text-muted d-block mt-1">Reason for Cancellation/Return: {{ isset($data->cancel_reason) ? $data->cancel_reason : '-' }}</small>
+                                        @endif
                                     </div>
                                 </div>
                             </div>
@@ -329,8 +415,7 @@
                                             </form>
                                         </div>
                                     @endif
-                                    
-                                    @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill']) && $status == 'packed' && $isPickingSlipSubmitted)
+                                    @if ($sales_order && in_array($sales_order['status'], ['To Deliver', 'To Deliver and Bill', 'To Bill']) && $status == 'packed' && $isPickingSlipSubmitted)
                                         <button class="btn btn-sm btn-primary font-responsive" data-toggle="modal" data-target="#arrange-modal">
                                             <i class="fas fa-dolly-flatbed"></i> Ready to Ship
                                         </button>
@@ -348,8 +433,12 @@
                                                         </div>
                                                         <div class="modal-body text-center">
                                                             <p>Set Order <b>{{ $data->order_id }}</b>  as "<b>Ready to Ship</b>"?</p>
-                                                            <input type="hidden" name="drNoteId" required value="{{ $delivery_note ? $delivery_note['name'] : '' }}">
-                                                            <input type="hidden" name="orderId" required value="{{ $data->order_id }}">
+                                                            <div class="d-none">
+                                                                <input type="text" name="drNoteId" required value="{{ $delivery_note ? $delivery_note['name'] : '' }}">
+                                                                <input type="text" name="orderId" required value="{{ $data->order_id }}">
+                                                                <input type="text" name="platform" required value="{{ $platform }}">
+                                                                <input type="text" name="salesOrderId" value="{{ $sales_order['name'] }}">
+                                                            </div>
                                                             <div class="callout callout-info">
                                                                 <small><b>* Note: Updating this order will automatically submit its Delivery Receipt</b></small>
                                                             </div>
@@ -409,6 +498,104 @@
                                             </div>
                                         </div>
                                     @endif
+
+                                    @if ($status == 'canceled' && ($sales_order && $sales_order->docstatus == 1 || $delivery_note && $delivery_note->docstatus == 1 || $sales_invoice && $sales_invoice->docstatus == 1))
+                                        <button class="btn btn-sm btn-danger font-responsive" data-toggle="modal" data-target="#cancel-modal"> 
+                                            <i class="fa fa-times"></i> Cancel Transactions in ERP
+                                        </button>
+
+                                        <div class="modal fade" id="cancel-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                            <div class="modal-dialog" role="document">
+                                                <form action="/cancel_order" class="trigger-forms" method="POST">
+                                                    @csrf
+                                                    <div class="modal-content">
+                                                        <div class="modal-header bg-danger">
+                                                            <h5 class="modal-title">Cancel Transactions in ERP</h5>
+                                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                            <span aria-hidden="true">&times;</span>
+                                                            </button>
+                                                        </div>
+                                                        <div class="modal-body text-center">
+                                                            <p>Cancel Transactions in ERP of Order <b>{{ $data->order_id }}</b>?</p>
+                                                            <div class="d-none">
+                                                                <input type="text" name="orderId" required value="{{ $data->order_id }}">
+                                                                <input type="text" name="platform" required value="{{ $platform }}">
+                                                            </div>
+                                                            <div class="callout callout-danger">
+                                                                <small><b>* Note: This action cannot be undone</b></small>
+                                                            </div>
+
+                                                            <div class="text-center">
+                                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                                    <span class="sr-only">Loading...</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                            <button type="submit" class="btn btn-danger"><i class="fas fa-check"></i> Cancel Transactions in ERP</button>
+                                                        </div>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    @endif
+
+                                    @php
+                                        $allow_return = 0;
+                                        if($platform == 'tiktok'){
+                                            if(($delivery_note && $delivery_note->docstatus == 1 && $data->return_id && $status != 'refund completed')){
+                                                $allow_return = 1;
+                                            }
+                                        }else{
+                                            if(!$delivery_return && ($delivery_note && $delivery_note->docstatus == 1 || $sales_order && $sales_order->docstatus == 1)){
+                                                $allow_return = 1;
+                                            }
+                                        }
+                                    @endphp
+
+                                    @if($allow_return)
+                                        <button class="btn btn-sm btn-secondary font-responsive" data-toggle="modal" data-target="#return-modal">
+                                            <i class="fas fa-exchange-alt"></i>&nbsp;&nbsp;Return Order
+                                        </button>
+
+                                        <div class="modal fade" id="return-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                            <div class="modal-dialog" role="document">
+                                                <form action="/return_order" class="trigger-forms" method="POST">
+                                                    @csrf
+                                                    <div class="modal-content">
+                                                        <div class="modal-header bg-secondary">
+                                                            <h5 class="modal-title">Return Order</h5>
+                                                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                            <span aria-hidden="true">&times;</span>
+                                                            </button>
+                                                        </div>
+                                                        <div class="modal-body text-center">
+                                                            <p>Return Order <b>{{ $data->order_id }}</b>?</p>
+                                                            <div class="d-none">
+                                                                <input type="text" name="orderId" required value="{{ $data->order_id }}"> 
+                                                                <input type="text" name="return_id" required value="{{ $data->return_id }}">
+                                                                <input type="text" name="platform" required value="{{ $platform }}">
+                                                            </div>
+                                                            <div class="callout callout-secondary">
+                                                                <small><b>* Note: This action cannot be undone</b></small>
+                                                            </div>
+
+                                                            <div class="text-center">
+                                                                <div class="action-preloader spinner-border spinner-border-sm d-none" role="status">
+                                                                    <span class="sr-only">Loading...</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
+                                                            <button type="submit" class="btn btn-primary"><i class="fas fa-check"></i> Return Order</button>
+                                                        </div>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    @endif
                                 @endif
 
                                 <div class="btn-group">
@@ -419,7 +606,7 @@
                                         @if (in_array($status, ['packed', 'ready to ship']))
                                         <button class="dropdown-item" type="button" data-toggle="modal" data-target="#print-all-modal">Print All AWB</button>
                                         @endif
-                                        @if ($sales_order)
+                                        @if ($sales_order && $sales_order->docstatus == 1)
                                             <a href="/orders/lazada/utils/print/sales_order/{{ $sales_order['name'] }}" target="_blank" class="dropdown-item">Print Sales Order</a>
                                         @else
                                             <button class="dropdown-item" type="button" disabled>Print Sales Order</button>
@@ -547,81 +734,6 @@
                                     <button class="btn btn-sm btn-secondary font-responsive track-order" data-id="{{ $data->order_number }}" data-platform="{{ $platform }}"><i class="fa fa-map-marker"></i> Track Order</button>
                                 @endif
 
-                                {{-- <div class="modal fade" id="print-receiving-copy-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                    <div class="modal-dialog modal-xl" role="document">
-                                        <div class="modal-content">
-                                            <div class="modal-header bg-info">
-                                                <h5 class="modal-title" id="exampleModalLabel">Print Receiving Copy</h5>
-                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                    <span aria-hidden="true">&times;</span>
-                                                </button>
-                                            </div>
-                                            <div class="modal-body text-left">
-                                                <div id="receiving-copy" class="col-12 p-0 height-11in">
-                                                    <div class="row">
-                                                        <div class="col-3 border-top-solid-30px-84D195"></div> 
-                                                        <div class="col-3 border-top-solid-30px-DAA3DB"></div> 
-                                                        <div class="col-6 row p-0" >
-                                                            <div class="col-11 h-100 border-top-solid-30px-A1B6DB"></div> 
-                                                            <div class="col-1 h-100 border-top-solid-30px-EDA2A4"></div> 
-                                                        </div>
-    
-                                                        <div class="col-12">
-                                                            <span class="receiving_copy__header_text text-uppercase">
-                                                                <b>Seller</b><span class="font-weight-100">Center</span>
-                                                            </span> <br>
-                                                            <b class="receiving_copy__merchant" >Merchant name: Fumaco, Inc.</b>
-                                                            <br>
-                                                            <br>
-                                                            <p class="receiving_copy__header_date">Carrier manifest printed on: {{ Carbon\Carbon::now()->format('d M Y h:i') }}</p>
-                                                            <br>
-                                                            <br>
-                                                            <table class="table">
-                                                                <tr>
-                                                                    <th class="p-2 receiving_copy__font_size border border-dark">Order Number</th>
-                                                                    <th class="p-2 receiving_copy__font_size border border-dark">Parcel Tracking Number</th>
-                                                                    <th class="p-2 receiving_copy__font_size border border-dark">Number of Pieces in Parcel</th>
-                                                                </tr>
-                                                                @foreach ($items as $tracking_code => $order_items)
-                                                                    @php
-                                                                        $total_qty_in_parcel = 0;
-                                                                        foreach ($order_items as $item_code => $item){
-                                                                            $total_qty_in_parcel += $item['qty'];
-                                                                        }
-                                                                    @endphp
-                                                                    <tr>
-                                                                        <td class="p-2 receiving_copy__font_size border border-dark">{{ $data->order_number }}</th>
-                                                                        <td class="p-2 receiving_copy__font_size border border-dark">{{ $tracking_code }}</th>
-                                                                        <td class="p-2 receiving_copy__font_size border border-dark">{{ $total_qty_in_parcel }}</th>
-                                                                    </tr>
-                                                                @endforeach
-                                                            </table>
-                                                            <br>
-                                                            <div class="border p-2 col-6 receiving_copy__font_size">
-                                                                Total Number of Parcels: {{ count($items) }}
-                                                            </div>
-                                                            <br>
-                                                            <div class="border col-6 receiving_copy__font_size height-121px">
-                                                                Date: {{ Carbon\Carbon::now()->format('d M Y h:i') }}
-                                                            </div>
-                                                            <div class="border col-6 receiving_copy__font_size height-121px">
-                                                                Signature of LEX Driver
-                                                            </div>
-                                                            <div class="border col-6 receiving_copy__font_size height-121px">
-                                                                Signature of Authorized Seller Personnel
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="fas fa-times"></i> Close</button>
-                                                <button type="button" class="btn btn-primary print-receiving-copy"><i class="fas fa-print"></i> Print</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div> --}}
- 
                                 <div class="modal fade" id="print-all-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                     <div class="modal-dialog" role="document">
                                         <div class="modal-content">
@@ -664,6 +776,7 @@
                                             <div class="modal-content">
                                                 <form action="/save_barcodes" method="post">
                                                     @csrf
+                                                    <input type="hidden" name="platform" value="{{ $platform }}">
                                                     <div class="modal-header bg-warning">
                                                         <h5 class="modal-title font-weight-bold">Register SKU's in ERP</h5>
                                                         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
@@ -676,7 +789,7 @@
                                                                 <b>Item</b>
                                                             </div>
                                                             <div class="col-6 col-md-4 p-2 border">
-                                                                <b>Lazada SKU</b>
+                                                                <b>Shop SKU</b>
                                                             </div>
                                                             <div class="col-6 col-md-4 p-2 border">
                                                                 <b>ERP Item Code</b>
@@ -985,6 +1098,7 @@
                     url: form.attr('action'),
                     data: form.serialize(),
                     success: (response) => {
+                        // console.log(response)
                         location.reload()
                         $('.modal').modal('hide')
                         form.find('.action-preloader').addClass('d-none')

@@ -36,14 +36,14 @@
                         </div>
                     </div>
                 </div>
-                <div class="input-group mb-3">
+                {{-- <div class="input-group mb-3">
                     <input type="password" name="password" class="form-control" placeholder="Password" required>
                     <div class="input-group-append">
                         <div class="input-group-text">
                             <span class="fas fa-lock"></span>
                         </div>
                     </div>
-                </div>
+                </div> --}}
                 @if ($errors->any())
                     <div class="input-group mb-2">
                         @foreach ($errors->all() as $error)
@@ -51,6 +51,7 @@
                         @endforeach
                     </div>
                 @endif
+                <span id="login-error" class="text-danger d-none font-size-10pt"></span>
                 <div class="row">
                     <div class="col-12">
                         <button type="submit" id="submit-btn" class="btn btn-primary btn-block">
@@ -148,7 +149,7 @@
                         console.log('cleared!');
                     },
                     error: (error) => {
-                        showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                        showNotification("danger", 'An error occured. Please refresh the page and try again.', "fa fa-info")
                     }
                 })
             }
@@ -162,7 +163,7 @@
                         showNotification("success", 'OTP has been sent. Please check your email.', "fa fa-info")
                     },
                     error: (error, xhr, e) => {
-                        showNotification("danger", 'An error occured. Please try again.', "fa fa-info")
+                        showNotification("danger", 'An error occured. Please refresh the page and try again.', "fa fa-info")
                     }
                 })
             }
@@ -223,18 +224,23 @@
                         }
 
                         if(!data.success){
-                            showNotification('danger', data.message, 'fa fa-info')
+                            let err_message = typeof data.message === "undefined" ? 'An error occured. Please refresh the page and try again.' : data.message
+                            // showNotification('danger', err_message, 'fa fa-info')
+                            $('#login-error').removeClass('d-none').text(err_message)
                             return false
                         }
+                        $('#login-error').addClass('d-none').text('')
 
                         const username = data.user
 
                         $('.recipient').attr('data-recipient', username.split('@')[0])
                         $('.user-email').text(username.replace(/(?<=.).(?=[^@]*?@)/g, '*').replace('local', 'com'))
-                        $('#myTab a[href="#verify-tab"]').tab('show')
+                        $('#login-tab').removeClass('show').removeClass('active')
+                        $('#verify-tab').addClass('show').addClass('active')
                     },
                     error: (error, xhr, system) => {
-                        showNotification('danger', xhr.error, 'fa fa-info')
+                        let err_message = typeof xhr.error === "undefined" ? 'An error occured. Please refresh the page and try again.' : xhr.error
+                        $('#login-error').removeClass('d-none').text(err_message)
                         $('#login-overlay').addClass('d-none').removeClass('d-flex')
                     }
                 })
@@ -251,15 +257,17 @@
                     success: (data) => {
                         $('#verify-overlay').addClass('d-none').removeClass('d-flex')
                         if(!data.success){
-                            showNotification('danger', data.message, 'fa fa-info')
+                            let err_message = typeof data.message === "undefined" ? 'An error occured. Please refresh the page and try again.' : data.message
+                            showNotification('danger', err_message, 'fa fa-info')
                             return false
                         }
 
-                        showNotification('success', "Verified!", 'fa fa-info')
                         location.reload()
+                        showNotification('success', "Verified!", 'fa fa-info')
                     },
                     error: (error, xhr, system) => {
-                        showNotification('danger', xhr.error, 'fa fa-info')
+                        let err_message = typeof xhr.error === "undefined" ? 'An error occured. Please refresh the page and try again.' : xhr.error
+                        showNotification('danger', err_message, 'fa fa-info')
                         $('#verify-overlay').addClass('d-none').removeClass('d-flex')
                     }
                 })

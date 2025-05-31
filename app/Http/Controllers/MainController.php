@@ -2,7 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Item;
+use App\Models\ItemImages;
+use App\Models\SalesInvoice;
+use App\Models\DeliveryNote;
 use App\Traits\ERPTrait;
+use Carbon\Carbon;
+use ErrorException;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Session;
@@ -19,7 +25,7 @@ class MainController extends Controller
         if(Session::has('logged_user')){
             $user_data = Session::get("logged_user");
             $username = isset($user_data['username']) ? ucwords(str_replace('.', ' ', $user_data['username'])) : null;
-            $user = isset($user_data['name']) ? $user_data['name'] : $username;
+            $user = $user_data['name'] ?? $username;
             $group = $user_data['user_group'];
         }
 
@@ -78,7 +84,7 @@ class MainController extends Controller
             $item_data = $barcodes = [];
             if($item_code){
                 $item_data = $this->erpOperation('get', 'Item', [], $item_code);
-                $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+                $item_data = $item_data['data'] ?? [];
     
                 $parameters = [
                     ['item_code', '=', $item_code]
@@ -91,7 +97,7 @@ class MainController extends Controller
                 $item_data['item_image_path'] = $item_image;
                 
                 $barcodes = collect($item_data['barcodes'])->groupBy('customer');
-                $barcodes = isset($barcodes['LAZADA E-SERVICES PHILIPPINES, INC.']) ? $barcodes['LAZADA E-SERVICES PHILIPPINES, INC.'] : [];
+                $barcodes = $barcodes['LAZADA E-SERVICES PHILIPPINES, INC.'] ?? [];
             }
 
             return view('modal_item_list', compact('product_details', 'item_data', 'barcodes', 'item_image', 'item_code'));
@@ -119,28 +125,17 @@ class MainController extends Controller
 
     public function getItems(Request $request){
         $search_string = $request->q;
-        $parameters = [
-            ['disabled', '=', 0],
-            ['has_variants', '=', 0],
-            // ['is_stock_item', '=', 1]
-        ];
 
-        if($search_string){
-            $parameters = collect($parameters)->push(['item_code', 'like', "%$search_string%"]);
-        }
+        $items = DB::table('tabItem')->where('disabled', 0)->where('has_variants', 0)
+            ->when($search_string, function ($q) use ($search_string){
+                return $q->where('name', 'LIKE', "%$search_string%");
+            })->select('name', 'item_code', 'description', 'item_image_path', 'item_classification')->get();
 
-        $parameters = json_encode($parameters);
-
-        $response = $this->erpOperation('get', 'Item', [], '?fields=["name", "item_code", "item_name", "description", "item_image_path", "item_classification"]&limit_page_length=10&filters='.$parameters);
-        $items = [];
-
-        if(isset($response['data'])){
-            $items = collect($response['data'])->map(function ($item){
-                $item['id'] = $item['item_code'];
-                $item['text'] = $item['item_code'].' - '.strip_tags($item['description']);
-                return $item;
-            });
-        }
+        $items = collect($items)->map(function ($item){
+            $item->id = $item->item_code;
+            $item->text = $item->item_code. ' - ' . strip_tags($item->description);
+            return $item;
+        });
         
         return response()->json(compact('items'));
     }
@@ -150,27 +145,55 @@ class MainController extends Controller
             $barcodes = $request->barcodes;
             $item = $request->item;
 
+            $ecom_customers = [
+                'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+                'tiktok' => "TIKTOK SHOP PHILIPPINES"
+            ];
+
+            $customer = $ecom_customers[$request->platform];
+
+            $items = Item::whereIn('item_code', $item)->get()->groupBy('item_code');
+
             foreach($barcodes as $key => $barcode){
                 if(isset($item[$key])){
                     $item_code = $item[$key];
 
-                    $item_data = $this->erpOperation('get', 'Item', [], $item_code);
-                    $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+                    if(!isset($items[$item_code])){
+                        continue;
+                    }
 
-                    $item_data['barcodes'] = collect($item_data['barcodes'])->push([
-                        'barcode' => $barcode,
-                        'customer' => 'LAZADA E-SERVICES PHILIPPINES, INC.'
-                    ]);
+                    $item_data = $items[$item_code][0];
+                    $item_data->barcodes = [compact('customer', 'barcode')];
 
                     $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
 
                     if (!isset($response['data'])) {
-                        $error = 'An error occurred. Please try again';
-                        $serverMessages = json_decode($response['_server_messages'], true);
+                        if(isset($response['exc_type']) && $response['exc_type'] == 'TimestampMismatchError'){
+                            $item_details = $this->erpOperation('get', 'Item', [], $item_code);
+                            if(!isset($item_details['data'])){
+                                $error = isset($response['exception']) ? $response['exception'] : 'An error occurred. Please try again';
+                                throw new \ErrorException($error);
+                            }
+
+                            $item_data = $item_details['data'];
+                            $item_data['barcodes'] = collect($item_data['barcodes'])->merge([compact('customer', 'barcode')]);
+
+                            $item_data['item_defaults'] = collect($item_data['item_defaults'])->map(function ($item) {
+                                if(!isset($item['default_warehouse']) || !$item['default_warehouse']){
+                                    $item['default_warehouse'] = $item['company'] == 'FUMACO Inc.' ? 'Finished Goods - FI' : 'Finished Goods - FU';
+                                }
                     
-                        if (!empty($serverMessages) && isset($serverMessages[0]['message'])) {
-                            $error = $serverMessages[0]['message'];
+                                return $item;
+                            });
+
+                            $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
+
+                            if(!isset($response['data'])){
+                                $error = isset($response['exception']) ? $response['exception'] : 'An error occurred. Please try again';
+                                throw new \ErrorException($error);
+                            }
                         }
+                        $error = isset($response['exception']) ? $response['exception'] : 'An error occurred. Please try again';
                     
                         throw new \ErrorException($error);
                     }
@@ -185,7 +208,7 @@ class MainController extends Controller
 
     private function clearSKU($item_code, $customer){
         $item_data = $this->erpOperation('get', 'Item', [], $item_code);
-        $item_data = isset($item_data['data']) ? $item_data['data'] : [];
+        $item_data = $item_data['data'] ?? [];
 
         $item_barcodes = collect($item_data['barcodes'])->where('customer', '!=', $customer);
 
@@ -228,20 +251,19 @@ class MainController extends Controller
             $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
 
             if(!isset($response['data'])){
-                throw new \ErrorException('An error occured. Please try again.');
+                $err = isset($response['exception']) ? $response['exception'] : 'An error occured. Please try again.';
+                throw new \ErrorException($err);
             }
 
             return response()->json([
                 'success' => 1,
                 'message' => 'Item SKU has been updated'
             ]);
-
         } catch (\Throwable $th) {
             return response()->json([
                 'success' => 0,
-                'message' => 'An error occured. Please try again.'
+                'message' => $th->getMessage()
             ]);
-
         }
     }
 
@@ -252,7 +274,6 @@ class MainController extends Controller
 
             return response()->json(['success' => 1, 'message' => 'Items Synced!']);
         } catch (\Throwable $th) {
-            throw $th;
             return response()->json(['success' => 0, 'message' => 'An error occured. Please try again.']);
         }
     }
@@ -307,8 +328,281 @@ class MainController extends Controller
 
             return redirect()->back()->with('success', 'Sales Order Created!');
         } catch (\Throwable $th) {
-            throw $th;
             return redirect()->back()->with('error', $th->getMessage());
+        }
+    }
+
+    public function createDeliveryNote(Request $request){
+        try {
+            $sales_order = $request->sales_order;
+            if (!isset($sales_order)) {
+                return redirect()->back()->with('error', 'Sales Order is required!');
+            }
+            
+            $this->erpCreateDeliveryNote($sales_order);
+
+            return redirect()->back()->with('success', 'Delivery Receipt Created!');
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', $th->getMessage());
+        }
+    }
+
+    public function pendingDRCount(){
+        try {
+            $customers = [
+                "LAZADA E-SERVICES PHILIPPINES, INC.",
+                "TIKTOK SHOP PHILIPPINES",
+                'SHOPEE PHILIPPINES'
+            ];
+
+            $count = DeliveryNote::whereIn('customer', $customers)->where('docstatus', 0)->where('status', 'Draft')->count();
+            return response()->json(compact('count'));
+        } catch (\Throwable $th) {
+            return redirect()->json(['message' => 'An error occured while fetching Pending DR'], 500);
+        }
+    }
+
+    public function getPendingDR(Request $request){
+        try {
+            if($request->ajax()){
+                $customers = [
+                    "LAZADA E-SERVICES PHILIPPINES, INC.",
+                    "TIKTOK SHOP PHILIPPINES",
+                    'SHOPEE PHILIPPINES'
+                ];
+
+                if($request->customer){
+                    $customers = [$request->customer];
+                }
+    
+                $delivery_notes = DeliveryNote::where('docstatus', 0)
+                    ->whereIn('customer', $customers)
+                    ->when($request->search, function ($q) use ($request) {
+                        return $q->where('name', 'LIKE', "%$request->search%");
+                    })
+                    ->whereHas('parent_sales_order', function ($query) {
+                        $query->where('docstatus', '<', 2);
+                    })
+                    ->with(['items', 'parent_sales_order'])
+                    ->with('packing_slips', function ($packing_slip) {
+                        return $packing_slip->with('items');
+                    })
+                    ->orderByDesc('creation')
+                    ->paginate(20);
+
+                $item_codes = collect($delivery_notes->items())->flatMap(function($delivery_note) {
+                    return $delivery_note->items->pluck('item_code');
+                })->unique()->values();
+        
+                $images = ItemImages::whereIn('parent', $item_codes)->pluck('image_path', 'parent');
+    
+                return view('erp.tbl_pending_delivery_note', compact('delivery_notes', 'images'));
+            }
+                
+            return view('erp.pending_delivery_note');
+        } catch (\Throwable $th) {
+            throw $th;
+            return response()->json(['success' => 0, 'message' => $th->getMessage()]);
+        }
+    }
+
+    public function view_payment_entry (Request $request){
+        try {
+            if($request->ajax() || $request->export){
+                $now = Carbon::now();
+                $posting_date_exploded = explode(' to ', $request->posting_date);
+                $posting_start_date = $now->subMonth();
+                $posting_end_date = $now;
+                if($posting_date_exploded){
+                    $posting_start_date = isset($posting_date_exploded[0]) ? Carbon::parse($posting_date_exploded[0]) : $posting_start_date;
+                    $posting_end_date = isset($posting_date_exploded[1]) ? Carbon::parse($posting_date_exploded[1]) : $posting_end_date;
+                }
+
+                $posting_start_date = $posting_start_date->startOfDay()->toDateTimeString();
+                $posting_end_date = $posting_end_date->endOfDay()->toDateTimeString();
+
+                $export = $request->export;
+
+                $payment_entries = DB::table('tabPayment Entry')
+                    ->where('party', 'LAZADA E-SERVICES PHILIPPINES, INC.')// ->where('docstatus', 1)
+                    ->whereBetween('posting_date', [$posting_start_date, $posting_end_date])
+                    ->when($request->payment_entry_id, function ($payment_entry) use ($request) {
+                        return $payment_entry->where('name', $request->payment_entry_id);
+                    })
+                    ->select('name', 'docstatus', 'party', 'payment_type', 'posting_date', 'mode_of_payment', 'paid_amount')
+                    ->orderByDesc('creation'); //->get();
+
+                if (!$request->export) {
+                    $payment_entries = $payment_entries->paginate(10);
+                } else {
+                    $payment_entries = $payment_entries->get();
+                }
+
+                return view('erp.payment_entry_tbl', compact('payment_entries', 'export'));
+            }
+            
+            return view('erp.payment_entry');
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function add_payment_entry (Request $request){
+        try {
+            $statement_number = $request->statement_number;
+            $statement_details = $this->laz_get_statement($statement_number);
+
+            $settlement_details = $this->laz_get_settlement($statement_details->transaction_date);
+
+            // return $settlement_details;
+
+            $feeMappings = [
+                'Commission' => 'Commission Expense - FI',
+                'Payment Fee' => 'Service  Fee - FI',
+                'Campaign Fee' => 'Service  Fee - FI',
+                // 'Item Price Credit' => 'Paid Amount'
+            ];
+    
+            $deductions = [
+                [
+                    'account' => 'Commission Expense - FI',
+                    'cost_center' => 'Main - FI',
+                    'amount' => 0,
+                ],
+                [
+                    'account' => 'Service  Fee - FI',
+                    'cost_center' => 'Main - FI',
+                    'amount' => 0,
+                ],
+                [
+                    'account' => 'Sales Discount - FI',
+                    'cost_center' => 'Main - FI',
+                    'amount' => 0,
+                ],
+                [
+                    'account' => 'Marketing Expenses - FI',
+                    'cost_center' => 'Main - FI',
+                    'amount' => 0,
+                ],
+                [
+                    'account' => 'WITHHOLDING TAX PAYABLE - EXPANDED - FI',
+                    'cost_center' => 'Main - FI',
+                    'amount' => 0,
+                ]
+            ];
+    
+            $total_received = 0;
+            $posting_date = Carbon::parse($statement_details->transaction_date)->format('Y-m-d');
+                
+            foreach ($settlement_details as $settlement) {
+                if ($settlement->fee_name !== 'Item Price Credit') {
+                    if (stripos($settlement->fee_name, 'Withholding Tax') !== false) {
+                        foreach ($deductions as &$deduction) {
+                            if ($deduction['account'] === 'WITHHOLDING TAX PAYABLE - EXPANDED - FI') {
+                                $deduction['amount'] += abs($settlement->amount);
+                                break;
+                            }
+                        }
+                    } else {
+                        $account = $feeMappings[$settlement->fee_name] ?? 'Marketing Expenses - FI';
+
+                        foreach ($deductions as &$deduction) {
+                            if ($deduction['account'] === $account) {
+                                $deduction['amount'] += abs($settlement->amount);
+                                break;
+                            }
+                        }
+                    }
+                } else {
+                    $total_received += $settlement->amount;
+                }
+            }
+    
+            $order_numbers = collect($settlement_details)->pluck('order_no');
+            $sales_invoices = SalesInvoice::whereIn('po_no', $order_numbers)->where('customer', 'LAZADA E-SERVICES PHILIPPINES, INC.')->get();
+
+            $payment_terms = DB::table('tabPayment Schedule')->whereIn('parent', collect($sales_invoices)->pluck('name'))->pluck('payment_term', 'parent');
+    
+            $sales_invoice_total = collect($sales_invoices)->sum('total');
+            $deductions[2]['amount'] = $total_received != $sales_invoice_total ? $sales_invoice_total - $total_received : 0;
+
+            $total_amount = collect($settlement_details)->sum('amount');
+            $references = [];
+            foreach($sales_invoices as $sales_invoice){
+                $references[] = [
+                    'reference_doctype' => 'Sales Invoice',
+                    'reference_name' => $sales_invoice->name,
+                    'due_date' => $sales_invoice->due_date,
+                    'total_amount' => (float) $sales_invoice->total,
+                    'allocated_amount' => (float) $sales_invoice->total,
+                    'payment_term' => isset($payment_terms[$sales_invoice->name]) ? $payment_terms[$sales_invoice->name] : null
+                ];
+            }
+
+            $data = [
+                'docstatus' => 0,
+                'naming_series' => 'PE-.YYYY.-',
+                'payment_type' => "Receive",
+                'payment_order_status' => "Initiated",
+                'posting_date' => $posting_date,
+                'company' => "FUMACO Inc.",
+                'mode_of_payment' => "CHECK DEPOSIT",
+                'party_type' => "Customer",
+                'party' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+                'party_name' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+                'sales_type' => "DR Only",
+                'order_type' => "DR Only",
+                'paid_from' => "ACCOUNTS RECEIVABLE - DR - FI",
+                'paid_from_account_type' => "Receivable",
+                'paid_from_account_currency' => "PHP",
+                'paid_to' => "Cash In bank - MBTC - FI",
+                'paid_to_account_type' => "Bank",
+                'paid_to_account_currency' => "PHP",
+                'reference_no' => "CHECK DEPOSIT",
+                'reference_date' => $posting_date,
+                'paid_amount' => $total_amount,
+                'received_amount' => $total_amount,
+                'letter_head' => "FUMACO Plant 2",
+                'title' => "LAZADA E-SERVICES PHILIPPINES, INC.",
+                'doctype' => "Payment Entry",
+                'references' => $references,
+                'deductions' => $deductions,
+            ];
+
+            // return $data;
+
+            $response = $this->erpOperation('post', 'Payment Entry', $data);
+            // $response = $this->erpOperation('get', 'Payment Entry', [], 'PE-2024-02379');
+            // $response = $this->erpOperation('get', 'Payment Entry', [], 'PE-2025-00478');
+
+            if(!isset($response['data'])){
+                throw new ErrorException('An error occured while creating Payment Entry');
+            }
+
+            $data = $response['data'];
+            return view('erp.payment_entry_form', compact('data'));
+        } catch (\Throwable $th) {
+            throw $th;
+        }
+    }
+
+    public function submit_payment_entry(Request $request, $payment_entry_id){
+        try {
+            $data = [
+                'docstatus' => 1,
+                'posting_date' => $request->posting_date,
+                'reference_date' => $request->reference_date,
+                'reference_no' => $request->reference_no
+            ];
+            $response = $this->erpOperation('put', 'Payment Entry', $data, $payment_entry_id);
+
+            if(!isset($response['data'])){
+                throw new ErrorException('An error occured while submitting Payment Entry');
+            }
+
+            return $response;
+        } catch (\Throwable $th) {
+            throw $th;
         }
     }
 }
