@@ -484,27 +484,36 @@ class MainController extends Controller
                     'cost_center' => 'Main - FI',
                     'amount' => 0,
                 ],
-                // [
-                //     'account' => 'Paid Amount',
-                //     'cost_center' => 'Main - FI',
-                //     'amount' => 0,
-                // ]
+                [
+                    'account' => 'WITHHOLDING TAX PAYABLE - EXPANDED - FI',
+                    'cost_center' => 'Main - FI',
+                    'amount' => 0,
+                ]
             ];
     
             $total_received = 0;
             $posting_date = Carbon::parse($statement_details->transaction_date)->format('Y-m-d');
                 
-            foreach($settlement_details as $settlement){
-                if($settlement->fee_name !== 'Item Price Credit'){
-                    $account = $feeMappings[$settlement->fee_name] ?? 'Marketing Expenses - FI';
+            foreach ($settlement_details as $settlement) {
+                if ($settlement->fee_name !== 'Item Price Credit') {
+                    if (stripos($settlement->fee_name, 'Withholding Tax') !== false) {
+                        foreach ($deductions as &$deduction) {
+                            if ($deduction['account'] === 'WITHHOLDING TAX PAYABLE - EXPANDED - FI') {
+                                $deduction['amount'] += abs($settlement->amount);
+                                break;
+                            }
+                        }
+                    } else {
+                        $account = $feeMappings[$settlement->fee_name] ?? 'Marketing Expenses - FI';
 
-                    foreach ($deductions as &$deduction) {
-                        if ($deduction['account'] === $account) {
-                            $deduction['amount'] += ($settlement->amount < 0 ? ($settlement->amount * -1) : $settlement->amount);
-                            break;
+                        foreach ($deductions as &$deduction) {
+                            if ($deduction['account'] === $account) {
+                                $deduction['amount'] += abs($settlement->amount);
+                                break;
+                            }
                         }
                     }
-                }else{
+                } else {
                     $total_received += $settlement->amount;
                 }
             }
