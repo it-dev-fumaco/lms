@@ -2,9 +2,8 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-
 use App\Traits\LazadaTrait;
+use Illuminate\Console\Command;
 
 class LazadaSyncItemsCommand extends Command
 {
@@ -13,9 +12,8 @@ class LazadaSyncItemsCommand extends Command
      *
      * @var string
      */
-
     use LazadaTrait;
-    
+
     protected $signature = 'laz:sync-items';
 
     /**
@@ -35,7 +33,7 @@ class LazadaSyncItemsCommand extends Command
 
             return 1;
         } catch (\Throwable $th) {
-            //throw $th;
+            // throw $th;
             return 0;
         }
     }

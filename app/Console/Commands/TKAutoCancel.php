@@ -2,19 +2,16 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-
 use App\Models\SalesOrder;
-
-use App\Traits\TKTrait;
 use App\Traits\OrdersTrait;
-use Illuminate\Support\Facades\Http;
-
+use App\Traits\TKTrait;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Http;
 
 class TKAutoCancel extends Command
 {
-    use TKTrait, OrdersTrait;
+    use OrdersTrait, TKTrait;
 
     /**
      * The name and signature of the console command.
@@ -31,10 +28,15 @@ class TKAutoCancel extends Command
     protected $description = 'Command description';
 
     protected $app_key;
+
     protected $shop_id;
+
     protected $secret_key;
+
     protected $shop_cipher;
+
     protected $access_token;
+
     protected $current_refresh_token;
 
     public function __construct()
@@ -51,8 +53,8 @@ class TKAutoCancel extends Command
     /**
      * Execute the console command.
      */
-
-     public function generateTiktokSign($apiPathName, $appSecret, $params = []){
+    public function generateTiktokSign($apiPathName, $appSecret, $params = [])
+    {
         try {
             $paramsToBeSigned = $params;
             $stringToBeSigned = '';
@@ -63,16 +65,16 @@ class TKAutoCancel extends Command
 
             // 2. Concat all the param in the format of {key}{value}
             foreach ($paramsToBeSigned as $k => $v) {
-                if (!is_array($v)) {
+                if (! is_array($v)) {
                     $stringToBeSigned .= "$k$v";
                 }
             }
 
             // 3. Append the request path to the beginning
-            $stringToBeSigned = $apiPathName . $stringToBeSigned;
+            $stringToBeSigned = $apiPathName.$stringToBeSigned;
 
             // 4. Wrap string generated in step 3 with app_secret.
-            $stringToBeSigned = $appSecret . $stringToBeSigned . $appSecret;
+            $stringToBeSigned = $appSecret.$stringToBeSigned.$appSecret;
 
             // 7. Use sha256 to generate sign with salt(secret).
             return hash_hmac('sha256', $stringToBeSigned, $appSecret);
@@ -81,7 +83,8 @@ class TKAutoCancel extends Command
         }
     }
 
-    private function tiktokOperation($method, $endpoint, $params = [], $auth = false){
+    private function tiktokOperation($method, $endpoint, $params = [], $auth = false)
+    {
         try {
             $access_token = $this->access_token;
 
@@ -101,7 +104,9 @@ class TKAutoCancel extends Command
             throw $th;
         }
     }
-    public function tiktokGetOrders($additional_params = []){
+
+    public function tiktokGetOrders($additional_params = [])
+    {
         try {
             $timestamp = Carbon::now()->timestamp;
             $access_token = $this->access_token;
@@ -114,24 +119,24 @@ class TKAutoCancel extends Command
                 'shop_cipher' => '',
                 'timestamp' => $timestamp,
                 'version' => '202212',
-                'page_size' => 10
+                'page_size' => 10,
             ];
 
-            if($additional_params){
+            if ($additional_params) {
                 $params = collect($params)->merge($additional_params)->toArray();
             }
 
             $endpoint = '/api/orders/search';
             $sign = $this->generateTiktokSign($endpoint, $secret, $params);
-    
+
             $params['sign'] = $sign;
             $query = http_build_query($params);
-    
+
             $url = "$endpoint?$query";
-    
+
             $response = $this->tiktokOperation('post', $url, $params);
 
-            if(!isset($response['code']) || $response['code']){
+            if (! isset($response['code']) || $response['code']) {
                 throw new \ErrorException('error', 1);
             }
 
@@ -140,11 +145,12 @@ class TKAutoCancel extends Command
             throw $th;
         }
     }
+
     public function handle()
     {
         ini_set('max_execution_time', 3600);
         try {
-            if(!config('tiktok.auto_cancel')){
+            if (! config('tiktok.auto_cancel')) {
                 return null;
             }
 
@@ -152,58 +158,58 @@ class TKAutoCancel extends Command
                 'page_size' => 100,
                 'sort_by' => 'CREATE_TIME',
                 'sort_type' => 1,
-                'order_status' => 140
+                'order_status' => 140,
             ];
-        
+
             $canceled_orders = $this->tiktokGetOrders($parameters);
             info($canceled_orders);
-        
-            if(!isset($canceled_orders['data']['order_list'])){
+
+            if (! isset($canceled_orders['data']['order_list'])) {
                 return 0;
             }
-        
+
             $canceled_orders = $canceled_orders['data']['order_list'];
-        
+
             $order_numbers = collect($canceled_orders)->pluck('order_id');
             $pending_to_cancel = SalesOrder::whereIn('po_no', $order_numbers)->where('customer', 'TIKTOK SHOP PHILIPPINES')->where('docstatus', 1)->pluck('po_no');
-        
+
             $diff = 100 - count($pending_to_cancel);
-        
-            if($diff > 0){
+
+            if ($diff > 0) {
                 $parameters = [
                     'page_size' => $diff,
                     'sort_by' => 'CREATE_TIME',
                     'sort_type' => 1,
-                    'order_status' => 111
+                    'order_status' => 111,
                 ];
-        
+
                 $cancel_requests = $this->tiktokGetOrders($parameters);
-        
-                if(!isset($cancel_requests['data']['order_list'])){
+
+                if (! isset($cancel_requests['data']['order_list'])) {
                     return 0;
                 }
-        
+
                 $cancel_requests = $cancel_requests['data']['order_list'];
 
                 $cancel_requests_order_numbers = collect($cancel_requests)->pluck('order_id');
                 $cancel_requests = SalesOrder::whereIn('po_no', $cancel_requests_order_numbers)->where('customer', 'TIKTOK SHOP PHILIPPINES')->where('docstatus', 1)->pluck('po_no');
-        
+
                 $pending_to_cancel = collect($pending_to_cancel)->merge($cancel_requests);
             }
 
             $count = count($pending_to_cancel);
-            
-            if($count > 0){
-                info("Tiktok Auto-cancel Initialized...");
+
+            if ($count > 0) {
+                info('Tiktok Auto-cancel Initialized...');
 
                 info("No. of orders to cancel: $count");
-                foreach($pending_to_cancel as $order_number){
+                foreach ($pending_to_cancel as $order_number) {
                     $cancellation_array[$order_number] = $this->cancelERPDocuments($order_number, 'TIKTOK SHOP PHILIPPINES');
                 }
 
                 info($cancellation_array);
 
-                info("Tiktok Auto-cancel Complete...");
+                info('Tiktok Auto-cancel Complete...');
             }
         } catch (\Throwable $th) {
             info($th);

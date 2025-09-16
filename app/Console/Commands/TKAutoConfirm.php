@@ -3,11 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\SalesOrder;
-use Illuminate\Console\Command;
-use Carbon\Carbon;
-
-use App\Traits\TKTrait;
 use App\Traits\OrdersTrait;
+use App\Traits\TKTrait;
+use Carbon\Carbon;
+use Illuminate\Console\Command;
 
 class TKAutoConfirm extends Command
 {
@@ -16,14 +15,20 @@ class TKAutoConfirm extends Command
      *
      * @var string
      */
+    use OrdersTrait, TKTrait;
 
-    use TKTrait, OrdersTrait;
     protected $app_key;
+
     protected $shop_id;
+
     protected $secret_key;
+
     protected $shop_cipher;
+
     protected $access_token;
+
     protected $auto_confirm;
+
     protected $confirmation_delay;
 
     protected $signature = 'tk:auto-confirm';
@@ -38,7 +43,6 @@ class TKAutoConfirm extends Command
     /**
      * Execute the console command.
      */
-
     public function __construct()
     {
         parent::__construct();
@@ -59,7 +63,7 @@ class TKAutoConfirm extends Command
 
             $auto_confirm = $this->auto_confirm;
 
-            if (!$auto_confirm) {
+            if (! $auto_confirm) {
                 return 0;
             }
 
@@ -80,7 +84,7 @@ class TKAutoConfirm extends Command
                 'sort_type' => 1,
                 'order_status' => 100,
                 'create_time_from' => $start_of_month->timestamp,
-                'create_time_to' => $confirmation_time->timestamp
+                'create_time_to' => $confirmation_time->timestamp,
             ];
             $unpaid = $this->tiktokGetOrders($params);
             $unpaid = isset($unpaid['data']['order_list']) ? $unpaid['data']['order_list'] : [];
@@ -93,8 +97,8 @@ class TKAutoConfirm extends Command
             $orders = collect($unpaid)->merge($awaiting_shipment);
 
             $confirmation_array = [];
-            if(count($orders) > 0){
-                info("Tiktok: Auto-confirm initialized...");
+            if (count($orders) > 0) {
+                info('Tiktok: Auto-confirm initialized...');
 
                 $order_numbers = collect($orders)->pluck('order_id')->unique()->values()->all();
 
@@ -102,24 +106,25 @@ class TKAutoConfirm extends Command
 
                 $order_numbers = collect($order_numbers)->diff($confirmed_orders);
 
-                info("No. of orders to confirm: ".count($order_numbers));
+                info('No. of orders to confirm: '.count($order_numbers));
                 foreach ($order_numbers as $order_number) {
                     $response = $this->confirmTiktokOrder($order_number, true);
 
                     $confirmation_array[] = [
                         'order_number' => $order_number,
                         'success' => $response['success'],
-                        'message' => $response['message']
+                        'message' => $response['message'],
                     ];
                 }
                 info(json_encode($confirmation_array, true));
 
-                info("Tiktok Auto Confirm Complete");
+                info('Tiktok Auto Confirm Complete');
             }
 
             return $confirmation_array;
         } catch (\Throwable $th) {
-            info("Tiktok Auto Confirm Error: ".$th->getMessage());
+            info('Tiktok Auto Confirm Error: '.$th->getMessage());
+
             return 0;
         }
     }

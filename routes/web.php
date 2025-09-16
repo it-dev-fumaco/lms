@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], function(){
+Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], function () {
     Route::prefix('login')->group(function () {
         Route::get('/', 'LoginController@loginForm');
         Route::post('/', 'LoginController@login');
@@ -28,12 +28,12 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
     Route::get('/get_lockout_remaining_time/{lockoutKey}', 'LoginController@checkLockout');
     Route::get('/clear_lockout/{lockoutKey}', 'LoginController@clearLockout');
 
-    Route::group(['middleware' => ['session_auth', 'under_maintenance']], function(){
+    Route::group(['middleware' => ['session_auth', 'under_maintenance']], function () {
         Route::get('/', 'MainController@index');
         Route::get('/get_items', 'MainController@getItems');
-        
+
         Route::post('/save_barcodes', 'MainController@saveBarcodes');
-        
+
         Route::get('/pending_delivery_note/count', 'MainController@pendingDRCount');
         Route::get('/pending_delivery_notes', 'MainController@getPendingDR');
         Route::get('/payment_entry', 'MainController@view_payment_entry');
@@ -75,7 +75,7 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
                 Route::get('/utils/print/sales_order/{so}', 'OrderController@printSalesOrder');
                 Route::get('/utils/print/manifest/{id}/{tracking_number}', 'OrderController@printManifestManual');
             });
-            
+
             Route::prefix('tiktok')->group(function () {
                 Route::get('/', 'OrderController@getTiktokOrders');
                 // Route::post('/confirm_order', 'OrderController@confirmOrder');
@@ -83,7 +83,7 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
                 Route::get('/utils/print/manifest/{id}', 'OrderController@printTiktokManifestManual');
             });
         });
-        
+
         Route::prefix('settings')->group(function () {
             Route::get('/api/{platform}', 'SettingsController@viewForm');
             Route::post('/api/{platform}', 'SettingsController@saveForm');
@@ -97,7 +97,7 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
             Route::get('/system/locked-users', 'SettingsController@lockedUsers');
             Route::post('/system/unlock-account', 'SettingsController@unlockAccount');
         });
-        
+
         Route::get('/generate_access_token/{platform}', 'SettingsController@generateAccessToken');
         // Route::post('/confirm_order', 'OrderController@confirmOrder');
         Route::post('/ready_to_ship', 'OrderController@readyToShip');

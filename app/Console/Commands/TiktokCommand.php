@@ -2,15 +2,15 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-
-use App\Traits\TKTrait;
 use App\Traits\GeneralTrait;
+use App\Traits\TKTrait;
+use Illuminate\Console\Command;
 
 class TiktokCommand extends Command
 {
-    use TKTrait;
     use GeneralTrait;
+    use TKTrait;
+
     /**
      * The name and signature of the console command.
      *
@@ -46,10 +46,11 @@ class TiktokCommand extends Command
         try {
             $this->tiktokRefreshAccessToken();
             info('Tiktok Refresh Token');
-            
+
             return 1;
         } catch (\Throwable $th) {
             $this->slackNotification('Unable to Refresh Tiktok token.');
+
             return 0;
         }
     }

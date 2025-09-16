@@ -2,16 +2,15 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-
 use App\Models\SalesOrder;
-
 use App\Traits\LazadaTrait;
 use App\Traits\OrdersTrait;
+use Illuminate\Console\Command;
 
 class LazadaAutoCancel extends Command
 {
     use LazadaTrait, OrdersTrait;
+
     /**
      * The name and signature of the console command.
      *
@@ -38,7 +37,7 @@ class LazadaAutoCancel extends Command
     {
         ini_set('max_execution_time', 3600);
         try {
-            if(!config('lazada.auto_cancel')){
+            if (! config('lazada.auto_cancel')) {
                 return null;
             }
 
@@ -47,32 +46,32 @@ class LazadaAutoCancel extends Command
                 'sort_direction' => 'DESC',
                 'offset' => 0,
                 'limit' => 10,
-                'status' => 'canceled'
+                'status' => 'canceled',
             ];
             $canceled_orders = $this->lazGetOrders($parameters);
-    
-            if(!isset($canceled_orders->data->orders)){
+
+            if (! isset($canceled_orders->data->orders)) {
                 return 0;
             }
-    
+
             $order_numbers = collect($canceled_orders->data->orders)->pluck('order_number');
             $pending_to_cancel = SalesOrder::whereIn('po_no', $order_numbers)->where('customer', 'LAZADA E-SERVICES PHILIPPINES, INC.')->where('docstatus', 1)->pluck('po_no');
 
             $count = count($pending_to_cancel);
-            if($count > 0){
-                info("Lazada Auto-cancel Initialized...");
+            if ($count > 0) {
+                info('Lazada Auto-cancel Initialized...');
 
-                info("No. of orders to cancel: ".$count);
-                foreach($pending_to_cancel as $order_number){
+                info('No. of orders to cancel: '.$count);
+                foreach ($pending_to_cancel as $order_number) {
                     $cancellation_array[$order_number] = $this->cancelERPDocuments($order_number, 'LAZADA E-SERVICES PHILIPPINES, INC.');
                 }
 
                 info($cancellation_array);
 
-                info("Lazada Auto-cancel Complete...");
+                info('Lazada Auto-cancel Complete...');
             }
         } catch (\Throwable $th) {
-            info("Lazada Auto-cancel Error: ".$th->getMessage());
+            info('Lazada Auto-cancel Error: '.$th->getMessage());
         }
     }
 }

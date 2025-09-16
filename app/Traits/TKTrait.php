@@ -3,18 +3,22 @@
 namespace App\Traits;
 
 use Carbon\Carbon;
-
-use App\Traits\GeneralTrait;
 use Illuminate\Support\Facades\Http;
 
 trait TKTrait
 {
     use GeneralTrait;
+
     protected $app_key;
+
     protected $shop_id;
+
     protected $secret_key;
+
     protected $shop_cipher;
+
     protected $access_token;
+
     protected $current_refresh_token;
 
     public function __construct()
@@ -27,7 +31,8 @@ trait TKTrait
         $this->current_refresh_token = config('tiktok.refresh_token');
     }
 
-    public function generateTiktokSign($apiPathName, $appSecret, $params = []){
+    public function generateTiktokSign($apiPathName, $appSecret, $params = [])
+    {
         try {
             $paramsToBeSigned = $params;
             $stringToBeSigned = '';
@@ -38,16 +43,16 @@ trait TKTrait
 
             // 2. Concat all the param in the format of {key}{value}
             foreach ($paramsToBeSigned as $k => $v) {
-                if (!is_array($v)) {
+                if (! is_array($v)) {
                     $stringToBeSigned .= "$k$v";
                 }
             }
 
             // 3. Append the request path to the beginning
-            $stringToBeSigned = $apiPathName . $stringToBeSigned;
+            $stringToBeSigned = $apiPathName.$stringToBeSigned;
 
             // 4. Wrap string generated in step 3 with app_secret.
-            $stringToBeSigned = $appSecret . $stringToBeSigned . $appSecret;
+            $stringToBeSigned = $appSecret.$stringToBeSigned.$appSecret;
 
             // 7. Use sha256 to generate sign with salt(secret).
             return hash_hmac('sha256', $stringToBeSigned, $appSecret);
@@ -56,7 +61,8 @@ trait TKTrait
         }
     }
 
-    private function tiktokOperation($method, $endpoint, $params = [], $auth = false){
+    private function tiktokOperation($method, $endpoint, $params = [], $auth = false)
+    {
         try {
             $access_token = $this->access_token;
 
@@ -77,7 +83,8 @@ trait TKTrait
         }
     }
 
-    public function tiktokGenerateAccessToken($auth_code){
+    public function tiktokGenerateAccessToken($auth_code)
+    {
         try {
             $endpoint = '/api/v2/token/get';
             $secret_key = $this->secret_key;
@@ -87,12 +94,12 @@ trait TKTrait
                 'app_key' => $app_key,
                 'app_secret' => $secret_key,
                 'auth_code' => $auth_code,
-                'grant_type' => 'authorized_code'
+                'grant_type' => 'authorized_code',
             ];
 
             $response = $this->tiktokOperation('get', $endpoint, $params, true);
 
-            if($response['code']){
+            if ($response['code']) {
                 throw new \ErrorException($response['message']);
             }
 
@@ -110,7 +117,8 @@ trait TKTrait
         }
     }
 
-    public function tiktokRefreshAccessToken() {
+    public function tiktokRefreshAccessToken()
+    {
         try {
             $endpoint = '/api/v2/token/refresh';
 
@@ -122,16 +130,16 @@ trait TKTrait
                 'app_key' => $app_key,
                 'app_secret' => $secret_key,
                 'refresh_token' => $current_refresh_token,
-                'grant_type' => 'refresh_token'
+                'grant_type' => 'refresh_token',
             ];
 
             $response = $this->tiktokOperation('get', $endpoint, $params, true);
 
-            if($response['code']){
+            if ($response['code']) {
                 $this->slackNotification('An error occured while refreshing Tiktok Access Token.');
                 throw new \ErrorException($response['message']);
             }
-            
+
             $data = $response['data'];
 
             $this->saveConfig('TIKTOK_ACCESS_TOKEN', $data['access_token']);
@@ -147,7 +155,8 @@ trait TKTrait
         }
     }
 
-    public function tiktokGetReturns($size = 10, $sort_type = 1, $order_number = null){
+    public function tiktokGetReturns($size = 10, $sort_type = 1, $order_number = null)
+    {
         try {
             $endpoint = '/api/reverse/reverse_order/list';
             $timestamp = Carbon::now()->timestamp;
@@ -162,10 +171,10 @@ trait TKTrait
                 'offset' => 0,
                 'size' => $size,
                 'sort_type' => $sort_type,
-                'reverse_type' => 2
+                'reverse_type' => 2,
             ];
 
-            if($order_number){
+            if ($order_number) {
                 $params['order_id'] = $order_number;
             }
 
@@ -176,7 +185,7 @@ trait TKTrait
 
             $response = $this->tiktokOperation('POST', $endpoint.'?'.$query, $params);
 
-            if($response['message'] != 'Success'){
+            if ($response['message'] != 'Success') {
                 throw new \ErrorException($response['message']);
             }
 
@@ -186,10 +195,11 @@ trait TKTrait
         }
     }
 
-    public function tiktokCancelReasons($order_number){
+    public function tiktokCancelReasons($order_number)
+    {
         try {
-            $order_data = $this->tiktokGetOrderDetails([(String) $order_number]);
-            if(!isset($order_data[0])){
+            $order_data = $this->tiktokGetOrderDetails([(string) $order_number]);
+            if (! isset($order_data[0])) {
                 return [];
             }
 
@@ -223,7 +233,7 @@ trait TKTrait
                     $fulfillment_status = null;
             }
 
-            if(!$fulfillment_status){
+            if (! $fulfillment_status) {
                 return [];
             }
 
@@ -233,7 +243,7 @@ trait TKTrait
                 'timestamp' => $timestamp,
                 'reverse_action_type' => 1,
                 'reason_type' => 1,
-                'fulfillment_status' => $fulfillment_status
+                'fulfillment_status' => $fulfillment_status,
             ];
             $sign = $this->generateTiktokSign($endpoint, $secret, $params);
 
@@ -241,15 +251,15 @@ trait TKTrait
             $query = http_build_query($params);
 
             $response = $this->tiktokOperation('GET', "$endpoint?$query", $params);
-            if(!isset($response['code']) || $response['code']){
+            if (! isset($response['code']) || $response['code']) {
                 $err = isset($response['message']) ? $response['message'] : 'An error occured while getting cancel reasons';
                 throw new \ErrorException($err);
             }
 
-            return collect($response['data']['reverse_reason_list'])->map(function ($reason){
+            return collect($response['data']['reverse_reason_list'])->map(function ($reason) {
                 return [
                     'id' => $reason['reverse_reason_key'],
-                    'name' => $reason['reverse_reason']
+                    'name' => $reason['reverse_reason'],
                 ];
             });
         } catch (\Throwable $th) {
@@ -258,7 +268,8 @@ trait TKTrait
         }
     }
 
-    public function tiktokCancelOrder($order_id, $cancel_reason_key){
+    public function tiktokCancelOrder($order_id, $cancel_reason_key)
+    {
         try {
             $endpoint = '/api/reverse/order/cancel';
             $timestamp = Carbon::now()->timestamp;
@@ -271,10 +282,10 @@ trait TKTrait
                 'access_token' => $access_token,
                 'app_key' => $app_key,
                 'timestamp' => $timestamp,
-                'order_id' => (String) $order_id,
+                'order_id' => (string) $order_id,
                 'shop_id' => $shop_id,
                 'cancel_reason_key' => $cancel_reason_key,
-                'version' => 202212
+                'version' => 202212,
             ];
 
             $sign = $this->generateTiktokSign($endpoint, $secret, $params);
@@ -284,17 +295,18 @@ trait TKTrait
 
             $response = $this->tiktokOperation('POST', "$endpoint?$query", $params);
 
-            if($response['message'] != 'Success'){
+            if ($response['message'] != 'Success') {
                 throw new \ErrorException($response['message']);
             }
 
-            return ['success' => 1, 'message' => "Order Canceled"];
+            return ['success' => 1, 'message' => 'Order Canceled'];
         } catch (\Throwable $th) {
             return ['success' => 0, 'message' => $th->getMessage()];
         }
     }
 
-    public function tiktokReturnOrder($return_id){
+    public function tiktokReturnOrder($return_id)
+    {
         try {
             $endpoint = '/api/reverse/reverse_request/confirm';
             $timestamp = Carbon::now()->timestamp;
@@ -309,7 +321,7 @@ trait TKTrait
                 'timestamp' => $timestamp,
                 'shop_id' => $shop_id,
                 'version' => 202212,
-                'reverse_order_id' => $return_id
+                'reverse_order_id' => $return_id,
             ];
 
             $sign = $this->generateTiktokSign($endpoint, $secret, $params);
@@ -319,17 +331,18 @@ trait TKTrait
 
             $response = $this->tiktokOperation('POST', "$endpoint?$query", $params);
 
-            if($response['message'] != 'Success'){
+            if ($response['message'] != 'Success') {
                 throw new \ErrorException($response['message']);
             }
 
-            return ['success' => 1, 'message' => "Order Canceled"];
+            return ['success' => 1, 'message' => 'Order Canceled'];
         } catch (\Throwable $th) {
             return ['success' => 0, 'message' => $th->getMessage()];
         }
     }
 
-    public function tiktokGetOrders($additional_params = []){
+    public function tiktokGetOrders($additional_params = [])
+    {
         try {
             $timestamp = Carbon::now()->timestamp;
             $access_token = $this->access_token;
@@ -342,24 +355,24 @@ trait TKTrait
                 'shop_cipher' => '',
                 'timestamp' => $timestamp,
                 'version' => '202212',
-                'page_size' => 10
+                'page_size' => 10,
             ];
 
-            if($additional_params){
+            if ($additional_params) {
                 $params = collect($params)->merge($additional_params)->toArray();
             }
 
             $endpoint = '/api/orders/search';
             $sign = $this->generateTiktokSign($endpoint, $secret, $params);
-    
+
             $params['sign'] = $sign;
             $query = http_build_query($params);
-    
+
             $url = "$endpoint?$query";
-    
+
             $response = $this->tiktokOperation('post', $url, $params);
 
-            if(!isset($response['code']) || $response['code']){
+            if (! isset($response['code']) || $response['code']) {
                 return $response;
                 throw new \ErrorException('error', 1);
             }
@@ -370,7 +383,8 @@ trait TKTrait
         }
     }
 
-    public function tiktokGetOrderDetails($order_ids){
+    public function tiktokGetOrderDetails($order_ids)
+    {
         try {
             $order_ids = collect($order_ids)->unique()->values()->all();
             $timestamp = Carbon::now()->timestamp;
@@ -382,36 +396,36 @@ trait TKTrait
                 'access_token' => $access_token,
                 'app_key' => $app_key,
                 'timestamp' => $timestamp,
-                'version' => '202212'
+                'version' => '202212',
             ];
             $endpoint = '/api/orders/detail/query';
             $sign = $this->generateTiktokSign($endpoint, $secret, $params);
-    
+
             $params['sign'] = $sign;
             $query = http_build_query($params);
             $params['order_id_list'] = $order_ids;
-    
+
             $url = "$endpoint?$query";
-    
+
             $response = $this->tiktokOperation('post', $url, $params);
 
-            if(!isset($response['code']) || $response['code']){
+            if (! isset($response['code']) || $response['code']) {
                 return $response;
                 throw new \ErrorException('error', 1);
             }
 
             $order_details = $response['data']['order_list'];
-            $order_details = collect($order_details)->map(function ($order){
+            $order_details = collect($order_details)->map(function ($order) {
                 $created_at = Carbon::now();
-                if(isset($order['create_time'])){
+                if (isset($order['create_time'])) {
                     $created_at = $this->timestampFromMilisecond($order['create_time']);
                 }
 
                 $sla_time_stamp = Carbon::now();
-                if(isset($order['tts_sla'])){
+                if (isset($order['tts_sla'])) {
                     $sla_time_stamp = Carbon::createFromTimestamp($order['tts_sla'])->toDateTimeString();
                 }
-                
+
                 $order['created_at'] = $created_at;
                 $order['sla_time_stamp'] = $sla_time_stamp;
 
@@ -424,7 +438,8 @@ trait TKTrait
         }
     }
 
-    public function tiktokShipPackage($order_id){
+    public function tiktokShipPackage($order_id)
+    {
         try {
             $timestamp = Carbon::now()->timestamp;
             $access_token = $this->access_token;
@@ -446,18 +461,18 @@ trait TKTrait
             ];
             $endpoint = '/api/fulfillment/rts';
 
-            foreach($package_ids as $package_id){
+            foreach ($package_ids as $package_id) {
                 $params['package_id'] = $package_id;
                 $sign = $this->generateTiktokSign($endpoint, $secret, $params);
-    
+
                 $params['sign'] = $sign;
                 $query = http_build_query($params);
-        
+
                 $url = "$endpoint?$query";
-        
+
                 $response = $this->tiktokOperation('post', $url, $params);
 
-                if($response['code']){
+                if ($response['code']) {
                     throw new \ErrorException(isset($response['message']) ? $response['message'] : 'An error occured. Please try again.');
                 }
             }
@@ -468,7 +483,8 @@ trait TKTrait
         }
     }
 
-    public function tiktokGetDocument($order_id, $document = 'SHIPPING_LABEL'){
+    public function tiktokGetDocument($order_id, $document = 'SHIPPING_LABEL')
+    {
         try {
             $timestamp = Carbon::now()->timestamp;
             $access_token = $this->access_token;
@@ -483,16 +499,16 @@ trait TKTrait
                 'timestamp' => $timestamp,
                 'version' => '202212',
                 'order_id' => $order_id,
-                'document_type' => $document
+                'document_type' => $document,
             ];
             $endpoint = '/api/logistics/shipping_document';
             $sign = $this->generateTiktokSign($endpoint, $secret, $params);
-    
+
             $params['sign'] = $sign;
             $query = http_build_query($params);
-    
+
             $url = "$endpoint?$query";
-    
+
             $response = $this->tiktokOperation('get', $url, $params);
 
             return $response;
@@ -501,7 +517,8 @@ trait TKTrait
         }
     }
 
-    public function tiktokGetOrderTrace($order_id){
+    public function tiktokGetOrderTrace($order_id)
+    {
         try {
             $timestamp = Carbon::now()->timestamp;
             $access_token = $this->access_token;
@@ -517,20 +534,20 @@ trait TKTrait
                 'shop_id' => $shop_id,
                 'timestamp' => $timestamp,
                 'version' => '202212',
-                'order_id' => $order_id
+                'order_id' => $order_id,
             ];
 
             $endpoint = '/api/logistics/ship/get';
             $sign = $this->generateTiktokSign($endpoint, $secret, $params);
-    
+
             $params['sign'] = $sign;
             $query = http_build_query($params);
-    
+
             $url = "$endpoint?$query";
-    
+
             $response = $this->tiktokOperation('get', $url, $params);
 
-            if(!isset($response['code']) || $response['code']){
+            if (! isset($response['code']) || $response['code']) {
                 // return $response;
                 throw new \ErrorException('error', 1);
             }
@@ -556,7 +573,7 @@ trait TKTrait
             });
 
             return $tracking_info;
-            
+
         } catch (\Throwable $th) {
             throw $th;
         }

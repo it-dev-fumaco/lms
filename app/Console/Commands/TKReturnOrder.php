@@ -2,16 +2,15 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-
 use App\Models\SalesOrder;
-
-use App\Traits\TKTrait;
 use App\Traits\ERPTrait;
+use App\Traits\TKTrait;
+use Illuminate\Console\Command;
 
 class TKReturnOrder extends Command
 {
     use ERPTrait, TKTrait;
+
     /**
      * The name and signature of the console command.
      *
@@ -49,42 +48,42 @@ class TKReturnOrder extends Command
             $sales_orders = collect($sales_orders)->groupBy('po_no');
 
             $response_array = [];
-            if($count > 0){
-                info("Tiktok Return Order initialized...");
+            if ($count > 0) {
+                info('Tiktok Return Order initialized...');
 
                 info("No of return orders: $count");
-                foreach($returned_orders as $detail){
+                foreach ($returned_orders as $detail) {
                     $order_number = $detail['order_id'];
                     $return_id = $detail['reverse_order_id'];
-        
-                    if(!isset($sales_orders[$order_number])){
+
+                    if (! isset($sales_orders[$order_number])) {
                         continue;
                     }
-        
+
                     $sales_order = $sales_orders[$order_number][0];
-                    
-                    if(isset($sales_order->delivery_return->name)){
+
+                    if (isset($sales_order->delivery_return->name)) {
                         continue;
                     }
-        
+
                     $delivery_note = isset($sales_order->delivery_note) ? $sales_order->delivery_note : [];
 
-                    if($delivery_note && $delivery_note->docstatus == 1){
+                    if ($delivery_note && $delivery_note->docstatus == 1) {
                         $response = $this->erpCreateDeliveryReturn($delivery_note->name);
-                        if(!isset($response['data'])){
+                        if (! isset($response['data'])) {
                             $response = json_decode($response['data'], true);
                             $err = isset($response['exception']) ? $response['exception'] : 'An error occured while creating DR Return';
                             $response_array[$order_number]['Delivery Return Error'] = $err;
                         }
                     }
-            
-                    if($detail['reverse_status_value'] !== 100){
+
+                    if ($detail['reverse_status_value'] !== 100) {
                         $response = $this->tiktokReturnOrder($return_id);
-                        
-                        if(!$response['success']){
+
+                        if (! $response['success']) {
                             $response_array[$order_number]['Return Order Error'] = $response['message'];
                         }
-                    }else{
+                    } else {
                         $response = 'Success';
                     }
 
@@ -98,8 +97,8 @@ class TKReturnOrder extends Command
 
             return 0;
         } catch (\Throwable $th) {
-            info("Tiktok Return Order Error: ".$th->getMessage());
-            info("End...");
+            info('Tiktok Return Order Error: '.$th->getMessage());
+            info('End...');
         }
     }
 }

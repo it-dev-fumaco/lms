@@ -10,11 +10,17 @@ class PackingSlipItem extends Model
     use HasFactory;
 
     protected $table = 'tabPacking Slip Item';
+
     protected $connection = 'mysql';
+
     protected $primaryKey = 'name';
+
     public $timestamps = false;
+
     protected $keyType = 'string';
-    public function parent_doctype(){
+
+    public function parent_doctype()
+    {
         return $this->belongsTo(PackingSlip::class, 'parent', 'name');
     }
 }

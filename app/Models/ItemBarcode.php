@@ -10,12 +10,17 @@ class ItemBarcode extends Model
     use HasFactory;
 
     protected $table = 'tabItem Barcode';
+
     protected $connection = 'mysql';
+
     protected $primaryKey = 'name';
+
     public $timestamps = false;
+
     protected $keyType = 'string';
 
-    public function parent(){
+    public function parent()
+    {
         return $this->belongsTo(Item::class, 'parent', 'name');
     }
 }

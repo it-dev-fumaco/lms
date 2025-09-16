@@ -5,43 +5,44 @@ namespace App\Traits;
 use App\Models\DeliveryNote;
 use App\Models\Item;
 use App\Models\ItemBarcode;
+use App\Models\SalesOrder;
 use Carbon\Carbon;
 use DB;
 use Illuminate\Support\Facades\Http;
 use Session;
 
-use App\Traits\LazadaTrait;
-use App\Traits\TKTrait;
-
-use App\Models\SalesOrder;
 trait ERPTrait
 {
     use LazadaTrait, TKTrait;
 
     // protected $lazCustomer = "LAZADA E-SERVICES PHILIPPINES, INC.";
     protected $ecom_customers = [
-        'lazada' => "LAZADA E-SERVICES PHILIPPINES, INC.",
-        'tiktok' => "TIKTOK SHOP PHILIPPINES"
+        'lazada' => 'LAZADA E-SERVICES PHILIPPINES, INC.',
+        'tiktok' => 'TIKTOK SHOP PHILIPPINES',
     ];
-    protected $branch =  "Plant 2";
-    protected $lazTinName = "LAZADA ONLINE STORE-Main";
-    protected $lazTinNo = "008-220-457-000";
+
+    protected $branch = 'Plant 2';
+
+    protected $lazTinName = 'LAZADA ONLINE STORE-Main';
+
+    protected $lazTinNo = '008-220-457-000';
+
     public function erpOperation($method, $doctype, $body = [], $params = null)
     {
-        if (!env('ERP_API_URL')) {
+        if (! env('ERP_API_URL')) {
             throw new \Exception('ERP API not configured.');
         }
 
         $headers = [
-            'Authorization' => 'token ' . env('ERP_API_KEY') . ':' . env('ERP_API_SECRET'),
+            'Authorization' => 'token '.env('ERP_API_KEY').':'.env('ERP_API_SECRET'),
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
             'Accept-Language' => 'en',
         ];
-        
-        $url = env('ERP_API_URL') . "/api/resource/$doctype/$params";
-        $url = rtrim($url, "/");
-      
+
+        $url = env('ERP_API_URL')."/api/resource/$doctype/$params";
+        $url = rtrim($url, '/');
+
         if (isset($body) && $body) {
             $response = Http::withHeaders($headers)->$method($url, $body);
         } else {
@@ -50,7 +51,7 @@ trait ERPTrait
 
         if ($response->successful()) {
             return $response->json();
-        }else if($response->status() === 404){
+        } elseif ($response->status() === 404) {
             return [];
         } else {
             return json_decode($response, true);
@@ -58,10 +59,11 @@ trait ERPTrait
         }
     }
 
-    public function getItemCode($sku, $platform = 'lazada'){
+    public function getItemCode($sku, $platform = 'lazada')
+    {
         $item_exists = Item::find($sku);
 
-        if($item_exists){
+        if ($item_exists) {
             return $sku;
         }
 
@@ -73,11 +75,12 @@ trait ERPTrait
         return $item_code;
     }
 
-    public function getItemData($item_code, $warehouse = null){
+    public function getItemData($item_code, $warehouse = null)
+    {
         try {
             $item_data = DB::table('tabItem')->where('name', $item_code)->first();
 
-            if(!$item_data){
+            if (! $item_data) {
                 return 0;
             }
             $warehouse = $warehouse ?? 'B Warehouse P2 - FI';
@@ -87,7 +90,7 @@ trait ERPTrait
             $bin_data = DB::table('tabBin')->where('item_code', $item_code)->where('warehouse', $warehouse)->first();
             $bin_actual_qty = $bin_reserved_qty = $bin_consigned_qty = $bin_consignment_price = 0;
 
-            if($bin_data){
+            if ($bin_data) {
                 $bin_actual_qty = $bin_data->actual_qty;
                 $bin_reserved_qty = $bin_data->reserved_qty;
                 $bin_consigned_qty = $bin_data->consigned_qty;
@@ -109,36 +112,38 @@ trait ERPTrait
         }
     }
 
-    public function getItemCodes($sku_array){
+    public function getItemCodes($sku_array)
+    {
         try {
             $parameters = [
-                ['barcode', 'in', $sku_array]
+                ['barcode', 'in', $sku_array],
             ];
-    
+
             $parameters = json_encode($parameters);
             $item_codes = $this->erpOperation('get', 'Item Barcode', [], '?parent=Item&fields=["parent", "customer", "barcode"]&filters='.$parameters);
             $item_codes = collect($item_codes['data'])->groupBy('barcode');
-    
+
             return $item_codes;
         } catch (\Throwable $th) {
             throw $th;
         }
     }
 
-    public function erpCreateSalesOrder($platform, $orderId, $system_generated = false) {
+    public function erpCreateSalesOrder($platform, $orderId, $system_generated = false)
+    {
         $currentDate = Carbon::now();
         try {
             $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
 
             $parameters = [
                 ['po_no', '=', $orderId],
-                ['docstatus', '=', 1]
+                ['docstatus', '=', 1],
             ];
-    
+
             $parameters = json_encode($parameters);
             $checker = $this->erpOperation('get', 'Sales Order', [], '?filters='.$parameters);
 
-            if(isset($checker['data']) && count($checker['data']) > 0){
+            if (isset($checker['data']) && count($checker['data']) > 0) {
                 $existing_so = $checker['data'][0]['name'];
                 $url = config('erp.base_url')."/app/sales-order/$existing_so";
                 throw new \Exception("Sales Order for Order Number $orderId already exists. <br/> See <a href='$url' target='_blank'>$existing_so</a> for your reference.");
@@ -158,9 +163,9 @@ trait ERPTrait
             }
 
             $orderDetails = $this->$order_fn($id);
-            
-            if (!$orderDetails || isset($orderDetails->code) && $orderDetails->code) {
-                return response()->json([ 'message' => 'Order ID not found.'], 400);
+
+            if (! $orderDetails || isset($orderDetails->code) && $orderDetails->code) {
+                return response()->json(['message' => 'Order ID not found.'], 400);
             }
 
             switch ($platform) {
@@ -172,7 +177,7 @@ trait ERPTrait
                     $customer_information = [
                         'full_name' => ucwords($address_details->name),
                         'shipping_information' => $address_details,
-                        'billing_information' => $address_details
+                        'billing_information' => $address_details,
                     ];
 
                     $orderItems = $order_data->item_list;
@@ -186,7 +191,7 @@ trait ERPTrait
                         'first_name' => $order_data->customer_first_name,
                         'last_name' => $order_data->customer_last_name,
                         'shipping_information' => $order_data->address_shipping,
-                        'billing_information' => $order_data->address_billing
+                        'billing_information' => $order_data->address_billing,
                     ];
 
                     $orderItems = $this->lazGetOrderItems($orderId);
@@ -218,8 +223,8 @@ trait ERPTrait
                 // if($status == 'canceled'){
                 //     continue;
                 // }
-                
-                if(!$item_code){
+
+                if (! $item_code) {
                     throw new \ErrorException("Item SKU $sku is not assigned to any Item in ERP");
                 }
 
@@ -237,8 +242,8 @@ trait ERPTrait
             }
 
             $customers = $this->ecom_customers;
-            if(!isset($customers[$platform])){
-                throw new \ErrorException("Customer not found!");
+            if (! isset($customers[$platform])) {
+                throw new \ErrorException('Customer not found!');
             }
             $customer = $customers[$platform];
 
@@ -246,27 +251,27 @@ trait ERPTrait
                 'docstatus' => 1,
                 'owner' => $current_user,
                 'customer' => $customer,
-                'order_type' => "Shopping Cart",
-                'sales_type' => "Sales DR",
+                'order_type' => 'Shopping Cart',
+                'sales_type' => 'Sales DR',
                 'sales_person' => $this->branch,
-                'company' => "FUMACO Inc.",
-                'status' => "To Deliver and Bill",
+                'company' => 'FUMACO Inc.',
+                'status' => 'To Deliver and Bill',
                 'transaction_date' => $currentDate->format('Y-m-d'),
                 'delivery_date' => $currentDate->format('Y-m-d'),
                 'po_no' => $order_number,
-                'order_type_1' => "DR Only",
+                'order_type_1' => 'DR Only',
                 'po_date' => Carbon::parse($order_data->created_at)->format('Y-m-d'),
-                'tc_name' => "Cash",
-                'payment_terms_template' => "CASH",
+                'tc_name' => 'Cash',
+                'payment_terms_template' => 'CASH',
                 'items' => array_values($items),
                 'additional_notes' => $customer_information,
-                'payment_terms_template' => 'CASH'
+                'payment_terms_template' => 'CASH',
             ];
 
             $response = $this->erpOperation('POST', 'Sales Order', $body);
-            if(!isset($response['data'])){
+            if (! isset($response['data'])) {
                 info($response);
-                throw new \Exception("An error occured while generating sales order.");
+                throw new \Exception('An error occured while generating sales order.');
             }
 
             return $response;
@@ -276,7 +281,8 @@ trait ERPTrait
         }
     }
 
-    public function custom_format_so_per_tracking_code($sales_order_data, $ordered_items){
+    public function custom_format_so_per_tracking_code($sales_order_data, $ordered_items)
+    {
         try {
             $salesOrderNo = $sales_order_data['name'];
 
@@ -287,7 +293,7 @@ trait ERPTrait
             $grouped_by_tn = $grouped_by_tn->map(function ($group) {
                 return $group->groupBy('sku')->map(function ($skuGroup) {
                     $firstItem = (object) $skuGroup->first();
-            
+
                     return [
                         'sku' => $firstItem->sku,
                         'qty' => $skuGroup->count(),
@@ -296,7 +302,7 @@ trait ERPTrait
             });
 
             $custom_remarks = null;
-            foreach($grouped_by_tn as $tracking_number => $items){
+            foreach ($grouped_by_tn as $tracking_number => $items) {
                 $no = 0;
                 $order_no = $sales_order_data['po_no'];
                 $delivery_date = $sales_order_data['reschedule_delivery'] ? $sales_order_data['rescheduled_delivery_date'] : $sales_order_data['delivery_date'];
@@ -336,24 +342,24 @@ trait ERPTrait
                         </tr>
                     </thead>
                     <tbody class='text-dark text-dark'>";
-                    foreach ($items as $item) {
-                        $no++;
-                        $item_code = $this->getItemCode($item['sku']);
-                        $description = $uom = null;
-                        if(isset($item_details[$item_code])){
-                            $description = $item_details[$item_code][0]['description'];
-                            $description = strip_tags($description);
+                foreach ($items as $item) {
+                    $no++;
+                    $item_code = $this->getItemCode($item['sku']);
+                    $description = $uom = null;
+                    if (isset($item_details[$item_code])) {
+                        $description = $item_details[$item_code][0]['description'];
+                        $description = strip_tags($description);
 
-                            $uom = $item_details[$item_code][0]['uom'];
-                        }
-                        $qty = $item['qty'];
-                        $custom_remarks .= "<tr>
+                        $uom = $item_details[$item_code][0]['uom'];
+                    }
+                    $qty = $item['qty'];
+                    $custom_remarks .= "<tr>
                             <td style='text-align: center'>$no</td>
                             <td style='text-align: justify'><b>$item_code</b> - $description</td>
                             <td style='text-align: center'>$qty</td>
                             <td style='text-align: center'>$uom</td>
                         </tr>";
-                    }
+                }
                 $custom_remarks .= '</tbody></table>';
             }
 
@@ -365,14 +371,15 @@ trait ERPTrait
         }
     }
 
-    public function erpCreateDeliveryNote($salesOrderId, $system_generated = false) {
+    public function erpCreateDeliveryNote($salesOrderId, $system_generated = false)
+    {
         try {
             $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
 
             $soData = SalesOrder::with('items')->find($salesOrderId);
 
             $drItems = [];
-            foreach($soData->items as $item){
+            foreach ($soData->items as $item) {
                 $item_code = $item->item_code;
                 $drItems[] = [
                     'item_code' => $item_code,
@@ -381,12 +388,12 @@ trait ERPTrait
                     'rate' => (float) $item->rate,
                     'against_sales_order' => $soData->name,
                     'so_detail' => $item->name,
-                    'warehouse' => 'R Warehouse P2 - FI'
+                    'warehouse' => 'R Warehouse P2 - FI',
                 ];
             }
 
             $drBody = [
-                'naming_series' => "DRO-",
+                'naming_series' => 'DRO-',
                 'customer' => $soData->customer,
                 'sales_order' => $soData->name,
                 'sales_type' => $soData->sales_type,
@@ -408,7 +415,7 @@ trait ERPTrait
                     'description' => $psItem['description'],
                     'qty' => $psItem['qty'],
                     'dn_detail' => $psItem['name'],
-                    'docstatus' => 0
+                    'docstatus' => 0,
                 ];
             }
 
@@ -420,7 +427,7 @@ trait ERPTrait
                 'items' => $psItems,
                 'docstatus' => 0,
                 'owner' => $current_user,
-                'item_status' => 'For Checking'
+                'item_status' => 'For Checking',
             ];
 
             return $this->erpOperation('POST', 'Packing Slip', $psBody);
@@ -429,15 +436,16 @@ trait ERPTrait
         }
     }
 
-    public function erpCreateDeliveryReturn($delivery_note_id){
+    public function erpCreateDeliveryReturn($delivery_note_id)
+    {
         try {
             $delivery_note = DeliveryNote::with('items')->find($delivery_note_id);
-            if(!$delivery_note){
+            if (! $delivery_note) {
                 throw new \Exception("DR $delivery_note_id not found!");
             }
 
             $data = [
-                'naming_series' => "DR-RET-",
+                'naming_series' => 'DR-RET-',
                 'customer' => $delivery_note->customer,
                 'sales_order' => $delivery_note->sales_order,
                 'reference' => $delivery_note->sales_order,
@@ -451,19 +459,19 @@ trait ERPTrait
                 'return_status' => 'For Return',
                 'taxes_and_charges' => 'Output tax - FI',
                 'docstatus' => 1,
-                'dr_ref_no' => str_replace("DRO-", null, $delivery_note_id)
+                'dr_ref_no' => str_replace('DRO-', null, $delivery_note_id),
             ];
 
-            foreach($delivery_note->items as $item){
+            foreach ($delivery_note->items as $item) {
                 $item_code = $item->item_code;
                 $data['items'][] = [
                     'item_code' => $item_code,
                     'qty' => abs((float) $item->qty) * -1,
-                    'rate' => (float)$item->rate,
+                    'rate' => (float) $item->rate,
                     'against_sales_order' => $item->against_sales_order,
                     'so_detail' => $item->so_detail,
                     'warehouse' => 'QA Warehouse - FI',
-                    'item_status' => 'For Return'
+                    'item_status' => 'For Return',
                 ];
             }
 
@@ -473,7 +481,8 @@ trait ERPTrait
         }
     }
 
-    public function erpSubmitDeliveryNote($drNoteId, $system_generated = false) {
+    public function erpSubmitDeliveryNote($drNoteId, $system_generated = false)
+    {
         try {
             $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
 
@@ -488,16 +497,17 @@ trait ERPTrait
         }
     }
 
-    public function erpGetTotalSales($date, $grouped = 1){
+    public function erpGetTotalSales($date, $grouped = 1)
+    {
         try {
             $total_sales = DB::table('tabSales Order')
                 ->where('docstatus', 1)->where('company', 'FUMACO Inc.')->whereIn('customer', collect($this->ecom_customers)->values()->all())
-                ->when($grouped, function ($q) use ($date){
+                ->when($grouped, function ($q) use ($date) {
                     return $q->whereBetween('creation', [Carbon::parse($date)->startOfMonth(), Carbon::parse($date)->endOfMonth()])
-                    ->select('customer', DB::raw('sum(base_grand_total) as grand_total'))
-                    ->groupBy('customer')
-                    ->get();
-                })->when(!$grouped, function ($q){
+                        ->select('customer', DB::raw('sum(base_grand_total) as grand_total'))
+                        ->groupBy('customer')
+                        ->get();
+                })->when(! $grouped, function ($q) {
                     return $q->whereDate('creation', Carbon::now()->toDateString())->sum('base_grand_total');
                 });
 
@@ -507,7 +517,8 @@ trait ERPTrait
         }
     }
 
-    public function erpGetTrendingItems($start, $end){
+    public function erpGetTrendingItems($start, $end)
+    {
         try {
             $customers = collect($this->ecom_customers)->values()->all();
 
@@ -522,23 +533,24 @@ trait ERPTrait
                 ->orderByDesc('qty')
                 ->limit(5)
                 ->get();
-            
+
             return $items;
         } catch (\Throwable $th) {
             throw $th;
         }
     }
 
-    public function erpCreateSalesInvoice($salesOrderId) {
+    public function erpCreateSalesInvoice($salesOrderId)
+    {
         try {
             $current_user = Session::get('logged_user')['username'];
 
             $soData = $this->erpOperation('GET', 'Sales Order', [], $salesOrderId);
-            
+
             $filters = [
                 ['sales_order', '=', $salesOrderId],
             ];
-    
+
             $filters_json = json_encode($filters);
             $drData = $this->erpOperation('get', 'Delivery Note', [], "?fields=[\"name\", \"customer\"]&filters={$filters_json}");
 
@@ -552,7 +564,7 @@ trait ERPTrait
                     'rate' => $soItem['rate'],
                     'sales_order' => $soItem['parent'],
                     'so_detail' => $soItem['name'],
-                    'income_account' => 'Sales - ON DR - FI'
+                    'income_account' => 'Sales - ON DR - FI',
                 ];
             }
 
@@ -609,14 +621,16 @@ trait ERPTrait
         }
     }
 
-    public function erpCreatePaymentEntry($settlement_id){
+    public function erpCreatePaymentEntry($settlement_id)
+    {
         try {
-            
+
             $date = $date ?? Carbon::now()->format('Y-m-d');
+
             return $statement_data = $this->laz_get_statement($date); // OK
 
-            $statement_data = collect($statement_data)->filter(function ($item){
-                return Carbon::parse($item->transaction_date)->gte(Carbon::parse('02 Oct 2024')) && 
+            $statement_data = collect($statement_data)->filter(function ($item) {
+                return Carbon::parse($item->transaction_date)->gte(Carbon::parse('02 Oct 2024')) &&
                 Carbon::parse($item->transaction_date)->lte(Carbon::parse('02 Oct 2024'));
             });
 
@@ -656,7 +670,7 @@ trait ERPTrait
                     'account' => 'Paid Amount',
                     'cost_center' => 'Main - FI',
                     'amount' => 0,
-                ]
+                ],
             ];
 
             // return $deductions[2]['amount'];
@@ -670,9 +684,9 @@ trait ERPTrait
 
                 // $settlement_array = collect($settlement_array)->merge($settlement_data);
                 $posting_date = Carbon::parse($statement->transaction_date)->format('Y-m-d');
-                
-                foreach($settlement_data as $settlement){
-                    if($settlement->fee_name !== 'Item Price Credit'){
+
+                foreach ($settlement_data as $settlement) {
+                    if ($settlement->fee_name !== 'Item Price Credit') {
                         $account = $feeMappings[$settlement->fee_name] ?? 'Marketing Expenses - FI';
 
                         foreach ($deductions as &$deduction) {
@@ -681,7 +695,7 @@ trait ERPTrait
                                 break;
                             }
                         }
-                    }else{
+                    } else {
                         $total_received += $settlement->amount;
                     }
                 }
@@ -703,7 +717,7 @@ trait ERPTrait
                 $total_amount = collect($settlement_data)->sum('amount');
                 // return $deductions;
                 $references = [];
-                foreach($sales_invoices as $sales_invoice){
+                foreach ($sales_invoices as $sales_invoice) {
                     $references[] = [
                         'reference_doctype' => 'Sales Invoice',
                         'reference_name' => $sales_invoice->name,
@@ -716,29 +730,29 @@ trait ERPTrait
                 return $data = [
                     'docstatus' => 0, // DOCSTATUS
                     'naming_series' => 'PE-.YYYY.-',
-                    'payment_type' => "Receive",
-                    'payment_order_status' => "Initiated",
+                    'payment_type' => 'Receive',
+                    'payment_order_status' => 'Initiated',
                     'posting_date' => $posting_date,
-                    'company' => "FUMACO Inc.",
-                    'mode_of_payment' => "CHECK DEPOSIT",
-                    'party_type' => "Customer",
-                    'party' => "LAZADA E-SERVICES PHILIPPINES, INC.",
-                    'party_name' => "LAZADA E-SERVICES PHILIPPINES, INC.",
-                    'sales_type' => "DR Only",
-                    'order_type' => "DR Only",
-                    'paid_from' => "ACCOUNTS RECEIVABLE - DR - FI",
-                    'paid_from_account_type' => "Receivable",
-                    'paid_from_account_currency' => "PHP",
-                    'paid_to' => "Cash In bank - MBTC - FI",
-                    'paid_to_account_type' => "Bank",
-                    'paid_to_account_currency' => "PHP",
-                    'reference_no' => "CHECK DEPOSIT",
+                    'company' => 'FUMACO Inc.',
+                    'mode_of_payment' => 'CHECK DEPOSIT',
+                    'party_type' => 'Customer',
+                    'party' => 'LAZADA E-SERVICES PHILIPPINES, INC.',
+                    'party_name' => 'LAZADA E-SERVICES PHILIPPINES, INC.',
+                    'sales_type' => 'DR Only',
+                    'order_type' => 'DR Only',
+                    'paid_from' => 'ACCOUNTS RECEIVABLE - DR - FI',
+                    'paid_from_account_type' => 'Receivable',
+                    'paid_from_account_currency' => 'PHP',
+                    'paid_to' => 'Cash In bank - MBTC - FI',
+                    'paid_to_account_type' => 'Bank',
+                    'paid_to_account_currency' => 'PHP',
+                    'reference_no' => 'CHECK DEPOSIT',
                     'reference_date' => $posting_date,
                     'paid_amount' => $total_amount,
                     'received_amount' => $total_amount,
-                    'letter_head' => "FUMACO Plant 2",
-                    'title' => "LAZADA E-SERVICES PHILIPPINES, INC.",
-                    'doctype' => "Payment Entry",
+                    'letter_head' => 'FUMACO Plant 2',
+                    'title' => 'LAZADA E-SERVICES PHILIPPINES, INC.',
+                    'doctype' => 'Payment Entry',
                     'references' => $references,
                     'deductions' => $deductions,
                 ];

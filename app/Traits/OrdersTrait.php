@@ -2,28 +2,21 @@
 
 namespace App\Traits;
 
-use Mail;
-use Carbon\Carbon;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Http;
-use App\Traits\ERPTrait;
-use App\Traits\TKTrait;
-
 use App\Models\SalesOrder;
-use App\Models\SalesInvoice;
 
 trait OrdersTrait
 {
     use ERPTrait, TKTrait;
-    public function confirmLazOrder($orderId, $system_generated = false) {
+
+    public function confirmLazOrder($orderId, $system_generated = false)
+    {
         try {
             $lazResponse = $this->lazPack($orderId);
             if ($lazResponse->code == 0) {
                 if ($lazResponse->result->success == false) {
                     throw new \Exception($lazResponse->result->error_msg);
                 }
-                info('erpCreateSalesOrder ' . $orderId);
+                info('erpCreateSalesOrder '.$orderId);
                 $ordered_items = $this->lazGetOrderItems($orderId);
                 $ordered_items = $ordered_items->data;
 
@@ -47,26 +40,27 @@ trait OrdersTrait
 
             return [
                 'success' => 1,
-                'message' => 'Order Confirmed!'
+                'message' => 'Order Confirmed!',
             ];
         } catch (\Throwable $th) {
             return [
                 'success' => 0,
-                'message' => $th->getMessage()
+                'message' => $th->getMessage(),
             ];
         }
     }
 
-    public function confirmTiktokOrder($orderId, $system_generated = false){
+    public function confirmTiktokOrder($orderId, $system_generated = false)
+    {
         try {
-            info('erpCreateSalesOrder ' . $orderId);
-            $order_details = $this->tiktokGetOrderDetails([(string) $orderId]);         
+            info('erpCreateSalesOrder '.$orderId);
+            $order_details = $this->tiktokGetOrderDetails([(string) $orderId]);
 
             $ordered_items = $order_details[0]['item_list'];
-            $ordered_items = collect($ordered_items)->map(function ($order){
+            $ordered_items = collect($ordered_items)->map(function ($order) {
                 $order['sku'] = $order['seller_sku'];
                 $order['tracking_code'] = isset($order['tracking_code']) ? $order['tracking_code'] : '-';
-                
+
                 $item_code = $this->getItemCode($order['sku_id'], 'tiktok');
                 $order['exists_in_erp'] = $item_code ? 1 : 0;
 
@@ -75,7 +69,7 @@ trait OrdersTrait
 
             $all_items_exists_in_erp = collect($ordered_items)->pluck('exists_in_erp')->min();
 
-            if(!$all_items_exists_in_erp){
+            if (! $all_items_exists_in_erp) {
                 throw new \ErrorException("There are SKU's not assigned to any item in ERP");
             }
 
@@ -95,46 +89,47 @@ trait OrdersTrait
             return [
                 'success' => 1,
                 'message' => 'Order Confirmed!',
-                'sales_order_number' => $salesOrderNo
+                'sales_order_number' => $salesOrderNo,
             ];
         } catch (\Throwable $th) {
             return [
                 'success' => 0,
-                'message' => $th->getMessage()
+                'message' => $th->getMessage(),
             ];
         }
     }
 
-    public function cancelERPDocuments($orderId, $customer){
+    public function cancelERPDocuments($orderId, $customer)
+    {
         try {
             $sales_order = SalesOrder::where('po_no', $orderId)->where('customer', $customer)->with('delivery_note')->first();
 
-            if(!$sales_order){
+            if (! $sales_order) {
                 throw new \Exception("Sales Order not found for Order: $orderId");
             }
 
             $sales_invoice = $sales_order->sales_invoice ?? [];
             $delivery_note = $sales_order->delivery_note ?? [];
 
-            if($delivery_note && $delivery_note->docstatus == 1){
+            if ($delivery_note && $delivery_note->docstatus == 1) {
                 $response = $this->erpOperation('put', 'Delivery Note', ['docstatus' => 2], $delivery_note->name);
-                if(!isset($response['data'])){
+                if (! isset($response['data'])) {
                     $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling delivery note';
                     throw new \Exception($err);
                 }
             }
 
-            if($sales_invoice && $sales_invoice->docstatus == 1){
+            if ($sales_invoice && $sales_invoice->docstatus == 1) {
                 $response = $this->erpOperation('put', 'Sales Invoice', ['docstatus' => 2], $sales_invoice->name);
-                if(!isset($response['data'])){
+                if (! isset($response['data'])) {
                     $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales invoice';
                     throw new \Exception($err);
                 }
             }
 
-            if($sales_order && $sales_order->docstatus == 1){
+            if ($sales_order && $sales_order->docstatus == 1) {
                 $response = $this->erpOperation('put', 'Sales Order', ['docstatus' => 2], $sales_order->name);
-                if(!isset($response['data'])){
+                if (! isset($response['data'])) {
                     $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales order';
                     throw new \Exception($err);
                 }
@@ -142,15 +137,14 @@ trait OrdersTrait
 
             return [
                 'success' => 1,
-                'message' => "Document(s) canceled"
+                'message' => 'Document(s) canceled',
             ];
         } catch (\Throwable $th) {
-            //throw $th;
+            // throw $th;
             return [
                 'success' => 0,
-                'message' => $th->getMessage()
+                'message' => $th->getMessage(),
             ];
         }
     }
 }
-

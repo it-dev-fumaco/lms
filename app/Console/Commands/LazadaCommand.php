@@ -2,17 +2,17 @@
 
 namespace App\Console\Commands;
 
+use App\Traits\GeneralTrait;
+use App\Traits\LazadaTrait;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
-
-use App\Traits\LazadaTrait;
-use App\Traits\GeneralTrait;
 use Illuminate\Support\Facades\Cache;
 
 class LazadaCommand extends Command
 {
-    use LazadaTrait;
     use GeneralTrait;
+    use LazadaTrait;
+
     /**
      * The name and signature of the console command.
      *
@@ -51,11 +51,11 @@ class LazadaCommand extends Command
             } else {
                 $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
             }
-            
+
             return 1;
         } catch (\Throwable $th) {
-            //throw $th;
-            if(!Cache::get('refresh_lazada_token_notification')){
+            // throw $th;
+            if (! Cache::get('refresh_lazada_token_notification')) {
                 Cache::forever('refresh_lazada_token_notification', true);
                 // $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh');
                 $data = ['data' => [
@@ -66,6 +66,7 @@ class LazadaCommand extends Command
                 ]];
                 $this->sendMail('it@fumaco.com', 'Unable to Refresh Lazada Access Token', 'mail_templates/laz_token_unable_to_refresh', $data);
             }
+
             return 0;
         }
     }
@@ -87,7 +88,7 @@ class LazadaCommand extends Command
     //         $this->sendMail('it@fumaco.com', 'Lazada Access Token has been Expired', 'mail_templates/laz_token_expired');
     //         $this->slackNotification('Lazada Access Token has been Expired');
     //     }
-        
+
     //     return 0;
     // }
 }

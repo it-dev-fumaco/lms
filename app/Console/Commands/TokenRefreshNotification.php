@@ -2,16 +2,16 @@
 
 namespace App\Console\Commands;
 
+use App\Traits\GeneralTrait;
+use App\Traits\LazadaTrait;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
-use App\Traits\LazadaTrait;
-use App\Traits\GeneralTrait;
-use Illuminate\Support\Facades\Cache;
 
 class TokenRefreshNotification extends Command
 {
-    use LazadaTrait;
     use GeneralTrait;
+    use LazadaTrait;
+
     /**
      * The name and signature of the console command.
      *
@@ -29,7 +29,8 @@ class TokenRefreshNotification extends Command
     /**
      * Execute the console command.
      */
-    public function handle(){
+    public function handle()
+    {
         $now = Carbon::now();
         $lazTokenLastUpdate = Carbon::parse(config('lazada.last_updated'));
         $expiryDate = $lazTokenLastUpdate->addSeconds(config('lazada.refresh_expires_in'));
@@ -45,7 +46,7 @@ class TokenRefreshNotification extends Command
         $tkExpiryDate = Carbon::createFromTimestamp($token_expiry);
 
         $tkDiff = $now->diffInDays($tkExpiryDate, false);
-        if($tkDiff <= 3){
+        if ($tkDiff <= 3) {
             $this->slackNotification("Warning: Tiktok Access Token is about to expire in $tkDiff days.");
             info('Tiktok Access Token is about to expire');
         }

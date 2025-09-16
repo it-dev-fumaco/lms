@@ -2,12 +2,10 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use Carbon\Carbon;
-use Session;
-
 use App\Traits\LazadaTrait;
 use App\Traits\OrdersTrait;
+use Carbon\Carbon;
+use Illuminate\Console\Command;
 
 class LazAutoConfirm extends Command
 {
@@ -30,23 +28,23 @@ class LazAutoConfirm extends Command
     /**
      * Execute the console command.
      */
-
     public function __construct()
     {
         parent::__construct();
     }
+
     public function handle()
     {
         try {
             ini_set('max_execution_time', 3600);
 
-            $auto_confirm = config("lazada.auto_confirm");
+            $auto_confirm = config('lazada.auto_confirm');
 
-            if (!$auto_confirm) {
+            if (! $auto_confirm) {
                 return 0;
             }
 
-            $confirmation_delay = config("lazada.confirmation_delay");
+            $confirmation_delay = config('lazada.confirmation_delay');
 
             $parameters = [
                 'sort_by' => 'created_at',
@@ -54,37 +52,37 @@ class LazAutoConfirm extends Command
                 'offset' => 0,
                 'limit' => 100,
                 'status' => 'pending',
-                'created_before' => Carbon::now()->subHours($confirmation_delay)->toIso8601String()
+                'created_before' => Carbon::now()->subHours($confirmation_delay)->toIso8601String(),
             ];
             $order_data = $this->lazGetOrders($parameters);
 
             $orders = isset($order_data->data) ? $order_data->data->orders : [];
             $order_numbers = collect($orders)->pluck('order_number')->unique()->values()->all();
-            
+
             $confirmation_array = [];
-            info("Lazada: Auto-confirm initialized...");
-            info("No. of orders to confirm: ".count($order_numbers));
-            if(count($order_numbers) > 0){
+            info('Lazada: Auto-confirm initialized...');
+            info('No. of orders to confirm: '.count($order_numbers));
+            if (count($order_numbers) > 0) {
 
                 foreach ($order_numbers as $order_number) {
                     $response = $this->confirmLazOrder($order_number, true);
-    
+
                     $confirmation_array[] = [
                         'order_number' => $order_number,
                         'success' => $response['success'],
-                        'message' => $response['message']
+                        'message' => $response['message'],
                     ];
                 }
 
                 info(json_encode($confirmation_array, true));
 
-                info("Lazada Auto Confirm Complete");
+                info('Lazada Auto Confirm Complete');
             }
-            
 
             return $confirmation_array;
         } catch (\Throwable $th) {
-            info("Auto-confirm Lazada Error: ".$th->getMessage());
+            info('Auto-confirm Lazada Error: '.$th->getMessage());
+
             return 0;
         }
     }
