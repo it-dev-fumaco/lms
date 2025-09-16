@@ -46,14 +46,23 @@ class RouteServiceProvider extends ServiceProvider
             Route::middleware('web')
                 ->namespace($this->namespace)
                 ->group(base_path('routes/web.php'));
+
+            $this->registerDevRoutes();
         });
     }
 
-    /**
-     * Configure the rate limiters for the application.
-     *
-     * @return void
-     */
+    private function registerDevRoutes()
+    {
+        if ($this->app->environment('production')) {
+            return;
+        }
+
+        Route::middleware('web')
+            ->prefix('__dev__')
+            ->as('__dev__.')
+            ->group(base_path('routes/__dev__.php'));
+    }
+
     protected function configureRateLimiting()
     {
         RateLimiter::for('api', function (Request $request) {
