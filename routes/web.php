@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ShopeeOrderConfirmationController;
 use App\Http\Controllers\ShopeeOrdersController;
 use Illuminate\Support\Facades\Route;
 
@@ -86,6 +87,7 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
 
             Route::prefix('shopee')->group(function () {
                 Route::get('/', [ShopeeOrdersController::class, 'index']);
+                Route::post('/orders/{order}/confirm', [ShopeeOrderConfirmationController::class, 'store']);
             });
         });
 

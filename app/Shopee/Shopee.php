@@ -35,7 +35,7 @@ class Shopee
         $base = sprintf('%s%s%s%s%s', $partnerId, $path, $now, self::AccessToken, $shopId);
         $sign = hash_hmac('sha256', $base, $partnerSecret);
 
-        $ids = Http::baseUrl(
+        $ids = Http::throw()->baseUrl(
             config('shopee.base_url')
         )->get($path, [
             'partner_id' => $partnerId,
@@ -44,8 +44,8 @@ class Shopee
             'sign' => $sign,
             'access_token' => self::AccessToken,
             'time_range_field' => 'create_time',
-            'time_from' => 1757498669,
-            'time_to' => 1758017071,
+            'time_from' => now()->subDays(14)->startOfDay()->timestamp,
+            'time_to' => now()->endOfDay()->timestamp,
             'page_size' => 20,
             'order_status' => 'READY_TO_SHIP',
         ])->json('response.order_list.*.order_sn');
