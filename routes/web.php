@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ShopeeOrdersController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -81,6 +82,10 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
                 // Route::post('/confirm_order', 'OrderController@confirmOrder');
                 Route::post('/utils/print', 'OrderController@printTiktokAWB');
                 Route::get('/utils/print/manifest/{id}', 'OrderController@printTiktokManifestManual');
+            });
+
+            Route::prefix('shopee')->group(function () {
+                Route::get('/', [ShopeeOrdersController::class, 'index']);
             });
         });
 
