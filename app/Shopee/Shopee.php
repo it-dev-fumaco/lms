@@ -6,11 +6,11 @@ use Illuminate\Support\Facades\Http;
 
 class Shopee
 {
-    private const ShopAuthorizationCode = '63597950414458666f7a71745145424c';
+    private const ShopAuthorizationCode = '6f6c7371636e5776776e624d496b7572';
 
-    private const AccessToken = '706d59664a536e654a68594a514f4c70';
+    private const AccessToken = '7454666e4c42484f51626d694c685279';
 
-    private const RefreshToken = '53444679705a54594868706b6644507a';
+    private const RefreshToken = '52766d74415463516c4a624e6f755543';
 
     public function refreshAccessToken()
     {

@@ -45,7 +45,7 @@ class ShopeeOrderConfirmationController
             // Create sales order in ERP
             $erpResponse = $erpService->erpCreateSalesOrder('shopee', $orderId, $orderData, $orderItems);
 
-            dd($erpResponse);
+            // dd($erpResponse);
 
             if (! isset($erpResponse['data'])) {
                 throw new \Exception('Failed to create sales order in ERP');
@@ -54,7 +54,7 @@ class ShopeeOrderConfirmationController
             $salesOrderNo = $erpResponse['data']['name'];
 
             // Create delivery note
-            $erpService->erpCreateDeliveryNote($salesOrderNo);
+            $erpService->erpCreateDeliveryNote($salesOrderNo, true);
 
             return redirect()->back()->with('success', 'Order confirmed and synced to ERP!');
         } catch (\Throwable $th) {

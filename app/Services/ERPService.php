@@ -4,9 +4,10 @@ namespace App\Services;
 
 use App\Models\Item;
 use App\Models\ItemBarcode;
+use App\Models\SalesOrder;
 use Carbon\Carbon;
-use DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Session;
 
 class ERPService
@@ -14,7 +15,7 @@ class ERPService
     protected $ecom_customers = [
         'lazada' => 'LAZADA E-SERVICES PHILIPPINES, INC.',
         'tiktok' => 'TIKTOK SHOP PHILIPPINES',
-        'shopee' => 'SHOPEE E-SERVICES PHILIPPINES, INC.',
+        'shopee' => 'SHOPEE PHILIPPINES',
     ];
 
     protected $branch = 'Plant 2';
@@ -36,9 +37,9 @@ class ERPService
         $url = rtrim($url, '/');
 
         if (isset($body) && $body) {
-            $response = Http::withHeaders($headers)->$method($url, $body);
+            $response = Http::withHeaders($headers)->timeout(90)->$method($url, $body);
         } else {
-            $response = Http::withHeaders($headers)->$method($url);
+            $response = Http::withHeaders($headers)->timeout(90)->$method($url);
         }
 
         if ($response->successful()) {
@@ -71,37 +72,56 @@ class ERPService
     {
         $currentDate = Carbon::now();
         try {
-            $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
+            Log::info('[ERP] Starting Sales Order creation', [
+                'orderId' => $orderId,
+                'platform' => $platform,
+                'itemCount' => count($orderItems),
+            ]);
 
+            $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
+            Log::info('[ERP] Current user identified', ['user' => $current_user]);
+
+            // Check if sales order already exists
             $parameters = [
                 ['po_no', '=', $orderId],
                 ['docstatus', '=', 1],
             ];
 
             $parameters = json_encode($parameters);
+            Log::debug('[ERP] Checking for existing sales order', ['orderId' => $orderId]);
             $checker = $this->erpOperation('get', 'Sales Order', [], '?filters='.$parameters);
 
             if (isset($checker['data']) && count($checker['data']) > 0) {
                 $existing_so = $checker['data'][0]['name'];
                 $url = config('erp.base_url')."/app/sales-order/$existing_so";
+                Log::warning('[ERP] Sales Order already exists', ['orderId' => $orderId, 'existingSO' => $existing_so]);
                 throw new \Exception("Sales Order for Order Number $orderId already exists. <br/> See <a href='$url' target='_blank'>$existing_so</a> for your reference.");
             }
+            Log::info('[ERP] Duplicate check passed - no existing sales order found', ['orderId' => $orderId]);
 
             $customer_information = json_encode($orderData['customer_information']);
 
+            // Process and validate items
             $items = [];
-            foreach ($orderItems as $item) {
+            Log::debug('[ERP] Starting item processing', ['totalItems' => count($orderItems)]);
+            foreach ($orderItems as $index => $item) {
                 $sku = $item['sku'];
+                Log::debug('[ERP] Processing item', ['index' => $index, 'sku' => $sku, 'qty' => $item['qty'], 'price' => $item['price']]);
+
                 $item_code = $this->getItemCode($sku, $platform);
                 $rate = $item['price'];
                 $qty = $item['qty'];
 
                 if (! $item_code) {
+                    Log::error('[ERP] Item code not found', ['sku' => $sku, 'platform' => $platform]);
                     throw new \ErrorException("Item SKU $sku is not assigned to any Item in ERP");
                 }
 
+                Log::debug('[ERP] Item code resolved', ['sku' => $sku, 'itemCode' => $item_code]);
+
                 if (array_key_exists($sku, $items)) {
                     $items[$sku]['qty'] += $qty;
+                    Log::debug('[ERP] Item quantity consolidated', ['sku' => $sku, 'newQty' => $items[$sku]['qty']]);
                 } else {
                     $items[$sku] = [
                         'qty' => $qty,
@@ -110,15 +130,23 @@ class ERPService
                         'delivery_date' => $currentDate->format('Y-m-d'),
                         'owner' => $current_user,
                     ];
+                    Log::debug('[ERP] Item added to order', ['sku' => $sku, 'itemCode' => $item_code, 'qty' => $qty]);
                 }
             }
 
+            Log::info('[ERP] All items processed successfully', ['totalUniqueItems' => count($items)]);
+
+            // Validate customer/platform
             $customers = $this->ecom_customers;
             if (! isset($customers[$platform])) {
+                Log::error('[ERP] Platform/customer not found', ['platform' => $platform, 'availablePlatforms' => array_keys($customers)]);
                 throw new \ErrorException('Customer not found!');
             }
-            $customer = $customers[$platform];
 
+            $customer = $customers[$platform];
+            Log::info('[ERP] Customer validated', ['platform' => $platform, 'customer' => $customer]);
+
+            // Build sales order body
             $body = [
                 'docstatus' => 1,
                 'owner' => $current_user,
@@ -138,15 +166,39 @@ class ERPService
                 'items' => array_values($items),
                 'additional_notes' => $customer_information,
             ];
+            Log::debug('[ERP] Sales order body constructed', [
+                'customer' => $customer,
+                'itemCount' => count($items),
+                'totalAmount' => array_sum(array_map(function ($i) {
+                    return $i['qty'] * $i['rate'];
+                }, $items)),
+            ]);
 
+            // Submit sales order to ERP
+            Log::info('[ERP] Submitting sales order to ERP', ['orderId' => $orderId, 'customer' => $customer]);
             $response = $this->erpOperation('POST', 'Sales Order', $body);
+
             if (! isset($response['data'])) {
-                info($response);
+                Log::error('[ERP] Sales order creation failed - no data in response', [
+                    'orderId' => $orderId,
+                    'response' => $response,
+                ]);
                 throw new \Exception('An error occured while generating sales order.');
             }
 
+            Log::info('[ERP] Sales order created successfully', [
+                'orderId' => $orderId,
+                'erpSalesOrderId' => $response['data']['name'] ?? 'unknown',
+            ]);
+
             return $response;
         } catch (\Throwable $th) {
+            Log::error('[ERP] Sales order creation failed with exception', [
+                'orderId' => $orderId,
+                'platform' => $platform,
+                'error' => $th->getMessage(),
+                'trace' => $th->getTraceAsString(),
+            ]);
             throw $th;
         }
     }
@@ -156,23 +208,64 @@ class ERPService
         try {
             $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
 
-            $body = [
-                'docstatus' => 1,
-                'owner' => $current_user,
-                'sales_order' => $salesOrderId,
-                'company' => 'FUMACO Inc.',
-                'payment_terms_template' => 'CASH',
-            ];
+            $soData = SalesOrder::with('items')->find($salesOrderId);
 
-            $response = $this->erpOperation('POST', 'Delivery Note', $body);
-
-            if (! isset($response['data'])) {
-                throw new \Exception('An error occured while generating delivery note.');
+            $drItems = [];
+            foreach ($soData->items as $item) {
+                $item_code = $item->item_code;
+                $drItems[] = [
+                    'item_code' => $item_code,
+                    'description' => $item->description,
+                    'qty' => (float) $item->qty,
+                    'rate' => (float) $item->rate,
+                    'against_sales_order' => $soData->name,
+                    'so_detail' => $item->name,
+                    'warehouse' => 'R Warehouse P2 - FI',
+                ];
             }
 
-            return $response;
+            $drBody = [
+                'naming_series' => 'DRO-',
+                'customer' => $soData->customer,
+                'sales_order' => $soData->name,
+                'sales_type' => $soData->sales_type,
+                'sales_person' => $soData->sales_person,
+                'company' => $soData->company,
+                'po_no' => $soData->po_no,
+                'po_date' => $soData->po_date,
+                'items' => $drItems,
+                'docstatus' => 0,
+                'owner' => $current_user,
+            ];
+
+            $drData = $this->erpOperation('POST', 'Delivery Note', $drBody);
+
+            $psItems = [];
+
+            foreach ($drData['data']['items'] as $psItem) {
+                $psItems[] = [
+                    'item_code' => $psItem['item_code'],
+                    'description' => $psItem['description'],
+                    'qty' => $psItem['qty'],
+                    'dn_detail' => $psItem['name'],
+                    'docstatus' => 0,
+                ];
+            }
+
+            $psBody = [
+                'delivery_note' => $drData['data']['name'],
+                'sales_order' => $drData['data']['sales_order'],
+                'from_case_no' => 1,
+                'to_case_no' => 1,
+                'items' => $psItems,
+                'docstatus' => 0,
+                'owner' => $current_user,
+                'item_status' => 'For Checking',
+            ];
+
+            return $this->erpOperation('POST', 'Packing Slip', $psBody);
         } catch (\Throwable $th) {
-            throw $th;
+            throw new \Exception('An error occured while creating Delivery Receipt. Please contact your system administrator.', 500);
         }
     }
 }
