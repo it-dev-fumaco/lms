@@ -46,7 +46,7 @@ class Shopee
             'sign' => $sign,
             'access_token' => self::AccessToken,
             'time_range_field' => 'create_time',
-            'time_from' => now()->subDays(14)->startOfDay()->timestamp,
+            'time_from' => now()->subDays(2)->startOfDay()->timestamp,
             'time_to' => now()->endOfDay()->timestamp,
             'page_size' => 20,
             'order_status' => 'READY_TO_SHIP',
