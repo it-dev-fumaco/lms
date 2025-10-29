@@ -6,7 +6,7 @@ namespace App\Shopee;
 
 use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
 use App\Http\Integrations\Shopee\Requests\GetOrderList;
-use App\Http\Integrations\ShopeeConnector\ShopeeConnector;
+use App\Http\Integrations\Shopee\ShopeeConnector;
 use App\Shopee\Facades\Tokens;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;

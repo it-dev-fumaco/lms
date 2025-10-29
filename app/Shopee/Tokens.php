@@ -6,7 +6,7 @@ namespace App\Shopee;
 
 use App\Http\Integrations\Shopee\Requests\GetAccessTokenRequest;
 use App\Http\Integrations\Shopee\Requests\RefreshAccessTokenRequest;
-use App\Http\Integrations\ShopeeConnector\ShopeeConnector;
+use App\Http\Integrations\Shopee\ShopeeConnector;
 use App\Models\Settings;
 use Illuminate\Support\Facades\DB;
 

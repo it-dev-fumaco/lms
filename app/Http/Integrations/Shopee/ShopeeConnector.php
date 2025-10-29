@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Integrations\ShopeeConnector;
+namespace App\Http\Integrations\Shopee;
 
 use Saloon\Http\Connector;
 use Saloon\Traits\Plugins\AcceptsJson;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
 use App\Http\Integrations\Shopee\Requests\GetOrderList;
-use App\Http\Integrations\ShopeeConnector\ShopeeConnector;
+use App\Http\Integrations\Shopee\ShopeeConnector;
 use App\Shopee\Tokens;
 
 Route::get('signin', function () {

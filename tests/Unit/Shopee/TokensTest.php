@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Shopee;
 
 use App\Http\Integrations\Shopee\Requests\GetAccessTokenRequest;
-use App\Http\Integrations\ShopeeConnector\ShopeeConnector;
+use App\Http\Integrations\Shopee\ShopeeConnector;
 use App\Shopee\Facades\AuthorizationCode;
 use App\Shopee\Tokens;
 use Exception;
