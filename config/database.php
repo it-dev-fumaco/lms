@@ -43,6 +43,14 @@ return [
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
         ],
 
+        'local' => [
+            'driver' => 'sqlite',
+            'url' => env('LOCAL_DATABASE_URL'),
+            'database' => env('LOCAL_DB_DATABASE', database_path('local.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => env('LOCAL_DB_FOREIGN_KEYS', false),
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DATABASE_URL'),
