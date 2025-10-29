@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Http\Integrations\Shopee\Requests\RefreshAccessTokenRequest;
 use App\Http\Integrations\ShopeeConnector\ShopeeConnector;
 use App\Models\Settings;
+use App\Shopee\Tokens;
 use Illuminate\Console\Command;
 
 class ShopeeRefreshAccessTokenCommand extends Command
@@ -15,22 +16,14 @@ class ShopeeRefreshAccessTokenCommand extends Command
 
     protected $description = 'Command description';
 
-    public function handle()
+    public function handle(Tokens $tokens)
     {
-        $authorizationCode = Settings::query()
-            ->where('key', 'shopee:shop-authorization-code')
-            ->firstOrFail();
-
-        $refreshToken = Settings::query()
-            ->where('key', 'shopee:refresh-token')
-            ->firstOrFail();
-
         $shopee = new ShopeeConnector;
 
         $response = $shopee->send(
             new RefreshAccessTokenRequest(
-                $authorizationCode->value,
-                $refreshToken->value
+                // $tokens->shopAuthorization(),
+                $tokens->refreshToken(),
             )
         );
 

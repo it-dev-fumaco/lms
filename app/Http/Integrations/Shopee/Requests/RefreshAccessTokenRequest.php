@@ -18,7 +18,7 @@ class RefreshAccessTokenRequest extends Request implements HasBody
     private int $timestamp;
 
     public function __construct(
-        private string $authorizationCode,
+        // private string $authorizationCode,
         private string $refreshToken,
     ) {}
 
@@ -31,7 +31,7 @@ class RefreshAccessTokenRequest extends Request implements HasBody
     {
         return [
             'refresh_token' => $this->refreshToken,
-            'code' => $this->authorizationCode,
+            // 'code' => $this->authorizationCode,
             'shop_id' => (int) config('shopee.shop_id'),
             'partner_id' => (int) config('shopee.partner_id'),
             // 'partner_id' => (int) config('shopee.partner_id'),
