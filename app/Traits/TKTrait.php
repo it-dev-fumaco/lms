@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Traits;
 
 use Carbon\Carbon;
@@ -44,7 +46,7 @@ trait TKTrait
             // 2. Concat all the param in the format of {key}{value}
             foreach ($paramsToBeSigned as $k => $v) {
                 if (! is_array($v)) {
-                    $stringToBeSigned .= "$k$v";
+                    $stringToBeSigned .= "{$k}{$v}";
                 }
             }
 
@@ -185,7 +187,7 @@ trait TKTrait
 
             $response = $this->tiktokOperation('POST', $endpoint.'?'.$query, $params);
 
-            if ($response['message'] != 'Success') {
+            if ($response['message'] !== 'Success') {
                 throw new \ErrorException($response['message']);
             }
 
@@ -250,7 +252,7 @@ trait TKTrait
             $params['sign'] = $sign;
             $query = http_build_query($params);
 
-            $response = $this->tiktokOperation('GET', "$endpoint?$query", $params);
+            $response = $this->tiktokOperation('GET', "{$endpoint}?{$query}", $params);
             if (! isset($response['code']) || $response['code']) {
                 $err = isset($response['message']) ? $response['message'] : 'An error occured while getting cancel reasons';
                 throw new \ErrorException($err);
@@ -293,9 +295,9 @@ trait TKTrait
             $params['sign'] = $sign;
             $query = http_build_query($params);
 
-            $response = $this->tiktokOperation('POST', "$endpoint?$query", $params);
+            $response = $this->tiktokOperation('POST', "{$endpoint}?{$query}", $params);
 
-            if ($response['message'] != 'Success') {
+            if ($response['message'] !== 'Success') {
                 throw new \ErrorException($response['message']);
             }
 
@@ -329,9 +331,9 @@ trait TKTrait
             $params['sign'] = $sign;
             $query = http_build_query($params);
 
-            $response = $this->tiktokOperation('POST', "$endpoint?$query", $params);
+            $response = $this->tiktokOperation('POST', "{$endpoint}?{$query}", $params);
 
-            if ($response['message'] != 'Success') {
+            if ($response['message'] !== 'Success') {
                 throw new \ErrorException($response['message']);
             }
 
@@ -368,7 +370,7 @@ trait TKTrait
             $params['sign'] = $sign;
             $query = http_build_query($params);
 
-            $url = "$endpoint?$query";
+            $url = "{$endpoint}?{$query}";
 
             $response = $this->tiktokOperation('post', $url, $params);
 
@@ -405,7 +407,7 @@ trait TKTrait
             $query = http_build_query($params);
             $params['order_id_list'] = $order_ids;
 
-            $url = "$endpoint?$query";
+            $url = "{$endpoint}?{$query}";
 
             $response = $this->tiktokOperation('post', $url, $params);
 
@@ -468,7 +470,7 @@ trait TKTrait
                 $params['sign'] = $sign;
                 $query = http_build_query($params);
 
-                $url = "$endpoint?$query";
+                $url = "{$endpoint}?{$query}";
 
                 $response = $this->tiktokOperation('post', $url, $params);
 
@@ -507,7 +509,7 @@ trait TKTrait
             $params['sign'] = $sign;
             $query = http_build_query($params);
 
-            $url = "$endpoint?$query";
+            $url = "{$endpoint}?{$query}";
 
             $response = $this->tiktokOperation('get', $url, $params);
 
@@ -543,7 +545,7 @@ trait TKTrait
             $params['sign'] = $sign;
             $query = http_build_query($params);
 
-            $url = "$endpoint?$query";
+            $url = "{$endpoint}?{$query}";
 
             $response = $this->tiktokOperation('get', $url, $params);
 

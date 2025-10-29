@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'app_key' => env('ERP_API_KEY', ''),
     'secret_key' => env('ERP_API_SECRET', ''),

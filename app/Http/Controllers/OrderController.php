@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\SalesInvoice;
@@ -115,7 +117,7 @@ class OrderController extends Controller
                 throw new \Exception($lazResponse->message);
             }
 
-            if ($lazResponse->result->success == false) {
+            if ($lazResponse->result->success === false) {
                 throw new \Exception($lazResponse->result->error_msg);
             }
 
@@ -192,7 +194,7 @@ class OrderController extends Controller
             $delivery_return = $sales_order ? $sales_order->delivery_return : [];
 
             if (! $delivery_return) {
-                if ($delivery_note && $delivery_note->docstatus == 1) {
+                if ($delivery_note && $delivery_note->docstatus === 1) {
                     $response = $this->erpCreateDeliveryReturn($delivery_note->name);
                     if (! isset($response['data'])) {
                         $response = json_decode($response['data'], true);
@@ -210,7 +212,7 @@ class OrderController extends Controller
                 }
             }
 
-            if ($platform == 'tiktok') {
+            if ($platform === 'tiktok') {
                 $functions = [
                     // 'lazada' => 'lazReturnOrder',
                     'tiktok' => 'tiktokReturnOrder',
@@ -270,14 +272,14 @@ class OrderController extends Controller
             $orderId = $request->orderId;
             $trackingNumber = $request->trackingNumber;
 
-            if (isset($trackingNumber) && $trackingNumber != '') {
+            if (isset($trackingNumber) && $trackingNumber !== '') {
                 $lazResponse = $this->lazPrintAWB($orderId, $trackingNumber);
             } else {
                 $lazResponse = $this->lazPrintAWB($orderId);
             }
 
-            if ($lazResponse->code == 0) {
-                if ($lazResponse->result->success == false) {
+            if ($lazResponse->code === 0) {
+                if ($lazResponse->result->success === false) {
                     throw new \Exception($lazResponse->result->error_msg);
                 }
 
@@ -295,24 +297,25 @@ class OrderController extends Controller
     }
 
     public function printManifest($orderId) // This will be used for printing receiving copy once the data has been unmasked
-    {try {
-        $lazResponse = $this->lazaPrintAll($orderId, 'carrierManifest');
+    {
+        try {
+            $lazResponse = $this->lazaPrintAll($orderId, 'carrierManifest');
 
-        $message = 'Print Receiving Copy';
-        if ($lazResponse->code == 0) {
-            info($message);
-        } else {
-            throw new \Exception($lazResponse->message);
+            $message = 'Print Receiving Copy';
+            if ($lazResponse->code === 0) {
+                info($message);
+            } else {
+                throw new \Exception($lazResponse->message);
+            }
+
+            info(json_encode($lazResponse));
+
+            $html = isset($lazResponse->data->document->file) ? base64_decode($lazResponse->data->document->file) : null;
+
+            return response()->json(compact('message', 'html'), 200);
+        } catch (\Throwable $th) {
+            return response()->json(['message' => 'An error occured while printing the receiving copy.'], 500);
         }
-
-        info(json_encode($lazResponse));
-
-        $html = isset($lazResponse->data->document->file) ? base64_decode($lazResponse->data->document->file) : null;
-
-        return response()->json(compact('message', 'html'), 200);
-    } catch (\Throwable $th) {
-        return response()->json(['message' => 'An error occured while printing the receiving copy.'], 500);
-    }
     }
 
     public function printManifestManual($order_number, $tracking_number)
@@ -326,7 +329,7 @@ class OrderController extends Controller
 
             $tracking_code = $item->tracking_code ? $item->tracking_code : 'not_set';
 
-            if ($tracking_code != $tracking_number) {
+            if ($tracking_code !== $tracking_number) {
                 continue;
             }
 
@@ -400,7 +403,7 @@ class OrderController extends Controller
 
             $details = $this->$fn($id);
             if (! $details) {
-                return redirect("/orders/$platform")->with('error', 'Order Number not found!');
+                return redirect("/orders/{$platform}")->with('error', 'Order Number not found!');
             }
 
             $data = $details['data'] ?? [];
@@ -439,7 +442,7 @@ class OrderController extends Controller
 
             $search_order_id = $request->order_number ?? null;
             $status = $request->status ?? null;
-            $sort = $request->sort_dir == 'DESC' ? 1 : 2;
+            $sort = $request->sort_dir === 'DESC' ? 1 : 2;
             $tiktok_params = [
                 'page_size' => 20,
                 'sort_by' => 'CREATE_TIME',
@@ -510,7 +513,7 @@ class OrderController extends Controller
                             break;
                     }
 
-                    if ($request->status == $order_status) {
+                    if ($request->status === $order_status) {
                         foreach ($details['item_list'] as $item) {
                             $sku = $item['sku_id'];
                             $tracking_code = $details['tracking_number'] ?? 'not_set';
@@ -563,8 +566,8 @@ class OrderController extends Controller
             } else {
                 $orders = $return_details = [];
                 $total = 0;
-                if ($request->status == 'returns') {
-                    $orders = $this->tiktokGetReturns(20, $sort == 2 ? 0 : 1); // returns
+                if ($request->status === 'returns') {
+                    $orders = $this->tiktokGetReturns(20, $sort === 2 ? 0 : 1); // returns
                     $return_details = collect($orders)->groupBy('order_id');
                     $all_returns = $this->tiktokGetReturns(100); // count
 
@@ -594,7 +597,7 @@ class OrderController extends Controller
 
                     if (in_array($request->status, ['pending', 'packed'])) {
                         $orders = collect($orders)->filter(function ($order) use ($request, $sales_orders) {
-                            if ($request->status == 'pending') {
+                            if ($request->status === 'pending') {
                                 return ! isset($sales_orders[$order['order_id']]);
                             } else {
                                 return isset($sales_orders[$order['order_id']]);
@@ -612,20 +615,20 @@ class OrderController extends Controller
 
                         $detail['order_status'] = isset($detail['cancel_reason']) ? 140 : $detail['order_status'];
 
-                        if ($status != 'canceled' && $detail['order_status'] == 140) {
+                        if ($status !== 'canceled' && $detail['order_status'] === 140) {
                             $canceled[] = $detail['order_id'];
 
                             continue;
                         }
 
-                        if ($detail['order_status'] == 111 && isset($sales_orders[$detail['order_id']])) {
+                        if ($detail['order_status'] === 111 && isset($sales_orders[$detail['order_id']])) {
                             $detail['order_status'] = 101;
                         }
 
                         // Handle Returns
-                        if ($request->status == 'returns' && isset($return_details[$detail['order_id']])) {
+                        if ($request->status === 'returns' && isset($return_details[$detail['order_id']])) {
                             $return_detail = $return_details[$detail['order_id']][0];
-                            $detail['order_status'] = $return_detail['reverse_status_value'] == 100 ? 203 : 201;
+                            $detail['order_status'] = $return_detail['reverse_status_value'] === 100 ? 203 : 201;
                         }
 
                         foreach ($detail['item_list'] as $item) {
@@ -670,7 +673,7 @@ class OrderController extends Controller
                     foreach ($orders as $order) {
                         $order_id = $order['order_id'];
 
-                        if (in_array($order_id, $canceled) && $status != 'canceled') {
+                        if (in_array($order_id, $canceled) && $status !== 'canceled') {
                             continue;
                         }
 
@@ -760,7 +763,7 @@ class OrderController extends Controller
                     $return_detail = $return_details[0];
                     $return_id = $return_detail['reverse_order_id'];
 
-                    $order_details['order_status'] = $return_detail['reverse_status_value'] == 100 ? 203 : 201;
+                    $order_details['order_status'] = $return_detail['reverse_status_value'] === 100 ? 203 : 201;
                     $order_details['cancel_reason'] = $return_detail['return_reason'];
                 }
 
@@ -859,7 +862,7 @@ class OrderController extends Controller
                 $isPickingSlipSubmitted = false;
                 if ($packing_slip) {
                     $packing_slip_items = collect($packing_slip['items'])->groupBy('item_code');
-                    $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
+                    $isPickingSlipSubmitted = $packing_slip['docstatus'] === 1 ? true : false;
                 }
 
                 foreach ($order_details['item_list'] as $item) {
@@ -936,7 +939,7 @@ class OrderController extends Controller
 
             $pageSize = 20;
             $next_page = null;
-            $status = $request->status == 'returns' ? 'returned' : $request->status;
+            $status = $request->status === 'returns' ? 'returned' : $request->status;
             $page = $request->page ?? 1;
             $order_id = $request->order_number;
             $sort_dir = $request->sort_dir ?? 'DESC';
@@ -974,7 +977,7 @@ class OrderController extends Controller
                 $code = $order_data->code;
             }
 
-            if ($code == 0) {
+            if ($code === 0) {
                 $orderIds = collect($orders)->pluck('order_id')->toArray();
                 $ordersItems = $this->lazGetMultipleOrderItems($orderIds);
                 $orderItems = $ordersItems->data ?? [];
@@ -1002,7 +1005,7 @@ class OrderController extends Controller
                 foreach ($orderItems as $order_id => $items) {
                     $tempItems = [];
                     foreach ($items[0]->order_items as $item) {
-                        if ($status == 'returned' && $item->status != 'returned') {
+                        if ($status === 'returned' && $item->status !== 'returned') {
                             continue; // for orders that went thru with some returned items i.e., skip the items that went thru
                         }
                         $sku = $item->sku;
@@ -1044,7 +1047,7 @@ class OrderController extends Controller
                     $order_status = $order->statuses[$max_status];
                     $order_status = str_replace('_', ' ', $order_status);
 
-                    if ($status == 'delivered') {
+                    if ($status === 'delivered') {
                         $parameters = [
                             ['po_no', '=', $order->order_id],
                         ];
@@ -1058,7 +1061,7 @@ class OrderController extends Controller
                     $orderList[] = [
                         'order_id' => $order->order_id,
                         'order_items' => collect($order_items),
-                        'customer_name' => "$order->customer_first_name $order->customer_last_name",
+                        'customer_name' => "{$order->customer_first_name} {$order->customer_last_name}",
                         'items_count' => $order->items_count,
                         'order_status' => $order_status,
                         'created_at' => Carbon::parse($order->created_at)->format('F d, Y - h:i A'),
@@ -1071,7 +1074,7 @@ class OrderController extends Controller
             $success = 1;
             $platform = 'Lazada';
             if ($code) {
-                $errorMessage = $code == 'IllegalAccessToken' ? 'The Lazada access token is invalid or expired. Please contact your System Administrator.' : 'An error occured while getting lazada orders. Please contact your system administrator.';
+                $errorMessage = $code === 'IllegalAccessToken' ? 'The Lazada access token is invalid or expired. Please contact your System Administrator.' : 'An error occured while getting lazada orders. Please contact your system administrator.';
 
                 throw new \ErrorException($errorMessage);
             }
@@ -1109,7 +1112,7 @@ class OrderController extends Controller
 
             $data->status = $status;
             $data->return_id = null;
-            if ($status == 'returned') {
+            if ($status === 'returned') {
                 $return_details = $this->lazGetReturns(1, $order_id);
                 $return_details = $return_details->result->items[0] ?? [];
 
@@ -1125,7 +1128,7 @@ class OrderController extends Controller
             $packing_slip_items = [];
             if ($packing_slip) {
                 $packing_slip_items = $packing_slip ? collect($packing_slip['items'])->groupBy('item_code') : [];
-                $isPickingSlipSubmitted = $packing_slip['docstatus'] == 1 ? true : false;
+                $isPickingSlipSubmitted = $packing_slip['docstatus'] === 1 ? true : false;
             }
 
             $tempItems = $exists_in_erp = [];
@@ -1302,8 +1305,8 @@ class OrderController extends Controller
         try {
             $platform = $request->platform;
 
-            if ($status == 'returns') {
-                if ($platform == 'tiktok') {
+            if ($status === 'returns') {
+                if ($platform === 'tiktok') {
                     $returns = $this->tiktokGetReturns(100);
                     $returns = count($returns);
                 } else {
@@ -1355,12 +1358,12 @@ class OrderController extends Controller
                 $tiktok_params['order_status'] = $tiktok_status;
             }
 
-            if (! $platform || $platform == 'lazada') {
+            if (! $platform || $platform === 'lazada') {
                 $lazada_order_data = $this->lazGetOrders($lazada_parameters);
                 $lazada_count = isset($lazada_order_data->data) ? $lazada_order_data->data->countTotal : 0;
             }
 
-            if (! $platform || $platform == 'tiktok') {
+            if (! $platform || $platform === 'tiktok') {
                 $tiktok_order_data = $this->tiktokGetOrders($tiktok_params);
                 $tiktok_params['order_status'] = $tiktok_status2;
                 $tiktok2 = $this->tiktokGetOrders($tiktok_params);
@@ -1378,12 +1381,12 @@ class OrderController extends Controller
                         $order_data = $this->tiktokGetOrderDetails([$id]);
                         if (isset($order_data[0])) {
                             $order_details = $order_data[0];
-                            if ($status != 'canceled' && isset($order_details['cancel_reason'])) {
+                            if ($status !== 'canceled' && isset($order_details['cancel_reason'])) {
                                 return false;
                             }
                         }
 
-                        if ($status == 'pending') {
+                        if ($status === 'pending') {
                             return ! isset($sales_orders[$id]);
                         } else {
                             return isset($sales_orders[$id]);
@@ -1416,7 +1419,7 @@ class OrderController extends Controller
         try {
             $year = $request->year ?? Carbon::now()->format('Y');
             $month = $request->month ?? Carbon::now()->format('F');
-            $date = Carbon::parse("$month 1, $year");
+            $date = Carbon::parse("{$month} 1, {$year}");
 
             if ($request->sales_today) {
                 $sales = $this->erpGetTotalSales($date, 0);
@@ -1452,8 +1455,8 @@ class OrderController extends Controller
         try {
             $year = $request->year ?? Carbon::now()->format('Y');
             $month = $request->month ?? Carbon::now()->format('F');
-            $start = Carbon::parse("$month 1, $year")->startOfMonth();
-            $end = Carbon::parse("$month 1, $year")->endOfMonth();
+            $start = Carbon::parse("{$month} 1, {$year}")->startOfMonth();
+            $end = Carbon::parse("{$month} 1, {$year}")->endOfMonth();
 
             $items = $this->erpGetTrendingItems($start, $end);
 

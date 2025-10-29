@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\Item;
@@ -33,7 +35,7 @@ class ERPService
             'Accept-Language' => 'en',
         ];
 
-        $url = env('ERP_API_URL')."/api/resource/$doctype/$params";
+        $url = env('ERP_API_URL')."/api/resource/{$doctype}/{$params}";
         $url = rtrim($url, '/');
 
         if (isset($body) && $body) {
@@ -93,9 +95,9 @@ class ERPService
 
             if (isset($checker['data']) && count($checker['data']) > 0) {
                 $existing_so = $checker['data'][0]['name'];
-                $url = config('erp.base_url')."/app/sales-order/$existing_so";
+                $url = config('erp.base_url')."/app/sales-order/{$existing_so}";
                 Log::warning('[ERP] Sales Order already exists', ['orderId' => $orderId, 'existingSO' => $existing_so]);
-                throw new \Exception("Sales Order for Order Number $orderId already exists. <br/> See <a href='$url' target='_blank'>$existing_so</a> for your reference.");
+                throw new \Exception("Sales Order for Order Number {$orderId} already exists. <br/> See <a href='{$url}' target='_blank'>{$existing_so}</a> for your reference.");
             }
             Log::info('[ERP] Duplicate check passed - no existing sales order found', ['orderId' => $orderId]);
 
@@ -114,7 +116,7 @@ class ERPService
 
                 if (! $item_code) {
                     Log::error('[ERP] Item code not found', ['sku' => $sku, 'platform' => $platform]);
-                    throw new \ErrorException("Item SKU $sku is not assigned to any Item in ERP");
+                    throw new \ErrorException("Item SKU {$sku} is not assigned to any Item in ERP");
                 }
 
                 Log::debug('[ERP] Item code resolved', ['sku' => $sku, 'itemCode' => $item_code]);

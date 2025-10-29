@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -15,7 +17,7 @@ class SystemMaintenanceMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isMethod('post') && env('UNDER_MAINTENANCE') == true) {
+        if ($request->isMethod('post') && env('UNDER_MAINTENANCE') === true) {
             if ($request->ajax()) {
                 return response()->json(['message' => 'Service Unavailable'], 503);
             } else {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'base_url' => env('SHOPEE_BASE_URL'),
     'shop_id' => env('SHOPEE_SHOP_ID'),

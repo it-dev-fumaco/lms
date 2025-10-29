@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'app_key' => env('LAZADA_API_KEY', ''),
     'secret_key' => env('LAZADA_SECRET_KEY', ''),

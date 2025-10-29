@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Traits;
 
 use App\Models\SalesOrder;
@@ -12,8 +14,8 @@ trait OrdersTrait
     {
         try {
             $lazResponse = $this->lazPack($orderId);
-            if ($lazResponse->code == 0) {
-                if ($lazResponse->result->success == false) {
+            if ($lazResponse->code === 0) {
+                if ($lazResponse->result->success === false) {
                     throw new \Exception($lazResponse->result->error_msg);
                 }
                 info('erpCreateSalesOrder '.$orderId);
@@ -105,13 +107,13 @@ trait OrdersTrait
             $sales_order = SalesOrder::where('po_no', $orderId)->where('customer', $customer)->with('delivery_note')->first();
 
             if (! $sales_order) {
-                throw new \Exception("Sales Order not found for Order: $orderId");
+                throw new \Exception("Sales Order not found for Order: {$orderId}");
             }
 
             $sales_invoice = $sales_order->sales_invoice ?? [];
             $delivery_note = $sales_order->delivery_note ?? [];
 
-            if ($delivery_note && $delivery_note->docstatus == 1) {
+            if ($delivery_note && $delivery_note->docstatus === 1) {
                 $response = $this->erpOperation('put', 'Delivery Note', ['docstatus' => 2], $delivery_note->name);
                 if (! isset($response['data'])) {
                     $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling delivery note';
@@ -119,7 +121,7 @@ trait OrdersTrait
                 }
             }
 
-            if ($sales_invoice && $sales_invoice->docstatus == 1) {
+            if ($sales_invoice && $sales_invoice->docstatus === 1) {
                 $response = $this->erpOperation('put', 'Sales Invoice', ['docstatus' => 2], $sales_invoice->name);
                 if (! isset($response['data'])) {
                     $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales invoice';
@@ -127,7 +129,7 @@ trait OrdersTrait
                 }
             }
 
-            if ($sales_order && $sales_order->docstatus == 1) {
+            if ($sales_order && $sales_order->docstatus === 1) {
                 $response = $this->erpOperation('put', 'Sales Order', ['docstatus' => 2], $sales_order->name);
                 if (! isset($response['data'])) {
                     $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales order';

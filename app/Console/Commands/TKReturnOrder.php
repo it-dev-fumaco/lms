@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\SalesOrder;
@@ -51,7 +53,7 @@ class TKReturnOrder extends Command
             if ($count > 0) {
                 info('Tiktok Return Order initialized...');
 
-                info("No of return orders: $count");
+                info("No of return orders: {$count}");
                 foreach ($returned_orders as $detail) {
                     $order_number = $detail['order_id'];
                     $return_id = $detail['reverse_order_id'];
@@ -68,7 +70,7 @@ class TKReturnOrder extends Command
 
                     $delivery_note = isset($sales_order->delivery_note) ? $sales_order->delivery_note : [];
 
-                    if ($delivery_note && $delivery_note->docstatus == 1) {
+                    if ($delivery_note && $delivery_note->docstatus === 1) {
                         $response = $this->erpCreateDeliveryReturn($delivery_note->name);
                         if (! isset($response['data'])) {
                             $response = json_decode($response['data'], true);

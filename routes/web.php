@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\Shopee;
 use App\Http\Controllers\ShopeeOrderConfirmationController;
 use App\Http\Controllers\ShopeeOrdersController;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Traits\GeneralTrait;
@@ -102,7 +104,7 @@ class LoginController extends Controller
             }
 
             $user = DB::table('tabWarehouse Users')
-                ->where('wh_user', "$username@fumaco.local")->orWhere('wh_user', "$username@fumaco.com")
+                ->where('wh_user', "{$username}@fumaco.local")->orWhere('wh_user', "{$username}@fumaco.com")
                 ->first();
 
             if ($user) {
@@ -117,7 +119,7 @@ class LoginController extends Controller
                     return response()->json(['success' => 0, 'message' => 'An error occured while sending OTP. Please try again.']);
                 }
 
-                $full_username = "$username@fumaco.local";
+                $full_username = "{$username}@fumaco.local";
                 $name = ucwords(str_replace('.', ' ', $username));
                 $user_arr = [
                     'name' => $name,
@@ -177,7 +179,7 @@ class LoginController extends Controller
         try {
             $otp = rand(11111, 99999);
 
-            $mail = $this->sendMail("$recipient@fumaco.com", 'LMS - TWO-FACTOR AUTHENTICATION', 'mail_templates/otp', compact('otp'));
+            $mail = $this->sendMail("{$recipient}@fumaco.com", 'LMS - TWO-FACTOR AUTHENTICATION', 'mail_templates/otp', compact('otp'));
 
             Cache::put('OTP', $otp, now()->addMinutes(10));
 
@@ -195,7 +197,7 @@ class LoginController extends Controller
         }
 
         $otp = Cache::get('OTP');
-        if ($otp != $request->otp) {
+        if ($otp !== $request->otp) {
             sleep(5);
 
             return response()->json(['success' => 0, 'message' => 'Incorrect OTP. Please try again.']);

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\DeliveryNote;
@@ -134,7 +136,7 @@ class MainController extends Controller
 
         $items = DB::table('tabItem')->where('disabled', 0)->where('has_variants', 0)
             ->when($search_string, function ($q) use ($search_string) {
-                return $q->where('name', 'LIKE', "%$search_string%");
+                return $q->where('name', 'LIKE', "%{$search_string}%");
             })->select('name', 'item_code', 'description', 'item_image_path', 'item_classification')->get();
 
         $items = collect($items)->map(function ($item) {
@@ -176,7 +178,7 @@ class MainController extends Controller
                     $response = $this->erpOperation('put', 'Item', $item_data, $item_code);
 
                     if (! isset($response['data'])) {
-                        if (isset($response['exc_type']) && $response['exc_type'] == 'TimestampMismatchError') {
+                        if (isset($response['exc_type']) && $response['exc_type'] === 'TimestampMismatchError') {
                             $item_details = $this->erpOperation('get', 'Item', [], $item_code);
                             if (! isset($item_details['data'])) {
                                 $error = isset($response['exception']) ? $response['exception'] : 'An error occurred. Please try again';
@@ -188,7 +190,7 @@ class MainController extends Controller
 
                             $item_data['item_defaults'] = collect($item_data['item_defaults'])->map(function ($item) {
                                 if (! isset($item['default_warehouse']) || ! $item['default_warehouse']) {
-                                    $item['default_warehouse'] = $item['company'] == 'FUMACO Inc.' ? 'Finished Goods - FI' : 'Finished Goods - FU';
+                                    $item['default_warehouse'] = $item['company'] === 'FUMACO Inc.' ? 'Finished Goods - FI' : 'Finished Goods - FU';
                                 }
 
                                 return $item;
@@ -328,7 +330,7 @@ class MainController extends Controller
             }
 
             $ordered_items = collect($ordered_items)->filter(function ($q) {
-                return $q->status != 'canceled';
+                return $q->status !== 'canceled';
             })->values()->all();
 
             $sales_order_data = $response['data'];
@@ -394,7 +396,7 @@ class MainController extends Controller
                 $delivery_notes = DeliveryNote::where('docstatus', 0)
                     ->whereIn('customer', $customers)
                     ->when($request->search, function ($q) use ($request) {
-                        return $q->where('name', 'LIKE', "%$request->search%");
+                        return $q->where('name', 'LIKE', "%{$request->search}%");
                     })
                     ->whereHas('parent_sales_order', function ($query) {
                         $query->where('docstatus', '<', 2);
@@ -543,7 +545,7 @@ class MainController extends Controller
             $payment_terms = DB::table('tabPayment Schedule')->whereIn('parent', collect($sales_invoices)->pluck('name'))->pluck('payment_term', 'parent');
 
             $sales_invoice_total = collect($sales_invoices)->sum('total');
-            $deductions[2]['amount'] = $total_received != $sales_invoice_total ? $sales_invoice_total - $total_received : 0;
+            $deductions[2]['amount'] = $total_received !== $sales_invoice_total ? $sales_invoice_total - $total_received : 0;
 
             $total_amount = collect($settlement_details)->sum('amount');
             $references = [];

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\SalesOrder;
@@ -66,7 +68,7 @@ class TKAutoCancel extends Command
             // 2. Concat all the param in the format of {key}{value}
             foreach ($paramsToBeSigned as $k => $v) {
                 if (! is_array($v)) {
-                    $stringToBeSigned .= "$k$v";
+                    $stringToBeSigned .= "{$k}{$v}";
                 }
             }
 
@@ -132,7 +134,7 @@ class TKAutoCancel extends Command
             $params['sign'] = $sign;
             $query = http_build_query($params);
 
-            $url = "$endpoint?$query";
+            $url = "{$endpoint}?{$query}";
 
             $response = $this->tiktokOperation('post', $url, $params);
 
@@ -202,7 +204,7 @@ class TKAutoCancel extends Command
             if ($count > 0) {
                 info('Tiktok Auto-cancel Initialized...');
 
-                info("No. of orders to cancel: $count");
+                info("No. of orders to cancel: {$count}");
                 foreach ($pending_to_cancel as $order_number) {
                     $cancellation_array[$order_number] = $this->cancelERPDocuments($order_number, 'TIKTOK SHOP PHILIPPINES');
                 }

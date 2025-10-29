@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\SalesOrder;
@@ -65,7 +67,7 @@ class LazadaReturnOrder extends Command
             if ($count > 0) {
                 info('Lazada Return Order initialized...');
 
-                info("No of return orders: $count");
+                info("No of return orders: {$count}");
                 foreach ($returned_orders as $detail) {
                     $order_number = $detail->order_number;
 
@@ -83,14 +85,14 @@ class LazadaReturnOrder extends Command
                     $delivery_return = isset($sales_order->delivery_return) ? $sales_order->delivery_return : [];
 
                     if (! $delivery_return) {
-                        if ($delivery_note->docstatus == 1) {
+                        if ($delivery_note->docstatus === 1) {
                             $response = $this->erpCreateDeliveryReturn($delivery_note->name);
                             if (! isset($response['data'])) {
                                 $response = json_decode($response['data'], true);
                                 $err = isset($response['exception']) ? $response['exception'] : 'An error occured while creating DR Return';
                                 $response_array[$order_number]['Delivery Return Error'] = $err;
                             }
-                        } elseif ($sales_order && $sales_order->docstatus == 1 && (! $delivery_note || ! $delivery_note->docstatus)) {
+                        } elseif ($sales_order && $sales_order->docstatus === 1 && (! $delivery_note || ! $delivery_note->docstatus)) {
                             $response = $this->erpOperation('put', 'Sales Order', ['docstatus' => 2], $sales_order->name);
                             if (! isset($response['data'])) {
                                 $err = isset($response['exception']) ? $response['exception'] : 'An error occured while canceling sales order';

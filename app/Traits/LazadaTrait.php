@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Traits;
 
 use Carbon\Carbon;
@@ -12,7 +14,7 @@ trait LazadaTrait
 
     private function createLazopClient($loc = 'ph')
     {
-        $base_url = $loc == 'ph' ? 'lazada.base_url' : 'lazada.base_url_all';
+        $base_url = $loc === 'ph' ? 'lazada.base_url' : 'lazada.base_url_all';
         $lazadaUrl = config($base_url);
         $apiKey = config('lazada.app_key');
         $apiSecret = config('lazada.secret_key');
@@ -21,14 +23,15 @@ trait LazadaTrait
     }
 
     public function lazSellerDetails() // "Ping" Lazada API to check token validity
-    {try {
-        $lazOp = $this->createLazopClient();
-        $lazRequest = new LazopRequest('/seller/get', 'GET');
+    {
+        try {
+            $lazOp = $this->createLazopClient();
+            $lazRequest = new LazopRequest('/seller/get', 'GET');
 
-        return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
-    } catch (\Throwable $th) {
-        throw new \Exception('An error occured while retrieving Lazada Details.', 500);
-    }
+            return json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
+        } catch (\Throwable $th) {
+            throw new \Exception('An error occured while retrieving Lazada Details.', 500);
+        }
     }
 
     public function lazGetReturns($page = 1, $order_number = null)
@@ -113,21 +116,21 @@ trait LazadaTrait
                     }
 
                     $actual_qty = $item_data['actual_qty'] * 1;
-                    if ($sku->quantity == $actual_qty) {
+                    if ($sku->quantity === $actual_qty) {
                         continue;
                     }
 
-                    if ($i == 0) {
+                    if ($i === 0) {
                         $payload .= '<Skus>';
                     }
 
                     $payload .= '<Sku>';
-                    $payload .= "<ItemId>$ItemId</ItemId>";
-                    $payload .= "<SkuId>$skuId</SkuId>";
-                    $payload .= "<Quantity>$actual_qty</Quantity>";
+                    $payload .= "<ItemId>{$ItemId}</ItemId>";
+                    $payload .= "<SkuId>{$skuId}</SkuId>";
+                    $payload .= "<Quantity>{$actual_qty}</Quantity>";
                     $payload .= '</Sku>';
 
-                    if (count($product->skus) - 1 == $i) {
+                    if (count($product->skus) - 1 === $i) {
                         $payload .= '</Skus>';
                     }
                 }
@@ -200,7 +203,7 @@ trait LazadaTrait
             $lazRequest->addApiParam('order_item_id_list', json_encode($item_ids));
 
             $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
-            if ($response->code || $response->data->tip_type == 'error') {
+            if ($response->code || $response->data->tip_type === 'error') {
                 $err = isset($response->data->tip_content) ? $response->data->tip_content : 'An error occured while fetching cancellation reasons';
                 throw new \Exception($err);
             }
@@ -239,7 +242,7 @@ trait LazadaTrait
             $lazRequest->addApiParam('reason_id', $reason_id);
 
             $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
-            if ($response->code || $response->data->tip_type == 'error') {
+            if ($response->code || $response->data->tip_type === 'error') {
                 $err = isset($response->data->tip_content) ? $response->data->tip_content : 'An error occured while canceling the order';
                 throw new \Exception($err);
             }
@@ -268,7 +271,7 @@ trait LazadaTrait
             // Process API
             $response = json_decode($lazOp->execute($lazRequest));
 
-            if ($response->code != 0) {
+            if ($response->code !== 0) {
                 throw new \ErrorException($response->message);
             }
 
@@ -294,7 +297,7 @@ trait LazadaTrait
 
             $response = json_decode($lazOp->execute($lazRequest));
 
-            if ($response->code != 0) {
+            if ($response->code !== 0) {
                 $this->slackNotification('An error occured while refreshing Lazada Access Token.');
                 throw new \ErrorException($response->message);
             }
@@ -479,7 +482,7 @@ trait LazadaTrait
                     $variant_description = implode(', ', array_map(function ($attribute) use ($variant) {
                         $attribute_value = $variant->$attribute;
 
-                        return "$attribute: $attribute_value";
+                        return "{$attribute}: {$attribute_value}";
                     }, $attributes));
 
                     $items[] = [
@@ -635,7 +638,7 @@ trait LazadaTrait
             $response = json_decode($lazOp->execute($lazRequest, config('lazada.access_token')));
 
             $statement_array = collect($response->data)->map(function ($data) use ($statement_number) {
-                if ($data->statement_number != $statement_number) {
+                if ($data->statement_number !== $statement_number) {
                     return null;
                 }
 

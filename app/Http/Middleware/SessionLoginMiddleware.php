@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -18,7 +20,7 @@ class SessionLoginMiddleware
     {
         $user = Session::get('logged_user');
 
-        $is_production = isset($user['user_group']) && ($user['user_group'] == 'Production' || $user['user_group'] == 'Production - FI') ? true : false;
+        $is_production = isset($user['user_group']) && ($user['user_group'] === 'Production' || $user['user_group'] === 'Production - FI') ? true : false;
         Session::put('is_production', $is_production);
 
         if ($user && $user['verified']) {

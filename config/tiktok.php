@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'base_url' => env('TIKTOK_BASE_URL', ''),
     'auth_url' => env('TIKTOK_AUTH_URL', ''),

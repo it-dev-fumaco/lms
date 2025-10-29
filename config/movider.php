@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'base_url' => env('MOVIDER_BASE_URL', ''),
     'callback_url' => env('MOVIDER_CALLBACK_URL', ''),

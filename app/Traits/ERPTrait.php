@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Traits;
 
 use App\Models\DeliveryNote;
@@ -40,7 +42,7 @@ trait ERPTrait
             'Accept-Language' => 'en',
         ];
 
-        $url = env('ERP_API_URL')."/api/resource/$doctype/$params";
+        $url = env('ERP_API_URL')."/api/resource/{$doctype}/{$params}";
         $url = rtrim($url, '/');
 
         if (isset($body) && $body) {
@@ -145,8 +147,8 @@ trait ERPTrait
 
             if (isset($checker['data']) && count($checker['data']) > 0) {
                 $existing_so = $checker['data'][0]['name'];
-                $url = config('erp.base_url')."/app/sales-order/$existing_so";
-                throw new \Exception("Sales Order for Order Number $orderId already exists. <br/> See <a href='$url' target='_blank'>$existing_so</a> for your reference.");
+                $url = config('erp.base_url')."/app/sales-order/{$existing_so}";
+                throw new \Exception("Sales Order for Order Number {$orderId} already exists. <br/> See <a href='{$url}' target='_blank'>{$existing_so}</a> for your reference.");
             }
 
             switch ($platform) {
@@ -225,7 +227,7 @@ trait ERPTrait
                 // }
 
                 if (! $item_code) {
-                    throw new \ErrorException("Item SKU $sku is not assigned to any Item in ERP");
+                    throw new \ErrorException("Item SKU {$sku} is not assigned to any Item in ERP");
                 }
 
                 if (array_key_exists($sku, $items)) {
@@ -313,23 +315,23 @@ trait ERPTrait
                 <table style='width:100%;' class='tbl2'>
                     <tr>
                         <td style='width:25%;'>Sales Order No.:</td>
-                        <td style='width:40%;'><b>$salesOrderNo</b></td>
+                        <td style='width:40%;'><b>{$salesOrderNo}</b></td>
                         <td style='width:15%;'>Date:</td>
-                        <td style='width:20%;'>$now</td>
+                        <td style='width:20%;'>{$now}</td>
                     </tr>
                     <tr>
                         <td>Customer:</td>
-                        <td><b>$customer</b></td>
+                        <td><b>{$customer}</b></td>
                         <td>Delivery Date:</td>
-                        <td>$now</td>
+                        <td>{$now}</td>
                     </tr>
                     <tr>
                         <td>Order Number:</td>
-                        <td><b>$order_no</b></td>
+                        <td><b>{$order_no}</b></td>
                     </tr>
                     <tr>
                         <td>Tracking Number:</td>
-                        <td><b>$tracking_number</b></td>
+                        <td><b>{$tracking_number}</b></td>
                     </tr>
                 </table>
                 <table class='table table-bordered w-100'>
@@ -354,10 +356,10 @@ trait ERPTrait
                     }
                     $qty = $item['qty'];
                     $custom_remarks .= "<tr>
-                            <td style='text-align: center'>$no</td>
-                            <td style='text-align: justify'><b>$item_code</b> - $description</td>
-                            <td style='text-align: center'>$qty</td>
-                            <td style='text-align: center'>$uom</td>
+                            <td style='text-align: center'>{$no}</td>
+                            <td style='text-align: justify'><b>{$item_code}</b> - {$description}</td>
+                            <td style='text-align: center'>{$qty}</td>
+                            <td style='text-align: center'>{$uom}</td>
                         </tr>";
                 }
                 $custom_remarks .= '</tbody></table>';
@@ -441,7 +443,7 @@ trait ERPTrait
         try {
             $delivery_note = DeliveryNote::with('items')->find($delivery_note_id);
             if (! $delivery_note) {
-                throw new \Exception("DR $delivery_note_id not found!");
+                throw new \Exception("DR {$delivery_note_id} not found!");
             }
 
             $data = [
@@ -710,7 +712,7 @@ trait ERPTrait
                 // Need to know where to allocate this
 
                 $sales_invoice_total = collect($sales_invoices)->sum('total');
-                $deductions[2]['amount'] = $total_received != $sales_invoice_total ? $sales_invoice_total - $total_received : 0;
+                $deductions[2]['amount'] = $total_received !== $sales_invoice_total ? $sales_invoice_total - $total_received : 0;
 
                 // return $deductions;
 

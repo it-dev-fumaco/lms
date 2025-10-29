@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 // App\Policies\CustomCspPolicy.php
 
 namespace App\Policies;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Traits;
 
 use Carbon\Carbon;
@@ -49,8 +51,8 @@ trait GeneralTrait
     {
         try {
             $log_data = [];
-            if (Storage::disk('public')->exists("$file.json")) {
-                $log_data = json_decode(file_get_contents(storage_path("/app/public/$file.json")), true);
+            if (Storage::disk('public')->exists("{$file}.json")) {
+                $log_data = json_decode(file_get_contents(storage_path("/app/public/{$file}.json")), true);
             }
 
             return $log_data;
@@ -112,7 +114,7 @@ trait GeneralTrait
                 'text' => $message,
             ]);
 
-            if ($response != 'ok') {
+            if ($response !== 'ok') {
                 info('Error sending Slack Notification');
 
                 return new \ErrorException;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -17,7 +19,7 @@ class SessionExpired
     public function handle($request, Closure $next)
     {
         $timeout = env('SESSION_TIMEOUT', 1200);
-        $isLoggedIn = $request->path() != 'logout';
+        $isLoggedIn = $request->path() !== 'logout';
         if (! session('lastActivityTime')) {
             $this->session->put('lastActivityTime', time());
         } elseif (time() - $this->session->get('lastActivityTime') > $timeout) {

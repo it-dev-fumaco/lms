@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Traits\GeneralTrait;
@@ -38,7 +40,7 @@ class TokenRefreshNotification extends Command
         $diff = $now->diffInDays($expiryDate, false);
 
         if ($diff <= 3) {
-            $this->slackNotification("Warning: Lazada Access Token is about to expire in $diff days.");
+            $this->slackNotification("Warning: Lazada Access Token is about to expire in {$diff} days.");
             info('Lazada Access Token is about to expire');
         }
 
@@ -47,7 +49,7 @@ class TokenRefreshNotification extends Command
 
         $tkDiff = $now->diffInDays($tkExpiryDate, false);
         if ($tkDiff <= 3) {
-            $this->slackNotification("Warning: Tiktok Access Token is about to expire in $tkDiff days.");
+            $this->slackNotification("Warning: Tiktok Access Token is about to expire in {$tkDiff} days.");
             info('Tiktok Access Token is about to expire');
         }
     }

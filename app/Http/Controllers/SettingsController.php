@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Traits\GeneralTrait;
@@ -26,17 +28,17 @@ class SettingsController extends Controller
     {
         try {
             $values = $request->except('_token');
-            $filePath = config_path("$platform.php");
+            $filePath = config_path("{$platform}.php");
 
             $values['auto_confirm'] = isset($values['auto_confirm']) ? 1 : 0;
             $values['auto_cancel'] = isset($values['auto_cancel']) ? 1 : 0;
 
-            if ($platform == 'erp') {
+            if ($platform === 'erp') {
                 $values['enable_payment_entry'] = isset($values['enable_payment_entry']) ? 1 : 0;
             }
 
             foreach ($values as $key => $value) {
-                if ($platform == 'erp') {
+                if ($platform === 'erp') {
                     if (in_array(strtolower($key), ['auto_confirm', 'auto_cancel', 'callback_url', 'client_id'])) {
                         continue;
                     }
@@ -56,7 +58,7 @@ class SettingsController extends Controller
             if (! File::exists($filePath)) {
                 File::put($filePath, '<?php'.PHP_EOL.PHP_EOL.'return ['.PHP_EOL);
                 foreach ($values as $key => $value) {
-                    $config_key = strtolower($key) == 'api_key' ? 'app_key' : strtolower($key);
+                    $config_key = strtolower($key) === 'api_key' ? 'app_key' : strtolower($key);
 
                     File::append($filePath, '    "'.$config_key.'" => env(\''.strtoupper($platform.'_'.$key).'\', \'\'),'.PHP_EOL);
                 }
@@ -80,12 +82,12 @@ class SettingsController extends Controller
 
             $code = 0;
             $message = null;
-            if ($platform == 'lazada') {
+            if ($platform === 'lazada') {
                 $response = $this->lazGenerateAccessToken($request->code);
 
                 $code = $response->code;
                 $message = $response->message ?? null;
-            } elseif ($platform == 'tiktok') {
+            } elseif ($platform === 'tiktok') {
                 $response = $this->tiktokGenerateAccessToken($request->code);
 
                 $code = $response['code'];
@@ -93,12 +95,12 @@ class SettingsController extends Controller
             }
 
             if ($code) {
-                return redirect("/settings/api/$platform")->with('error', "$code : $message");
+                return redirect("/settings/api/{$platform}")->with('error', "{$code} : {$message}");
             }
 
-            return redirect("/settings/api/$platform")->with('success', ucwords($platform).' access token has been generated!');
+            return redirect("/settings/api/{$platform}")->with('success', ucwords($platform).' access token has been generated!');
         } catch (\Throwable $th) {
-            return redirect("/settings/api/$platform")->with('error', 'An error occured while generating '.ucwords($platform).' access token.');
+            return redirect("/settings/api/{$platform}")->with('error', 'An error occured while generating '.ucwords($platform).' access token.');
         }
     }
 
@@ -178,7 +180,7 @@ class SettingsController extends Controller
             $locked_users = Cache::get('lockedout_users');
 
             $locked_users = collect($locked_users)->filter(function ($user) use ($key) {
-                return $user['lockout_key'] != $key;
+                return $user['lockout_key'] !== $key;
             })->values()->all();
 
             Cache::forget('lockedout_users');

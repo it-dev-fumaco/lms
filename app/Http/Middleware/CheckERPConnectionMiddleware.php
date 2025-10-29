@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use App\Traits\ERPTrait;
@@ -19,6 +21,10 @@ class CheckERPConnectionMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // DB::getPdo();
+        //
+        // return $next($request);
+
         try {
             // Check database connection
             DB::getPdo();
@@ -30,7 +36,7 @@ class CheckERPConnectionMiddleware
                 throw new \Exception($err);
             }
 
-            if ($request->path() == 'error') {
+            if ($request->path() === 'error') {
                 return redirect('/');
             }
 
