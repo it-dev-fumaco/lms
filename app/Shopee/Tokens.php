@@ -17,6 +17,10 @@ class Tokens
 
     private ?string $refreshToken;
 
+    public function __construct(
+        private ShopeeConnector $shopee = new ShopeeConnector
+    ) {}
+
     public function accessToken()
     {
         return $this->accessToken ??= DB::connection('local')
@@ -35,11 +39,9 @@ class Tokens
 
     public function get()
     {
-        $shopee = new ShopeeConnector;
-
-        $response = $shopee->send(
+        $response = $this->shopee->send(
             new GetAccessTokenRequest(
-                App::make(AuthorizationCode::class)->value()
+                Facades\AuthorizationCode::value()
             )
         );
 
@@ -57,6 +59,7 @@ class Tokens
         //   "error" => ""
         //   "message" => ""
         // ] // app/Console/Commands/ShopeeFetchAccessTokenCommand.php:28
+        //
 
         if ($response->json('error')) {
             throw new \Exception($response->json('message'));
@@ -77,9 +80,7 @@ class Tokens
 
     public function refresh()
     {
-        $shopee = new ShopeeConnector;
-
-        $response = $shopee->send(
+        $response = $this->shopee->send(
             new RefreshAccessTokenRequest(
                 $this->refreshToken(),
             )
