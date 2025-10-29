@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Shopee;
 use App\Http\Controllers\ShopeeOrderConfirmationController;
-use App\Http\Controllers\ShopeeOrdersController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,6 +19,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('callbacks')->group(function () {
     Route::get('shopee', Shopee\ShopeeCallbackAction::class);
+});
+
+Route::middleware(['throttle:global'])->group(function () {
+    Route::get('/shopee/orders', Shopee\Orders\IndexAction::class);
+    // Route::post('/orders/{order}/confirm', [ShopeeOrderConfirmationController::class, 'store']);
 });
 
 Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], function () {
@@ -92,10 +96,6 @@ Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], func
                 Route::get('/utils/print/manifest/{id}', 'OrderController@printTiktokManifestManual');
             });
 
-            Route::prefix('shopee')->group(function () {
-                Route::get('/', [ShopeeOrdersController::class, 'index']);
-                Route::post('/orders/{order}/confirm', [ShopeeOrderConfirmationController::class, 'store']);
-            });
         });
 
         Route::prefix('settings')->group(function () {

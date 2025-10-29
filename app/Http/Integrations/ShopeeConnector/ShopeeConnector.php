@@ -6,11 +6,12 @@ namespace App\Http\Integrations\ShopeeConnector;
 
 use Saloon\Http\Connector;
 use Saloon\Traits\Plugins\AcceptsJson;
+use Saloon\Traits\Plugins\AlwaysThrowOnErrors;
 use Saloon\Traits\Plugins\HasTimeout;
 
 class ShopeeConnector extends Connector
 {
-    use AcceptsJson, HasTimeout;
+    use AcceptsJson, AlwaysThrowOnErrors, HasTimeout;
 
     protected int $connectTimeout = 60;
 
