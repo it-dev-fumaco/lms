@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Shopee;
 use App\Http\Controllers\ShopeeOrderConfirmationController;
 use App\Http\Controllers\ShopeeOrdersController;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,10 @@ use Illuminate\Support\Facades\Route;
 | contains the "web" middleware group. Now create something great!
 |
 */
+
+Route::prefix('callbacks')->group(function () {
+    Route::get('shopee', Shopee\ShopeeCallbackAction::class);
+});
 
 Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], function () {
     Route::prefix('login')->group(function () {
