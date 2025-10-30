@@ -34,4 +34,17 @@ class Orders
             new GetOrderDetail(Tokens::accessToken(), $ids)
         )->json('response.order_list');
     }
+
+    public function findById(string $id)
+    {
+        $response = $this->shopee->send(
+            new GetOrderDetail(Tokens::accessToken(), [$id])
+        )->json('response.order_list');
+
+        if (count($response) === 0) {
+            throw new \Exception('Order not found');
+        }
+
+        return $response[0];
+    }
 }

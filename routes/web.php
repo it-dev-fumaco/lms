@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Shopee;
-use App\Http\Controllers\ShopeeOrderConfirmationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,7 +22,7 @@ Route::prefix('callbacks')->group(function () {
 
 Route::middleware(['throttle:global'])->group(function () {
     Route::get('/shopee/orders', Shopee\Orders\IndexAction::class);
-    // Route::post('/orders/{order}/confirm', [ShopeeOrderConfirmationController::class, 'store']);
+    Route::post('/shopee/orders/{order}/confirm', Shopee\OrderConfirmation\StoreAction::class);
 });
 
 Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], function () {

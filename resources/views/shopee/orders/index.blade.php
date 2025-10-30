@@ -106,7 +106,7 @@
 
                         <!-- Confirm Order Modal -->
                         <dialog id="confirm-{{ $order['order_sn'] }}" class="rounded-lg shadow-xl">
-                            <form action="/orders/{{ $platform }}/orders/{{ $order['order_sn'] }}/confirm" method="post" class="p-6 max-w-sm">
+                            <form action="/shopee/orders/{{ $order['order_sn'] }}/confirm" method="post" class="p-6 max-w-sm">
                                 @csrf
                                 <h2 class="text-lg font-semibold mb-4">Confirm Order</h2>
                                 <p class="text-gray-600 mb-4">This will confirm the order and sync it to the ERP system. Order <strong>{{ $order['order_sn'] }}</strong></p>
