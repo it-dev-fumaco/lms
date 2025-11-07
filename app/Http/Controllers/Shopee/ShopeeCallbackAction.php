@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Shopee;
 use App\Models\Settings;
 use App\Shopee\Facades\Tokens;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Session;
 
 class ShopeeCallbackAction
 {
@@ -20,8 +21,11 @@ class ShopeeCallbackAction
 
         Tokens::get();
 
-        return redirect()->to('/shopee')->with([
-            'message' => 'Shopee authorization code saved.',
+        Session::flash('message', [
+            'status' => 'success',
+            'title'  => 'Shopee authorization code saved.',
         ]);
+
+        return redirect()->to('/shopee');
     }
 }

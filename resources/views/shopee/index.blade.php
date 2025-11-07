@@ -1,16 +1,13 @@
 @extends('layouts.flux')
 
 @section('content')
-    <a href="{{ $authorizationLink }}">
-    Authorize LMS App
-</a>
+
+<flux:button href="{{ $authorizationLink }}">
+    Link Shopee
+</flux:button>
 
 
 <a href="/shopee/orders">
     Orders
 </a>
-
-@isset($message)
-<div>{{ $message }}</div>
-@endisset
 @endsection

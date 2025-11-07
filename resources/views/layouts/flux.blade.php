@@ -23,7 +23,7 @@
                 href="#"
                 logo="https://fluxui.dev/img/demo/logo.png"
                 logo:dark="https://fluxui.dev/img/demo/dark-mode-logo.png"
-                name="Acme Inc."
+                name="Fumaco"
             />
             <flux:sidebar.collapse class="lg:hidden" />
         </flux:sidebar.header>
@@ -79,10 +79,19 @@
             <flux:navbar.item href="#">Configuration</flux:navbar.item>
         </flux:navbar>
     </flux:header>
+
     <flux:main>
-        <flux:heading size="xl" level="1">Good afternoon, Olivia</flux:heading>
-        <flux:text class="mb-6 mt-2 text-base">Here's what's new today</flux:text>
-        <flux:separator variant="subtle" />
+        @if (session()->has('message'))
+        <div class="px-4 py-3 ring ring-zinc-200 text-sm rounded-lg shadow-md bg-white flex items-center gap-2 mb-6">
+           <span>✅</span>
+           <span>{{ session('message.title') }}</span>
+        </div>
+        @endif
+
+        @yield('content')
+        {{--<flux:heading size="xl" level="1">Good afternoon, Olivia</flux:heading>--}}
+        {{--<flux:text class="mb-6 mt-2 text-base">Here's what's new today</flux:text>--}}
+        {{--<flux:separator variant="subtle" />--}}
     </flux:main>
     @fluxScripts
 </body>
