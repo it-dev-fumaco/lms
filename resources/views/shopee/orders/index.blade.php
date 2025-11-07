@@ -100,23 +100,8 @@
                     </flux:dropdown>
                 </div>
 
+                <livewire:orders.confirmation-dialog :order="$order" />
 
-                <flux:modal name="order-{{ $order['order_sn'] }}-confirmation" class="md:w-96">
-                        <div class="space-y-6">
-                            <div>
-                                <flux:heading size="lg">Confirm order {{ $order['order_sn'] }}</flux:heading>
-                                <flux:text class="mt-2">Confirming this order will automatically generate an approved Sales Order and a Draft Delivery Receipt</flux:text>
-                            </div>
-
-                            <div class="flex">
-                                <flux:button type="button" variant="filled">Cancel</flux:button>
-
-                    {{--<form action="/shopee/orders/{{ $order['order_sn'] }}/confirm" method="post" class="p-6 max-w-sm">--}}
-                    {{--</form>--}}
-                                <flux:button type="submit" variant="primary">Confirm</flux:button>
-                            </div>
-                        </div>
-                </flux:modal>
             </div>
         </div>
 
