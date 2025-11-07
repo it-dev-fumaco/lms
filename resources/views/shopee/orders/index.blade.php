@@ -1,4 +1,4 @@
-<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+@extends('layouts.flux')
 
 @php
     $statusColors = [
@@ -26,6 +26,8 @@
     $is_production = Session::has('is_production') ? Session::get('is_production') : false;
 @endphp
 
+@section('content')
+
 <div class="max-w-6xl mx-auto px-4 py-4">
     @forelse ($orders as $order)
     @php
@@ -41,29 +43,19 @@
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <!-- Left: Checkbox & Logo & Order Number -->
                 <div class="flex items-center gap-3 flex-1">
-                    @if ($order['order_status'] === 'UNPAID')
-                        <input type="checkbox" name="orders_to_confirm" class="orders-array cursor-pointer w-4 h-4" value="{{ $order['order_sn'] }}">
-                    @else
-                        <div class="w-4"></div>
-                    @endif
-                    <img src='{{ asset("images/Shopee-logo 2.png") }}' alt="Shopee" class="h-8 w-auto">
                     <div>
                         <p class="text-xs text-gray-500">Order Number</p>
+
                         <a href="/orders/{{ $platform }}/{{ $order['order_sn'] }}" class="text-base font-semibold text-blue-600 hover:text-blue-700">
                             {{ $order['order_sn'] }}
                         </a>
                     </div>
                 </div>
 
-                <!-- Middle: Order Details (hidden on mobile) -->
                 <div class="hidden md:flex md:flex-1 md:justify-around md:gap-4 md:px-4 text-sm">
                     <div>
                         <p class="text-gray-500 text-xs">Customer</p>
                         <p class="font-medium text-gray-900">{{ $order['buyer_username'] }}</p>
-                    </div>
-                    <div>
-                        <p class="text-gray-500 text-xs">Items</p>
-                        <p class="font-medium text-gray-900">{{ $items_count }} {{ $items_count > 1 ? 'items' : 'item' }}</p>
                     </div>
                     <div>
                         <p class="text-gray-500 text-xs">Date</p>
@@ -73,74 +65,59 @@
 
                 <!-- Right: Actions -->
                 <div class="flex items-center gap-2">
-                    <a href="/orders/{{ $platform }}/{{ $order['order_sn'] }}" class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors">
+                    <flux:button href="#" size="sm">
                         View
-                    </a>
-                    <div class="relative group">
-                        <button class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors">
-                            ⋮
-                        </button>
-                        <div class="hidden group-hover:block absolute right-0 mt-1 bg-white border border-gray-200 rounded shadow-lg z-10 min-w-max">
-                            <button type="button" onclick="document.getElementById('confirm-{{ $order['order_sn'] }}').showModal()" class="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 border-b">
-                                Confirm Order
-                            </button>
-                            @if (in_array($order['order_status'], ['READY_TO_SHIP', 'PACKED']))
-                                <button type="button" onclick="document.getElementById('print-{{ $order['order_sn'] }}').showModal()" class="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 border-b">
-                                    Print All AWB
-                                </button>
-                            @else
-                                <button type="button" disabled class="block w-full text-left px-4 py-2 text-sm text-gray-400 cursor-not-allowed border-b">
-                                    Print All AWB
-                                </button>
-                            @endif
-                            @if (!in_array($order['order_status'], ['UNPAID', 'PACKED', 'CANCELLED']))
-                                <a href="#" class="track-order block px-4 py-2 text-sm hover:bg-gray-100" data-id="{{ $order['order_sn'] }}" data-platform="{{ $platform }}">
-                                    Track Order
-                                </a>
-                            @else
-                                <a href="#" class="block px-4 py-2 text-sm text-gray-400 cursor-not-allowed">
-                                    Track Order
-                                </a>
-                            @endif
-                        </div>
+                    </flux:button>
 
-                        <!-- Confirm Order Modal -->
-                        <dialog id="confirm-{{ $order['order_sn'] }}" class="rounded-lg shadow-xl">
-                            <form action="/shopee/orders/{{ $order['order_sn'] }}/confirm" method="post" class="p-6 max-w-sm">
-                                @csrf
-                                <h2 class="text-lg font-semibold mb-4">Confirm Order</h2>
-                                <p class="text-gray-600 mb-4">This will confirm the order and sync it to the ERP system. Order <strong>{{ $order['order_sn'] }}</strong></p>
-                                <div class="flex gap-3 justify-end">
-                                    <button type="button" onclick="document.getElementById('confirm-{{ $order['order_sn'] }}').close()" class="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300">
-                                        Cancel
-                                    </button>
-                                    <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
-                                        Confirm
-                                    </button>
-                                </div>
-                            </form>
-                        </dialog>
-                    </div>
+                    <flux:dropdown>
+                        <flux:button icon="ellipsis-vertical" size="sm" />
+
+                        <flux:menu>
+                            <flux:modal.trigger name="order-{{ $order['order_sn'] }}-confirmation">
+                                <flux:menu.item icon="plus">Confirm Order</flux:menu.item>
+                            </flux:modal.trigger>
+
+                            <flux:menu.separator />
+
+                            <flux:menu.submenu heading="Sort by">
+                                <flux:menu.radio.group>
+                                    <flux:menu.radio checked>Name</flux:menu.radio>
+                                    <flux:menu.radio>Date</flux:menu.radio>
+                                    <flux:menu.radio>Popularity</flux:menu.radio>
+                                </flux:menu.radio.group>
+                            </flux:menu.submenu>
+
+                            <flux:menu.submenu heading="Filter">
+                                <flux:menu.checkbox checked>Draft</flux:menu.checkbox>
+                                <flux:menu.checkbox checked>Published</flux:menu.checkbox>
+                                <flux:menu.checkbox>Archived</flux:menu.checkbox>
+                            </flux:menu.submenu>
+
+                            <flux:menu.separator />
+
+                            <flux:menu.item variant="danger" icon="trash">Delete</flux:menu.item>
+                        </flux:menu>
+                    </flux:dropdown>
                 </div>
-            </div>
 
-            <!-- Print Modal -->
-            <dialog id="print-{{ $order['order_sn'] }}" class="rounded-lg shadow-xl">
-                <form action="/orders/shopee/utils/print" method="post" class="p-6 max-w-sm">
-                    @csrf
-                    <h2 class="text-lg font-semibold mb-4">Print AWB</h2>
-                    <p class="text-gray-600 mb-4">Print AWB for Order <strong>{{ $order['order_sn'] }}</strong> ?</p>
-                    <input type="hidden" name="orderId" required value="{{ $order['order_sn'] }}">
-                    <div class="flex gap-3 justify-end">
-                        <button type="button" onclick="document.getElementById('print-{{ $order['order_sn'] }}').close()" class="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300">
-                            Close
-                        </button>
-                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
-                            Print
-                        </button>
-                    </div>
-                </form>
-            </dialog>
+
+                <flux:modal name="order-{{ $order['order_sn'] }}-confirmation" class="md:w-96">
+                        <div class="space-y-6">
+                            <div>
+                                <flux:heading size="lg">Confirm order {{ $order['order_sn'] }}</flux:heading>
+                                <flux:text class="mt-2">Confirming this order will automatically generate an approved Sales Order and a Draft Delivery Receipt</flux:text>
+                            </div>
+
+                            <div class="flex">
+                                <flux:button type="button" variant="filled">Cancel</flux:button>
+
+                    {{--<form action="/shopee/orders/{{ $order['order_sn'] }}/confirm" method="post" class="p-6 max-w-sm">--}}
+                    {{--</form>--}}
+                                <flux:button type="submit" variant="primary">Confirm</flux:button>
+                            </div>
+                        </div>
+                </flux:modal>
+            </div>
         </div>
 
         <!-- Order Items -->
@@ -149,6 +126,7 @@
             @php
                 $image_url = $item['image_info']['image_url'] ?? '';
             @endphp
+
             <div class="px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <!-- Product Info -->
                 <div class="flex gap-3 flex-1">
@@ -245,3 +223,4 @@
     </div>
     @endforelse
 </div>
+@endsection

@@ -33,10 +33,10 @@
             <flux:sidebar.item icon="inbox" badge="12" href="#">Inbox</flux:sidebar.item>
             <flux:sidebar.item icon="document-text" href="#">Documents</flux:sidebar.item>
             <flux:sidebar.item icon="calendar" href="#">Calendar</flux:sidebar.item>
-            <flux:sidebar.group expandable heading="Favorites" class="grid">
-                <flux:sidebar.item href="#">Marketing site</flux:sidebar.item>
-                <flux:sidebar.item href="#">Android app</flux:sidebar.item>
-                <flux:sidebar.item href="#">Brand guidelines</flux:sidebar.item>
+
+            <flux:sidebar.group expandable heading="Shopee" class="grid">
+                <flux:sidebar.item href="/shopee/orders/">Orders</flux:sidebar.item>
+                <flux:sidebar.item href="/shopee/">Settings</flux:sidebar.item>
             </flux:sidebar.group>
         </flux:sidebar.nav>
         <flux:sidebar.spacer />
