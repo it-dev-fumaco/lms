@@ -1,5 +1,7 @@
+@extends('layouts.flux')
 
-<a href="{{ $authorizationLink }}">
+@section('content')
+    <a href="{{ $authorizationLink }}">
     Authorize LMS App
 </a>
 
@@ -11,3 +13,4 @@
 @isset($message)
 <div>{{ $message }}</div>
 @endisset
+@endsection
