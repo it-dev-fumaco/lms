@@ -72,3 +72,46 @@ Route::get('new-shopee-detailed-orders', function (Tokens $tokens) {
         )
     )->json();
 });
+
+Route::get('new-shopee-mark-pack', function (Tokens $tokens) {
+
+    $accessToken = '594f765175616e4f704b4e4d514e6655';
+    $orderSn = '2511076JK9DNRJ';
+    $timestamp = time();
+
+    $partnerId = config('shopee.partner_id');
+    $shopId = config('shopee.shop_id');
+    $partnerKey = config('shopee.partner_key');
+
+    // Generate signature
+    $endpoint = '/api/v2/logistics/ship_order';
+    $base = sprintf('%s%s%s%s%s', $partnerId, $endpoint, $timestamp, $accessToken, $shopId);
+    $sign = hash_hmac('sha256', $base, $partnerKey);
+
+    // Shopee API URL with query parameters
+    $url = 'https://openplatform.sandbox.test-stable.shopee.sg'.$endpoint
+        .'?partner_id='.$partnerId
+        .'&shop_id='.$shopId
+        .'&timestamp='.$timestamp
+        .'&sign='.$sign
+        .'&access_token='.$accessToken;
+
+    // Request body (JSON)
+    $body = [
+
+        'order_sn' => $orderSn,
+        'package_number' => '',
+        'pickup' => [
+            'address_id' => 0,
+            'pickup_time_id' => '',
+            'tracking_number' => '',
+        ],
+    ];
+
+    // Call API
+    $response = Http::withHeaders([
+        'Content-Type' => 'application/json',
+    ])->post($url, $body);
+
+    return $response->json();
+});
