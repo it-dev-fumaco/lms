@@ -24,7 +24,7 @@ class Orders
                 new GetOrderList(
                     Tokens::accessToken(),
                     Date::now()->subDays(14)->startOfDay(),
-                    Date::now()->today()
+                    Date::now()
                 )
             )->json('response.order_list'),
             'order_sn'
