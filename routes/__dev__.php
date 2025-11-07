@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Shopee\Facades\AuthorizationLink;
+
 Route::get('signin', function () {
     session()->put('logged_user', [
         'name' => 'Fred Chua',
@@ -19,27 +21,7 @@ Route::get('whoami', function () {
 });
 
 Route::get('shopee-create-authorization-link', function () {
-    $path = '/api/v2/shop/auth_partner';
-    $redirectUrl = config('app.url').'/callbacks/shopee';
-    $time = time();
-
-    $signature = hash_hmac(
-        'sha256',
-        sprintf('%s%s%s', config('shopee.partner_id'), $path, $time),
-        config('shopee.partner_key')
-    );
-
-    dd(
-        sprintf(
-            '%s%s?partner_id=%s&timestamp=%s&sign=%s&redirect=%s',
-            config('shopee.base_url'),
-            $path,
-            config('shopee.partner_id'),
-            $time,
-            $signature,
-            $redirectUrl
-        ),
-    );
+    return AuthorizationLink::make();
 });
 
 Route::get('new-shopee-mark-pack', function (Tokens $tokens) {

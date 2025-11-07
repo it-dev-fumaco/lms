@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Shopee;
 
 use App\Models\Settings;
+use App\Shopee\Facades\Tokens;
 use Illuminate\Http\Request;
 
 class ShopeeCallbackAction
@@ -15,6 +16,12 @@ class ShopeeCallbackAction
             'key' => 'shopee:shop-authorization-code',
         ], [
             'value' => $request->query('code'),
+        ]);
+
+        Tokens::get();
+
+        return redirect()->to('/shopee')->with([
+            'message' => 'Shopee authorization code saved.',
         ]);
     }
 }
