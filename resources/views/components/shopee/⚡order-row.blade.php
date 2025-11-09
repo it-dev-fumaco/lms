@@ -21,12 +21,11 @@ new class extends Component
 };
 ?>
 
-<div>
-
-    <header>
+<div class="border border-border">
+    <header class="flex">
         <div>
             <div>
-                <div>Order Number</div>
+                <div class="text-muted-foreground">Order Number</div>
                 <a href="#">{{ $order['order_sn'] }}</a>
             </div>
         </div>

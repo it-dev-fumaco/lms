@@ -2,111 +2,111 @@
 @import '../../vendor/livewire/flux/dist/flux.css';
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root,
-.light {
-	--color-neutral-border: 212.74 31.302% 91.305%;
-	--color-neutral-muted: 207.65 45.818% 97.998%;
-	--color-neutral-muted-foreground: 216.65 33.392% 17.49%;
-	--color-neutral-solid: 214.65 24.581% 26.654%;
-	--color-neutral-solid-foreground: 0 0% 100%;
+@layer base {
+	:root,
+	.light {
+		--background: 0 0% 100%;
+		--foreground: 20 14.3% 4.1%;
 
-	--color-blue-border: 214.07 94.708% 87.08%;
-	--color-blue-muted: 203deg 100% 96.9%;
-	--color-blue-muted-foreground: 216deg 73.8% 40.4%;
-	--color-blue-solid: 213deg 95% 48.1%;
-	--color-blue-solid-foreground: 0 0% 100%;
+		--card: 0 0% 100%;
+		--card-foreground: 20 14.3% 4.1%;
 
-	--color-green-border: 146.18 70.872% 82.203%;
-	--color-green-muted: 148.11 75.289% 93.327%;
-	--color-green-muted-foreground: 152.43 81.155% 18.036%;
-	--color-green-solid: 135.02 62.61% 51.678%;
-	--color-green-solid-foreground: 0 0% 0%;
+		--popover: 0 0% 97%;
+		--popover-foreground: 20 14.3% 4.1%;
+		--popover-border: 0 0% 100%;
 
-	--color-yellow-border: 43.27 98.287% 82.036%;
-	--color-yellow-muted: 49.322 99.14% 88.778%;
-	--color-yellow-muted-foreground: 23.394 84.995% 31.441%;
-	--color-yellow-solid: 45.681 92.753% 55.911%;
-	--color-yellow-solid-foreground: 0 0% 0%;
+		--mono-primary: 24 9.8% 10%;
+		--mono-primary-foreground: 60 9.1% 97.8%;
 
-	--color-red-border: 359.93 95.604% 88.533%;
-	--color-red-muted: 1.9029 96.663% 95.523%;
-	--color-red-muted-foreground: 359.27 63.676% 30.528%;
-	--color-red-solid: 359.71 100% 39.677%;
-	--color-red-solid-foreground: 0 0% 100%;
+		--rich-primary: var(--accent-solid);
+		--rich-primary-foreground: var(--accent-solid-foreground);
 
-	--color-purple-border: 255.19 93.436% 90.595%;
-	--color-purple-muted: 249.88 91.485% 96.706%;
-	--color-purple-muted-foreground: 260.79 72.147% 23.026%;
-	--color-purple-solid: 276.51 100% 41.578%;
-	--color-purple-solid-foreground: 0 0% 100%;
+		--primary: var(--mono-primary);
+		--primary-foreground: var(--mono-primary-foreground);
 
-	--color-pink-border: 337.36 78.048% 93.744%;
-	--color-pink-muted: 332.78 77.579% 96.813%;
-	--color-pink-muted-foreground: 333.63 93.005% 40.565%;
-	--color-pink-solid: 338.32 99.772% 55.692%;
-	--color-pink-solid-foreground: 0 0% 100%;
+		--secondary: 60 4.8% 95.9%;
+		--secondary-foreground: 24 9.8% 10%;
 
-	--color-orange-border: 26.483 85.422% 47.746%;
-	--color-orange-muted: 19.453 93.423% 97.255%;
-	--color-orange-muted-foreground: 26.483 85.422% 35.746%;
-	--color-orange-solid: 20.109 88.695% 54.047%;
-	--color-orange-solid-foreground: 0 0% 100%;
+		--muted: 60 4.8% 95.9%;
+		--muted-foreground: 25 5.3% 44.7%;
 
-	--color-mint-border: 136.23 100% 83.944%;
-	--color-mint-muted: 165.97 82.876% 89.297%;
-	--color-mint-muted-foreground: 175.85 56.889% 19.28%;
-	--color-mint-solid: 170.11 73.533% 65.681%;
-	--color-mint-solid-foreground: 0 0% 0%;
+		--highlight: 60 4.8% 95.9%;
+		--highlight-foreground: 24 9.8% 10%;
 
-	--color-medley-yellow: 48.11 99.864% 49.645%;
-	--color-medley-blue: 208.61 81.823% 36.646%;
-	--color-medley-red: 1.1865 92.775% 56.466%;
-}
+		--accent-muted: var(--color-blue-muted);
+		--accent-muted-foreground: var(--color-blue-muted-foreground);
+		--accent-solid: var(--color-blue-solid);
+		--accent-solid-foreground: var(--color-blue-solid-foreground);
 
-.dark {
-	--color-neutral-border: 214.65 24.581% 26.654%;
-	--color-neutral-muted: 224.79 44.77% 13.171%;
-	--color-neutral-muted-foreground: 202.24 98.831% 86.943%;
-	--color-neutral-solid: 214.43 20.078% 65.127%;
-	--color-neutral-solid-foreground: 0 0% 100%;
+		--destructive: 0 84.2% 60.2%;
+		--destructive-foreground: 60 9.1% 97.8%;
 
-	--color-blue-border: 220.94 83.501% 53.216%;
-	--color-blue-muted: 216.04 61.328% 20.859%;
-	--color-blue-muted-foreground: 201.15 99.941% 78.25%;
+		--border: 20 5.9% 90%;
+		--input: 20 5.9% 90%;
+		--radius: 0.3rem;
 
-	--color-green-border: 152.19 100% 31.139%;
-	--color-green-muted: 161.09 73.207% 13.577%;
-	--color-green-muted-foreground: 146.86 76.324% 83.13%;
+		--sidebar-background: 0 0% 100%;
+		--sidebar-foreground: 240 5.3% 26.1%;
+		--sidebar-primary: 240 5.9% 10%;
+		--sidebar-primary-foreground: 0 0% 98%;
+		--sidebar-highlight: 60 4.8% 95.9%;
+		--sidebar-highlight-foreground: 24 9.8% 10%;
+		--sidebar-border: 220 13% 91%;
 
-	--color-mint-solid: 169.65 73.072% 56.483%;
-	--color-mint-solid-foreground: 0 0% 0%;
+		--inset-shadow-chin: inset 0px -3px 8px rgb(255 255 255 / 1);
+	}
 
-	--color-yellow-border: 29.64 83.758% 40.237%;
-	--color-yellow-muted: 19.736 78.374% 10.949%;
-	--color-yellow-muted-foreground: 49.297 99.368% 76.361%;
+	.dark {
+		--background: 240 10% 3.9%;
+		--foreground: 0 0% 98%;
 
-	--color-red-border: 0.16548 72.132% 50.414%;
-	--color-red-muted: 352.22 59.102% 22.026%;
-	--color-red-muted-foreground: 0.02674 97.103% 89.446%;
+		--card: 20 14.3% 4.1%;
+		--card-foreground: 60 9.1% 97.8%;
 
-	--color-purple-border: 262.22 83.012% 57.869%;
-	--color-purple-muted: 257.94 68.584% 21.094%;
-	--color-purple-muted-foreground: 251.25 96.027% 91.746%;
+		--popover: 203.09 14.736% 10.056%;
+		--popover-foreground: 0 0% 98%;
+		--popover-border: 192.79 7.1974% 13.225%;
 
-	--color-pink-border: 335.47 51.005% 34.888%;
-	--color-pink-muted: 335.41 96.251% 11.934%;
-	--color-pink-muted-foreground: 335.63 97.434% 71.947%;
+		--mono-primary: 60 9.1% 97.8%;
+		--mono-primary-foreground: 24 9.8% 10%;
 
-	--color-orange-border: 25.474 54.607% 36.023%;
-	--color-orange-muted: 26.212 86.18% 15.831%;
-	--color-orange-muted-foreground: 26.008 94.497% 67.985%;
+		--primary: var(--mono-primary);
+		--primary-foreground: var(--mono-primary-foreground);
 
-	--color-mint-border: 136.23 100% 83.944%;
-	--color-mint-muted: 175.85 56.889% 19.28%;
-	--color-mint-muted-foreground: 165.97 82.876% 89.297%;
+		--secondary: 240 3.7% 15.9%;
+		--secondary-foreground: 0 0% 98%;
+
+		--muted: 240 3.7% 13%;
+		--muted-foreground: 240 5% 64.9%;
+
+		--highlight: 240 3.7% 15.9%;
+		--highlight-foreground: 0 0% 98%;
+
+		--destructive: 0 62.8% 30.6%;
+		--destructive-foreground: 60 9.1% 97.8%;
+
+		--border: 240 3.7% 15.9%;
+		--input: 240 3.7% 15.9%;
+
+		--sidebar-background: 240 10% 3.9%;
+		--sidebar-foreground: 240 4.8% 95.9%;
+		--sidebar-primary: 224.3 76.3% 48%;
+		--sidebar-primary-foreground: 0 0% 100%;
+		--sidebar-highlight: 240 3.7% 15.9%;
+		--sidebar-highlight-foreground: 0 0% 98%;
+		--sidebar-border: 240 3.7% 15.9%;
+
+		--inset-shadow-chin: inset 0px -2px 2px rgb(255 255 255 / 0.07);
+	}
 }
 
 @theme inline {
+	--font-sans: medley-mona-sans-web, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+	--font-heading: medley-mona-sans-web, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+	--font-mono: medley-commit-mono-web, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+	--font-emoji: -apple-system, "Segoe UI";
+	--font-system: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
 	--tracking-normal: -0.01em;
 	--tracking-tight: -0.022em;
 	--tracking-tighter: -0.038em;
