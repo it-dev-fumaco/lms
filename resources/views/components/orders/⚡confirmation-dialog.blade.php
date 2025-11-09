@@ -99,7 +99,7 @@ new class extends Component
 ?>
 
 <div>
-    <flux:modal name="order-{{ $order['order_sn'] }}-confirmation" class="md:w-96">
+    <flux:modal name="order-{{ $order['order_sn'] }}-confirmation" variant="flyout" position="right">
         <div class="space-y-6">
             <div>
                 <flux:heading size="lg">Confirm order {{ $order['order_sn'] }}</flux:heading>
