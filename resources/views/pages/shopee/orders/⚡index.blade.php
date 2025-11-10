@@ -28,11 +28,4 @@ new class extends Component
             <livewire:shopee.order-row :order="$order" />
         @endforeach
     @endisland
-
-    <livewire:card>
-    i am a card
-    </livewire:card>p
-
-    this is the main body of the content
-    {{-- Nothing worth having comes easy. - Theodore Roosevelt --}}
 </div>

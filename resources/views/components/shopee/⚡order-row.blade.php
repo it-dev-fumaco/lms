@@ -21,8 +21,8 @@ new class extends Component
 };
 ?>
 
-<livewire:card>
-    <livewire:slot name="header">
+<x-card>
+    <x-slot:header>
     <div class="flex justify-between items-center">
         <div class="flex gap-4">
             <div>
@@ -51,9 +51,11 @@ new class extends Component
             </flux:dropdown>
         </div>
     </div>
-    </livewire:slot>
+    </x-slot:header>
 
     <div>
-        We'll list the orders here
+        @foreach ($order['item_list'] as $item)
+           <livewire:shopee.order-item :orderItem="$item" />
+        @endforeach
     </div>
-</livewire:card>
+</x-card>

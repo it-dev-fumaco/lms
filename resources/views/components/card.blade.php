@@ -1,16 +1,7 @@
-<?php
-
-use Livewire\Component;
-
-new class extends Component
-{
-};
-?>
-
 <div class="border border-border rounded-xl [--padding-x:theme(spacing.4)] [--padding-y:theme(spacing.2)]">
-    @if ($slot->has('header'))
+    @isset ($header)
     <header class="px-(--padding-x) py-(--padding-y) text-sm border-b border-border">
-        {{ $slot('header') }}
+        {{ $header }}
     </header>
     @endif
 
@@ -18,9 +9,9 @@ new class extends Component
         {{ $slot }}
     </div>
 
-    @if ($slot->has('footer'))
+    @isset ($footer))
     <footer class="px-(--padding-x) py-(--padding-y) text-sm border-t border-border">
-        {{ $slot('footer') }}
+        {{ $footer }}
     </footer>
     @endif
 </div>
