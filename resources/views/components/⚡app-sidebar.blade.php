@@ -38,7 +38,7 @@ new class extends Component
         <flux:sidebar.item icon="document-text" href="#">Documents</flux:sidebar.item>
         <flux:sidebar.item icon="calendar" href="#">Calendar</flux:sidebar.item>
 
-        <flux:sidebar.group expandable heading="Lazada" class="grid" icon="lazada" >
+        <flux:sidebar.group expandable heading="Lazada" class="grid" icon="lazada" collapse>
             <flux:sidebar.item href="/lazada/orders/">Orders</flux:sidebar.item>
         </flux:sidebar.group>
 
@@ -49,6 +49,7 @@ new class extends Component
         <flux:sidebar.group expandable heading="Shopee" class="grid" icon="shopee">
             <flux:sidebar.item href="/shopee/orders/">Orders</flux:sidebar.item>
             <flux:sidebar.item href="/shopee/settings">Settings</flux:sidebar.item>
+            <flux:sidebar.item href="/shopee/snapshots">Snapshots</flux:sidebar.item>
         </flux:sidebar.group>
     </flux:sidebar.nav>
     <flux:sidebar.spacer />
