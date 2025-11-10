@@ -30,7 +30,7 @@
             <flux:sidebar.item icon="document-text" href="#">Documents</flux:sidebar.item>
             <flux:sidebar.item icon="calendar" href="#">Calendar</flux:sidebar.item>
 
-            <flux:sidebar.group expandable heading="Shopee" class="grid">
+            <flux:sidebar.group expandable heading="Shopee" class="grid" icon="shopee">
                 <flux:sidebar.item href="/shopee/orders/">Orders</flux:sidebar.item>
                 <flux:sidebar.item href="/shopee/">Settings</flux:sidebar.item>
             </flux:sidebar.group>
