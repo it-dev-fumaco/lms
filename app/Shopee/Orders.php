@@ -7,9 +7,10 @@ namespace App\Shopee;
 use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
 use App\Http\Integrations\Shopee\Requests\GetOrderList;
 use App\Http\Integrations\Shopee\ShopeeConnector;
+use App\Shopee\Enums\OrderStatus;
 use App\Shopee\Facades\Tokens;
+use DateTimeInterface;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Date;
 
 class Orders
 {
@@ -17,18 +18,23 @@ class Orders
         private ShopeeConnector $shopee = new ShopeeConnector,
     ) {}
 
-    public function all()
+    public function all(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
         $ids = Arr::pluck(
             $this->shopee->send(
                 new GetOrderList(
                     Tokens::accessToken(),
-                    Date::now()->subDays(14)->startOfDay(),
-                    Date::now()
+                    $status,
+                    $from,
+                    $to,
                 )
             )->json('response.order_list'),
             'order_sn'
         );
+
+        if (empty($ids)) {
+            return [];
+        }
 
         return $this->shopee->send(
             new GetOrderDetail(Tokens::accessToken(), $ids)

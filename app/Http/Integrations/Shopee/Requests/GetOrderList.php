@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Integrations\Shopee\Requests;
 
+use App\Shopee\Enums\OrderStatus;
 use DateTimeInterface;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
@@ -16,6 +17,7 @@ class GetOrderList extends Request
 
     public function __construct(
         private string $accessToken,
+        private OrderStatus $status,
         private DateTimeInterface $from,
         private DateTimeInterface $to,
     ) {}
@@ -60,7 +62,7 @@ class GetOrderList extends Request
             // 'time_from' => 1757498669,
             // 'time_to' => 1758017071,
             'page_size' => 20,
-            'order_status' => 'READY_TO_SHIP',
+            'order_status' => $this->status->value,
         ];
     }
 }
