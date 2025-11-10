@@ -1,22 +1,16 @@
 <?php
 
 use Livewire\Component;
-
 use Livewire\Attributes\Computed;
+use App\Shopee\Data\OrderItemData;
 
 new class extends Component
 {
-    public array $orderItem;
+    public OrderItemData $orderItem;
 
-    public function mount(array $orderItem)
+    public function mount(OrderItemData $orderItem)
     {
         $this->orderItem = $orderItem;
-    }
-
-    #[Computed]
-    public function imageUrl()
-    {
-        return $this->orderItem['image_info']['image_url'] ?? '';
     }
 };
 ?>
@@ -24,15 +18,15 @@ new class extends Component
 <div>
     <div class="flex gap-4">
         <div class="size-16 rounded overflow-hidden shrink-0">
-            @if ($this->imageUrl)
-                <img src="{{ $this->imageUrl  }}" alt="{{ $orderItem['item_name'] }}" class="h-full w-full object-cover">
+            @if ($orderItem->imageUrl)
+                <img src="{{ $orderItem->imageUrl }}" alt="{{ $orderItem->itemName }}" class="h-full w-full object-cover">
             @endif
         </div>
 
         <div class="text-sm">
-            <div class="text-muted-foreground">{{ $orderItem['model_sku'] }}</div>
-            <div class="font-medium">{{ $orderItem['model_name'] }}</div>
-            <div>{{ $orderItem['item_name'] }}</div>
+            <div class="text-muted-foreground">{{ $orderItem->modelSku }}</div>
+            <div class="font-medium">{{ $orderItem->modelName }}</div>
+            <div>{{ $orderItem->itemName }}</div>
         </div>
     </div>
 

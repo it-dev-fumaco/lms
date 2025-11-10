@@ -3,20 +3,15 @@
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Carbon\Carbon;
+use App\Shopee\Data\OrderData;
 
 new class extends Component
 {
-    public array $order;
+    public OrderData $order;
 
-    public function mount(array $order)
+    public function mount(OrderData $order)
     {
         $this->order = $order;
-    }
-
-    #[Computed]
-    public function createdAt()
-    {
-        return Carbon::createFromTimestamp($this->order['create_time'])->format('M d, Y');
     }
 
     public function handleConfirmOrderClick()
@@ -32,15 +27,15 @@ new class extends Component
         <div class="flex gap-4">
             <div>
                 <div class="text-muted-foreground text-sm font-medium">Order Number</div>
-                <a href="#">{{ $order['order_sn'] }}</a>
+                <a href="#">{{ $order->orderSn }}</a>
             </div>
             <div>
                 <div class="text-muted-foreground text-sm font-medium">Customer</div>
-                <div>{{ $order['buyer_username'] }}</div>
+                <div>{{ $order->buyerUsername }}</div>
             </div>
             <div>
                 <div class="text-muted-foreground text-sm font-medium">Date</div>
-                <div>{{ $this->created_at }}</div>
+                <div>{{ $order->createTime->format('F d, Y') }}</div>
             </div>
         </div>
 
@@ -59,7 +54,7 @@ new class extends Component
     </x-slot:header>
 
     <div class="space-y-4 py-2">
-        @foreach ($order['item_list'] as $item)
+        @foreach ($order->items as $item)
            <livewire:shopee.order-item :orderItem="$item" />
         @endforeach
     </div>
