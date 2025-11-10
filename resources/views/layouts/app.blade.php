@@ -20,8 +20,8 @@
         <flux:main>
             @if (session()->has('message'))
             <div class="px-4 py-3 ring ring-zinc-200 text-sm rounded-lg shadow-md bg-white flex items-center gap-2 mb-6">
-            <span>✅</span>
-            <span>{{ session('message.title') }}</span>
+                <span>✅</span>
+                <span>{{ session('message.title') }}</span>
             </div>
             @endif
 
