@@ -12,6 +12,12 @@ new class extends Component
     {
         return CurrentUser::get();
     }
+
+    #[Computed]
+    public function erpNextUrl(): string
+    {
+        return config('erpnext.api_url');
+    }
 };
 ?>
 
@@ -32,6 +38,14 @@ new class extends Component
         <flux:sidebar.item icon="document-text" href="#">Documents</flux:sidebar.item>
         <flux:sidebar.item icon="calendar" href="#">Calendar</flux:sidebar.item>
 
+        <flux:sidebar.group expandable heading="Lazada" class="grid" icon="lazada" >
+            <flux:sidebar.item href="/lazada/orders/">Orders</flux:sidebar.item>
+        </flux:sidebar.group>
+
+        <flux:sidebar.group expandable heading="Tiktok" class="grid" icon="tiktok">
+            <flux:sidebar.item href="/tiktok/orders/">Orders</flux:sidebar.item>
+        </flux:sidebar.group>
+
         <flux:sidebar.group expandable heading="Shopee" class="grid" icon="shopee">
             <flux:sidebar.item href="/shopee/orders/">Orders</flux:sidebar.item>
             <flux:sidebar.item href="/shopee/settings">Settings</flux:sidebar.item>
@@ -39,11 +53,11 @@ new class extends Component
     </flux:sidebar.nav>
     <flux:sidebar.spacer />
     <flux:sidebar.nav>
-        <flux:sidebar.item icon="cog-6-tooth" href="#">
+        <flux:sidebar.item icon="arrow-top-right-on-square" :href="$this->erpNextUrl" target="_blank">
             ERP Next
         </flux:sidebar.item>
-        <flux:sidebar.item icon="cog-6-tooth" href="#">Settings</flux:sidebar.item>
-        <flux:sidebar.item icon="information-circle" href="#">Help</flux:sidebar.item>
+        {{--<flux:sidebar.item icon="cog-6-tooth" href="#">Settings</flux:sidebar.item>--}}
+        {{--<flux:sidebar.item icon="information-circle" href="#">Help</flux:sidebar.item>--}}
     </flux:sidebar.nav>
     <flux:dropdown position="top" align="start" class="max-lg:hidden">
         <flux:sidebar.profile :name="$this->user->name" />
