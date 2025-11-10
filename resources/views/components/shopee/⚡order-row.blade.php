@@ -37,6 +37,10 @@ new class extends Component
                 <div class="text-muted-foreground text-sm font-medium">Date</div>
                 <div>{{ $order->createTime->format('F d, Y') }}</div>
             </div>
+            <div>
+                <div class="text-muted-foreground text-sm font-medium">Total</div>
+                <div>₱{{ $order->totalAmount }}</div>
+            </div>
         </div>
 
         <div class="flex items-center gap-2">

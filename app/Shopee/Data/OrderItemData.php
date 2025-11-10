@@ -16,8 +16,11 @@ class OrderItemData extends Data implements Wireable
         public int $modelId,
         public string $modelSku,
         public string $modelName,
+        public int $modelQuantityPurchased,
+        public int $modelDiscountedPrice,
+        public int $modelOriginalPrice,
         public string $itemName,
-        public string $imageUrl
+        public string $imageUrl,
     ) {}
 
     public static function fromArray(array $item): self
@@ -26,6 +29,9 @@ class OrderItemData extends Data implements Wireable
             modelId: $item['model_id'],
             modelSku: $item['model_sku'],
             modelName: $item['model_name'],
+            modelQuantityPurchased: $item['model_quantity_purchased'],
+            modelDiscountedPrice: $item['model_discounted_price'],
+            modelOriginalPrice: $item['model_original_price'],
             itemName: $item['item_name'],
             imageUrl: $item['image_info']['image_url'] ?? '',
         );
