@@ -22,8 +22,7 @@ Route::prefix('callbacks')->group(function () {
 
 Route::middleware(['throttle:global'])->group(function () {
     Route::livewire('/shopee/orders', 'pages::shopee.orders.index');
-    // Route::get('/shopee/orders', Shopee\Orders\IndexAction::class);
-    Route::get('/shopee', Shopee\IndexAction::class);
+    Route::livewire('/shopee/settings', 'pages::shopee.settings.show');
     Route::post('/shopee/orders/{order}/confirm', Shopee\OrderConfirmation\StoreAction::class);
 });
 

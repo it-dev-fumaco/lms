@@ -32,7 +32,7 @@
 
             <flux:sidebar.group expandable heading="Shopee" class="grid" icon="shopee">
                 <flux:sidebar.item href="/shopee/orders/">Orders</flux:sidebar.item>
-                <flux:sidebar.item href="/shopee/">Settings</flux:sidebar.item>
+                <flux:sidebar.item href="/shopee/settings">Settings</flux:sidebar.item>
             </flux:sidebar.group>
         </flux:sidebar.nav>
         <flux:sidebar.spacer />
