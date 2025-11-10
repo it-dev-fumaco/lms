@@ -30,6 +30,15 @@ new class extends Component
         $this->isOpen = false;
         $this->order = null;
     }
+
+    public function handleConfirmOrder()
+    {
+        info('confirming order');
+
+        sleep(5);
+
+        info('order confirmed');
+    }
 };
 ?>
 
@@ -51,7 +60,12 @@ new class extends Component
         <div class="flex justify-end gap-3">
             <flux:button type="button" variant="filled" wire:click="handleClose">Cancel</flux:button>
 
-            <flux:button type="submit" variant="primary">Confirm</flux:button>
+            <flux:button type="submit"
+                         variant="primary"
+                         wire:click="handleConfirmOrder"
+                         wire:target="handeConfirmOrder"
+                         wire:loading.attr="disabled"
+            >Confirm</flux:button>
         </div>
     </div>
     @endif
