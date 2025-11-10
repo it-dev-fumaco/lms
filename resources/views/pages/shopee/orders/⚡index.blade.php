@@ -29,6 +29,10 @@ new class extends Component
         @endforeach
     @endisland
 
+    <livewire:card>
+    i am a card
+    </livewire:card>p
+
     this is the main body of the content
     {{-- Nothing worth having comes easy. - Theodore Roosevelt --}}
 </div>

@@ -22,62 +22,38 @@ new class extends Component
 ?>
 
 <livewire:card>
-    <x-slot:header>
-        This is the header
-    </x-slot:header>
-
-
-    <header class="flex">
-        <div>
+    <livewire:slot name="header">
+    <div class="flex justify-between items-center">
+        <div class="flex gap-4">
             <div>
-                <div class="text-muted-foreground">Order Number</div>
+                <div class="text-muted-foreground text-sm font-medium">Order Number</div>
                 <a href="#">{{ $order['order_sn'] }}</a>
             </div>
-        </div>
-
-        <div>
             <div>
-                <p>Customer</p>
-                <p>{{ $order['buyer_username'] }}</p>
+                <div class="text-muted-foreground text-sm font-medium">Customer</div>
+                <div>{{ $order['buyer_username'] }}</div>
             </div>
             <div>
-                <p>Date</p>
-                <p>{{ $this->created_at }}</p>
+                <div class="text-muted-foreground text-sm font-medium">Date</div>
+                <div>{{ $this->created_at }}</div>
             </div>
         </div>
 
-        <div>
-            <flux:button href="#" size="sm">
-            View
-            </flux:button>
+        <div class="flex items-center gap-2">
+            <flux:button href="#" size="sm">View</flux:button>
 
             <flux:dropdown>
-            <flux:button icon="ellipsis-vertical" size="sm" />
+                <flux:button icon="ellipsis-vertical" size="sm" />
 
-            <flux:menu>
-            <flux:menu.item icon="plus">Confirm Order</flux:menu.item>
-
-            <flux:menu.separator />
-
-            <flux:menu.submenu heading="Sort by">
-            <flux:menu.radio.group>
-            <flux:menu.radio checked>Name</flux:menu.radio>
-            <flux:menu.radio>Date</flux:menu.radio>
-            <flux:menu.radio>Popularity</flux:menu.radio>
-            </flux:menu.radio.group>
-            </flux:menu.submenu>
-
-            <flux:menu.submenu heading="Filter">
-            <flux:menu.checkbox checked>Draft</flux:menu.checkbox>
-            <flux:menu.checkbox checked>Published</flux:menu.checkbox>
-            <flux:menu.checkbox>Archived</flux:menu.checkbox>
-            </flux:menu.submenu>
-
-            <flux:menu.separator />
-
-            <flux:menu.item variant="danger" icon="trash">Delete</flux:menu.item>
-            </flux:menu>
+                <flux:menu>
+                    <flux:menu.item icon="plus">Confirm Order</flux:menu.item>
+                </flux:menu>
             </flux:dropdown>
         </div>
-    </header>
+    </div>
+    </livewire:slot>
+
+    <div>
+        We'll list the orders here
+    </div>
 </livewire:card>
