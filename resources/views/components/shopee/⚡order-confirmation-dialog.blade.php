@@ -38,12 +38,15 @@ new class extends Component
     <div class="space-y-6">
         <div>
             <flux:heading size="lg">Confirm order {{ $this->order['order_sn'] }}</flux:heading>
-            <flux:text class="mt-2">Confirming this order will automatically generate an approved Sales Order and a Draft Delivery Receipt</flux:text>
+            <flux:text class="mt-2">
+                When an order is confirmed, it will <strong>generate a Sales Order</strong>  and a <strong>Draft Delivery Receipt</strong> in ERPNext.
+            </flux:text>
         </div>
 
         <div>
-        <livewire:shopee.order-confirmation-form :$order />
+            We can show aditional order details here just so they can verify a second time before they actually hit the confirm button.
         </div>
+
 
         <div class="flex justify-end gap-3">
             <flux:button type="button" variant="filled" wire:click="handleClose">Cancel</flux:button>
