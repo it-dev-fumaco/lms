@@ -21,7 +21,12 @@ new class extends Component
 };
 ?>
 
-<div class="border border-border">
+<livewire:card>
+    <x-slot:header>
+        This is the header
+    </x-slot:header>
+
+
     <header class="flex">
         <div>
             <div>
@@ -75,5 +80,4 @@ new class extends Component
             </flux:dropdown>
         </div>
     </header>
-
-</div>
+</livewire:card>
