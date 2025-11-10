@@ -51,7 +51,7 @@ new class extends Component
                 <flux:button icon="ellipsis-vertical" size="sm" />
 
                 <flux:menu>
-                    <flux:menu.item icon="plus" wire:click="handleConfirmOrderClick">Confirm Order</flux:menu.item>
+                    <flux:menu.item icon="check-circle" wire:click="handleConfirmOrderClick">Confirm Order</flux:menu.item>
                 </flux:menu>
             </flux:dropdown>
         </div>

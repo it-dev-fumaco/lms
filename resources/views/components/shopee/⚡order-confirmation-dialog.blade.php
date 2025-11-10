@@ -3,6 +3,7 @@
 use Livewire\Component;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
+use App\Shopee\Services\OrderConfirmation;
 
 new class extends Component
 {
@@ -35,7 +36,7 @@ new class extends Component
     {
         info('confirming order');
 
-        sleep(5);
+        App::make(OrderConfirmation::class)($this->order['order_sn']);
 
         info('order confirmed');
     }
@@ -60,12 +61,14 @@ new class extends Component
         <div class="flex justify-end gap-3">
             <flux:button type="button" variant="filled" wire:click="handleClose">Cancel</flux:button>
 
+
             <flux:button type="submit"
                          variant="primary"
                          wire:click="handleConfirmOrder"
-                         wire:target="handeConfirmOrder"
-                         wire:loading.attr="disabled"
-            >Confirm</flux:button>
+                         wire:target="handleConfirmOrder"
+                         wire:loading.attr="disabled">
+                Confirm
+            </flux:button>
         </div>
     </div>
     @endif
