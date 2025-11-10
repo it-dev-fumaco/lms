@@ -1,0 +1,55 @@
+<?php
+
+use Livewire\Component;
+use Livewire\Attributes\On;
+use Livewire\Attributes\Computed;
+
+new class extends Component
+{
+    public bool $isOpen = false;
+
+    public array|null $order = null;
+
+    public array $form = [
+        'type' => null,
+        'address_id' => null,
+        'pickup_time_id' => null,
+    ];
+
+    #[On('confirm-order')]
+    public function toggleOrderConfirmationDialog($order)
+    {
+        $this->order = $order;
+        $this->isOpen = true;
+
+        info('opening the order confirmation dialog');
+    }
+
+    public function handleClose()
+    {
+        $this->isOpen = false;
+        $this->order = null;
+    }
+};
+?>
+
+<flux:modal name="edit-profile" class="md:max-w-2xl w-full" wire:model="isOpen" variant="flyout" position="right" wire:close="handleClose">
+    @if($order)
+    <div class="space-y-6">
+        <div>
+            <flux:heading size="lg">Confirm order {{ $this->order['order_sn'] }}</flux:heading>
+            <flux:text class="mt-2">Confirming this order will automatically generate an approved Sales Order and a Draft Delivery Receipt</flux:text>
+        </div>
+
+        <div>
+        <livewire:shopee.order-confirmation-form :$order />
+        </div>
+
+        <div class="flex justify-end gap-3">
+            <flux:button type="button" variant="filled" wire:click="handleClose">Cancel</flux:button>
+
+            <flux:button type="submit" variant="primary">Confirm</flux:button>
+        </div>
+    </div>
+    @endif
+</flux:modal>

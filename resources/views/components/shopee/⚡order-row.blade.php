@@ -18,6 +18,11 @@ new class extends Component
     {
         return Carbon::createFromTimestamp($this->order['create_time'])->format('M d, Y');
     }
+
+    public function handleConfirmOrderClick()
+    {
+        $this->dispatch('confirm-order', $this->order);
+    }
 };
 ?>
 
@@ -46,14 +51,14 @@ new class extends Component
                 <flux:button icon="ellipsis-vertical" size="sm" />
 
                 <flux:menu>
-                    <flux:menu.item icon="plus">Confirm Order</flux:menu.item>
+                    <flux:menu.item icon="plus" wire:click="handleConfirmOrderClick">Confirm Order</flux:menu.item>
                 </flux:menu>
             </flux:dropdown>
         </div>
     </div>
     </x-slot:header>
 
-    <div>
+    <div class="space-y-4 py-2">
         @foreach ($order['item_list'] as $item)
            <livewire:shopee.order-item :orderItem="$item" />
         @endforeach

@@ -21,21 +21,21 @@ new class extends Component
 };
 ?>
 
-<div class="px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-    <div class="flex gap-3 flex-1">
-        @if ($this->imageUrl)
-            <img src="{{ $this->imageUrl  }}" alt="{{ $orderItem['item_name'] }}" class="w-16 h-16 object-cover rounded">
-        @else
-            <div class="w-16 h-16 bg-gray-200 rounded"></div>
-        @endif
-        <div class="flex-1">
-            <p class="font-semibold text-sm">{{ $orderItem['model_sku'] }}</p>
-            <p class="text-xs text-gray-600">{{ $orderItem['model_name'] }}</p>
-            <p class="text-xs text-gray-500 line-clamp-2">{{ $orderItem['item_name'] }}</p>
+<div>
+    <div class="flex gap-4">
+        <div class="size-16 rounded overflow-hidden shrink-0">
+            @if ($this->imageUrl)
+                <img src="{{ $this->imageUrl  }}" alt="{{ $orderItem['item_name'] }}" class="h-full w-full object-cover">
+            @endif
+        </div>
+
+        <div class="text-sm">
+            <div class="text-muted-foreground">{{ $orderItem['model_sku'] }}</div>
+            <div class="font-medium">{{ $orderItem['model_name'] }}</div>
+            <div>{{ $orderItem['item_name'] }}</div>
         </div>
     </div>
 
-    <!-- Price & Quantity -->
     {{--<div class="hidden md:flex md:gap-6 md:text-right md:flex-1">--}}
     {{--    <div>--}}
     {{--        <p class="text-xs text-gray-500">Price</p>--}}
