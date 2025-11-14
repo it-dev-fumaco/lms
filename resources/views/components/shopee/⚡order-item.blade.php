@@ -6,9 +6,9 @@ use App\Shopee\Data\OrderItemData;
 
 new class extends Component
 {
-    public OrderItemData $orderItem;
+    public stdClass $orderItem;
 
-    public function mount(OrderItemData $orderItem)
+    public function mount(stdClass $orderItem)
     {
         $this->orderItem = $orderItem;
     }
@@ -16,7 +16,7 @@ new class extends Component
     #[Computed]
     public function isDiscounted()
     {
-            return $this->orderItem->modelDiscountedPrice !== $this->orderItem->modelOriginalPrice;
+        return $this->orderItem->model_discounted_price !== $this->orderItem->model_original_price;
     }
 };
 ?>
@@ -24,31 +24,31 @@ new class extends Component
 <div class="flex justify-between">
     <div class="flex gap-4">
         <div class="size-16 rounded overflow-hidden shrink-0">
-            @if ($orderItem->imageUrl)
-                <img src="{{ $orderItem->imageUrl }}" alt="{{ $orderItem->itemName }}" class="h-full w-full object-cover">
+            @if ($orderItem->image_info->image_url)
+                <img src="{{ $orderItem->image_info->image_url }}" alt="{{ $orderItem->item_name }}" class="h-full w-full object-cover">
             @endif
         </div>
 
         <div class="text-sm">
-            <div class="text-muted-foreground">{{ $orderItem->modelSku }}</div>
-            <div class="font-medium">{{ $orderItem->modelName }}</div>
-            <div>{{ $orderItem->itemName }}</div>
+            <div class="text-muted-foreground">{{ $orderItem->model_sku }}</div>
+            <div class="font-medium">{{ $orderItem->model_name }}</div>
+            <div>{{ $orderItem->item_name }}</div>
         </div>
     </div>
 
     <div class="flex gap-4">
         <div>
             <div class="text-muted-foreground text-sm font-medium">Quantity</div>
-            <div>{{ $orderItem->modelQuantityPurchased }}</div>
+            <div>{{ $orderItem->model_quantity_purchased }}</div>
         </div>
 
 
         <div>
             <div class="text-muted-foreground text-sm font-medium">Price</div>
             @if($this->isDiscounted)
-                <div>₱{{ $orderItem->modelDiscountedPrice }}</div>
+                <div>₱{{ $orderItem->model_discounted_price }}</div>
             @else
-                <div>₱{{ $orderItem->modelOriginalPrice }}</div>
+                <div>₱{{ $orderItem->model_original_price }}</div>
             @endif
         </div>
     </div>

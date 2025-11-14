@@ -7,9 +7,9 @@ use App\Shopee\Data\OrderData;
 
 new class extends Component
 {
-    public OrderData $order;
+    public stdClass $order;
 
-    public function mount(OrderData $order)
+    public function mount(stdClass $order)
     {
         $this->order = $order;
     }
@@ -17,6 +17,12 @@ new class extends Component
     public function handleConfirmOrderClick()
     {
         $this->dispatch('confirm-order', $this->order);
+    }
+
+    #[Computed]
+    public function createTime()
+    {
+        return Carbon::createFromTimestamp($this->order->create_time);
     }
 };
 ?>
@@ -27,19 +33,19 @@ new class extends Component
         <div class="flex gap-4">
             <div>
                 <div class="text-muted-foreground text-sm font-medium">Order Number</div>
-                <a href="#">{{ $order->orderSn }}</a>
+                <a href="#">{{ $order->order_sn }}</a>
             </div>
             <div>
                 <div class="text-muted-foreground text-sm font-medium">Customer</div>
-                <div>{{ $order->buyerUsername }}</div>
+                <div>{{ $order->buyer_username }}</div>
             </div>
             <div>
                 <div class="text-muted-foreground text-sm font-medium">Date</div>
-                <div>{{ $order->createTime->format('F d, Y') }}</div>
+                <div>{{ $this->createTime->format('F d, Y') }}</div>
             </div>
             <div>
                 <div class="text-muted-foreground text-sm font-medium">Total</div>
-                <div>₱{{ $order->totalAmount }}</div>
+                <div>₱{{ $order->total_amount }}</div>
             </div>
         </div>
 
@@ -58,7 +64,7 @@ new class extends Component
     </x-slot:header>
 
     <div class="space-y-4 py-2">
-        @foreach ($order->items as $item)
+        @foreach ($order->item_list as $item)
            <livewire:shopee.order-item :orderItem="$item" />
         @endforeach
     </div>

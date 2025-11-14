@@ -7,6 +7,7 @@ namespace App\Shopee\Data;
 use App\Shopee\Enums\OrderStatus;
 use DateTimeInterface;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
 use Livewire\Wireable;
 use Spatie\LaravelData\Concerns\WireableData;
 use Spatie\LaravelData\Data;
@@ -35,6 +36,10 @@ class OrderData extends Data implements Wireable
 
     public static function fromArray(array $order): self
     {
+        $order = collect($order)->mapWithKeys(fn ($value, $key) => [
+            Str::snake($key) => $value,
+        ])->toArray();
+
         return new self(
             orderSn: $order['order_sn'],
             buyerUserId: $order['buyer_user_id'],
@@ -47,7 +52,7 @@ class OrderData extends Data implements Wireable
             daysToShip: $order['days_to_ship'],
             shipByDate: $order['ship_by_date'],
             totalAmount: $order['total_amount'],
-            items: array_map(fn ($attrs) => OrderItemData::fromArray($attrs), $order['item_list']),
+            items: array_map(fn ($attrs) => OrderItemData::fromArray($attrs), $order['item_list'] ?? $order['items']),
             createTime: Date::createFromTimestamp($order['create_time'] ?? null),
             updateTime: Date::createFromTimestamp($order['update_time'] ?? null),
         );

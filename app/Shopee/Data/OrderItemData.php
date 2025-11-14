@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shopee\Data;
 
+use Illuminate\Support\Str;
 use Livewire\Wireable;
 use Spatie\LaravelData\Concerns\WireableData;
 use Spatie\LaravelData\Data;
@@ -25,6 +26,10 @@ class OrderItemData extends Data implements Wireable
 
     public static function fromArray(array $item): self
     {
+        $item = collect($item)->mapWithKeys(fn ($value, $key) => [
+            Str::snake($key) => $value,
+        ])->toArray();
+
         return new self(
             modelId: $item['model_id'],
             modelSku: $item['model_sku'],

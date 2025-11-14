@@ -50,7 +50,7 @@ new class extends Component
 
         <section class="space-y-4">
         @foreach ($this->orders as $order)
-            <livewire:shopee.order-row :order="$order" />
+            <livewire:shopee.order-row :$order />
         @endforeach
         </section>
     @endisland

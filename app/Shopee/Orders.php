@@ -7,7 +7,6 @@ namespace App\Shopee;
 use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
 use App\Http\Integrations\Shopee\Requests\GetOrderList;
 use App\Http\Integrations\Shopee\ShopeeConnector;
-use App\Shopee\Data\OrderData;
 use App\Shopee\Enums\OrderStatus;
 use App\Shopee\Facades\Tokens;
 use DateTimeInterface;
@@ -37,10 +36,7 @@ class Orders
             return [];
         }
 
-        return array_map(
-            fn ($attrs) => OrderData::fromArray($attrs),
-            $this->shopee->send(new GetOrderDetail(Tokens::accessToken(), $ids))->json('response.order_list')
-        );
+        return $this->shopee->send(new GetOrderDetail(Tokens::accessToken(), $ids))->object('response.order_list');
     }
 
     public function findById(string $id)

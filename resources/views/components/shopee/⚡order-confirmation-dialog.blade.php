@@ -4,12 +4,13 @@ use Livewire\Component;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use App\Shopee\Services\OrderConfirmation;
+use App\Shopee\Data\OrderData;;
 
 new class extends Component
 {
     public bool $isOpen = false;
 
-    public array|null $order = null;
+    public ?array $order = null;
 
     public array $form = [
         'type' => null,
@@ -47,7 +48,7 @@ new class extends Component
     @if($order)
     <div class="space-y-6">
         <div>
-            <flux:heading size="lg">Confirm order {{ $this->order['order_sn'] }}</flux:heading>
+            <flux:heading size="lg">Confirm order {{ $order['order_sn'] }}</flux:heading>
             <flux:text class="mt-2">
                 When an order is confirmed, it will <strong>generate a Sales Order</strong>  and a <strong>Draft Delivery Receipt</strong> in ERPNext.
             </flux:text>
@@ -55,6 +56,7 @@ new class extends Component
 
         <div>
             We can show aditional order details here just so they can verify a second time before they actually hit the confirm button.
+            {{--<livewire:shopee.shipping-confirmation-form :$order />--}}
         </div>
 
 
