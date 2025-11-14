@@ -36,7 +36,7 @@ class Orders
             return [];
         }
 
-        return $this->shopee->send(new GetOrderDetail(Tokens::accessToken(), $ids))->object('response.order_list');
+        return $this->shopee->send(new GetOrderDetail(Tokens::accessToken(), $ids))->json('response.order_list');
     }
 
     public function findById(string $id)

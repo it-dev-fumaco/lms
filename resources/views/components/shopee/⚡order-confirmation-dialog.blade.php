@@ -4,7 +4,6 @@ use Livewire\Component;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Computed;
 use App\Shopee\Services\OrderConfirmation;
-use App\Shopee\Data\OrderData;;
 
 new class extends Component
 {
