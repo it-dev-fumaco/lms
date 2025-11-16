@@ -7,10 +7,11 @@ namespace App\Shopee;
 use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
 use App\Http\Integrations\Shopee\Requests\GetOrderList;
 use App\Http\Integrations\Shopee\ShopeeConnector;
+use App\Models\ConfirmedOrder;
 use App\Shopee\Enums\OrderStatus;
 use App\Shopee\Facades\Tokens;
 use DateTimeInterface;
-use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 
 class Orders
 {
@@ -20,7 +21,74 @@ class Orders
 
     public function all(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
-        $ids = Arr::pluck(
+        return match ($status) {
+            OrderStatus::ReadyToShip => $this->readyToShip($from, $to),
+            OrderStatus::Processed => $this->processed($from, $to),
+            default => $this->allWithoutCustomLogic($status, $from, $to),
+        };
+    }
+
+    private function readyToShip(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
+    {
+        $confirmedOrders = ConfirmedOrder::query()
+            ->where('provider', 'shopee')
+            ->get();
+
+        $ids = Collection::make(
+            $this->shopee->send(
+                new GetOrderList(
+                    Tokens::accessToken(),
+                    OrderStatus::ReadyToShip,
+                    $from,
+                    $to,
+                )
+            )->json('response.order_list')
+        )->pluck('order_sn')->reject(fn ($id) => $confirmedOrders->contains('order_number', $id));
+
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        return $this->shopee->send(
+            new GetOrderDetail(
+                Tokens::accessToken(),
+                $ids->toArray(),
+            )
+        )->json('response.order_list');
+    }
+
+    private function processed(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
+    {
+        $confirmedOrders = ConfirmedOrder::query()
+            ->where('provider', 'shopee')
+            ->get();
+
+        $ids = Collection::make(
+            $this->shopee->send(
+                new GetOrderList(
+                    Tokens::accessToken(),
+                    OrderStatus::ReadyToShip,
+                    $from,
+                    $to,
+                )
+            )->json('response.order_list')
+        )->pluck('order_sn')->filter(fn ($id) => $confirmedOrders->contains('order_number', $id));
+
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        return $this->shopee->send(
+            new GetOrderDetail(
+                Tokens::accessToken(),
+                $ids->toArray(),
+            )
+        )->json('response.order_list');
+    }
+
+    private function allWithoutCustomLogic(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
+    {
+        $ids = Collection::make(
             $this->shopee->send(
                 new GetOrderList(
                     Tokens::accessToken(),
@@ -28,15 +96,19 @@ class Orders
                     $from,
                     $to,
                 )
-            )->json('response.order_list'),
-            'order_sn'
-        );
+            )->json('response.order_list')
+        )->pluck('order_sn');
 
-        if (empty($ids)) {
+        if ($ids->isEmpty()) {
             return [];
         }
 
-        return $this->shopee->send(new GetOrderDetail(Tokens::accessToken(), $ids))->json('response.order_list');
+        return $this->shopee->send(
+            new GetOrderDetail(
+                Tokens::accessToken(),
+                $ids->toArray(),
+            )
+        )->json('response.order_list');
     }
 
     public function findById(string $id)
