@@ -53,9 +53,9 @@ new class extends Component
             </flux:text>
         </div>
 
-        <div>
-            We can show aditional order details here just so they can verify a second time before they actually hit the confirm button.
+        <div class="my-6">
             {{--<livewire:shopee.shipping-confirmation-form :$order />--}}
+            <livewire:shopee.order-row :$order without-actions />
         </div>
 
 

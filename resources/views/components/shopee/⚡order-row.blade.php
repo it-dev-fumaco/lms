@@ -8,6 +8,8 @@ new class extends Component
 {
     public array $order;
 
+    public bool $withoutActions = false;
+
     public function mount(array $order)
     {
         $this->order = $order;
@@ -26,9 +28,9 @@ new class extends Component
 };
 ?>
 
-<x-card>
+<x-card.card>
     <x-slot:header>
-    <div class="flex justify-between items-center">
+    <x-card.header class="flex flex-col lg:flex-row lg:justify-between lg:items-center">
         <div class="flex gap-4">
             <div>
                 <div class="text-muted-foreground text-sm font-medium">Order Number</div>
@@ -48,6 +50,7 @@ new class extends Component
             </div>
         </div>
 
+        @unless ($withoutActions)
         <div class="flex items-center gap-2">
             <flux:button href="#" size="sm">View</flux:button>
 
@@ -59,7 +62,8 @@ new class extends Component
                 </flux:menu>
             </flux:dropdown>
         </div>
-    </div>
+        @endunless
+    </x-card.header>
     </x-slot:header>
 
     <div class="space-y-4 py-2">
@@ -67,4 +71,4 @@ new class extends Component
            <livewire:shopee.order-item :orderItem="$item" />
         @endforeach
     </div>
-</x-card>
+</x-card.card>
