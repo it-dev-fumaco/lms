@@ -25,6 +25,8 @@ Route::middleware(['throttle:global'])->group(function () {
     Route::livewire('/shopee/settings', 'pages::shopee.settings.show');
     Route::livewire('/shopee/snapshots', 'pages::shopee.snapshots.show');
     Route::post('/shopee/orders/{order}/confirm', Shopee\OrderConfirmation\StoreAction::class);
+
+    Route::livewire('/design/', 'pages::design.index');
 });
 
 Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], function () {

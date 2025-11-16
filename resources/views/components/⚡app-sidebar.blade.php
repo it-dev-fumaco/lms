@@ -54,6 +54,9 @@ new class extends Component
     </flux:sidebar.nav>
     <flux:sidebar.spacer />
     <flux:sidebar.nav>
+        <flux:sidebar.item icon="square-3-stack-3d" href="/design/">
+            Design
+        </flux:sidebar.item>
         <flux:sidebar.item icon="arrow-top-right-on-square" :href="$this->erpNextUrl" target="_blank">
             ERP Next
         </flux:sidebar.item>
