@@ -3,7 +3,7 @@
 use Livewire\Component;
 use Livewire\Attributes\Computed;
 
-new class extends Component
+new #[Title('Shopee Snapshots')] class extends Component
 {
     #[Computed]
     public function order(): array

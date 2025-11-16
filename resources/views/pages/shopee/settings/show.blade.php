@@ -4,7 +4,7 @@ use Livewire\Component;
 use Livewire\Attributes\Computed;
 use App\Shopee\Facades\AuthorizationLink;
 
-new class extends Component
+new #[Title('Shopee Settings')] class extends Component
 {
     #[Computed]
     public function authorizationLink()

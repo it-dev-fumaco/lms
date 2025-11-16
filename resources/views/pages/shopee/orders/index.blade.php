@@ -3,12 +3,13 @@
 use Livewire\Component;
 
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Facades\App\Shopee\Orders;
 use App\Shopee\Enums\OrderStatus;
 use Illuminate\Support\Facades\Date;
 
-new class extends Component
+new #[Title('Shopee Orders')] class extends Component
 {
     #[Url]
     public string $status = OrderStatus::ReadyToShip->value;
