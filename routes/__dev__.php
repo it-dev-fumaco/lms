@@ -16,7 +16,7 @@ Route::get('signin', function () {
         'verified' => true,
     ]);
 
-    return session()->all();
+    return redirect()->to('/shopee/settings');
 });
 
 Route::get('whoami', function () {

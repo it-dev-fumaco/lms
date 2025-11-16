@@ -26,6 +26,6 @@ class ShopeeCallbackAction
             'title'  => 'Shopee authorization code saved.',
         ]);
 
-        return redirect()->to('/shopee');
+        return redirect()->to('/shopee/settings');
     }
 }
