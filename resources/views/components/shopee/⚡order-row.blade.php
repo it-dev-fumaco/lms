@@ -20,6 +20,11 @@ new class extends Component
         $this->dispatch('confirm-order', $this->order);
     }
 
+    public function handleShipOrderClick()
+    {
+        $this->dispatch('ship-order', $this->order);
+    }
+
     #[Computed]
     public function createTime()
     {
@@ -59,6 +64,7 @@ new class extends Component
 
                 <flux:menu>
                     <flux:menu.item icon="check-circle" wire:click="handleConfirmOrderClick">Confirm Order</flux:menu.item>
+                    <flux:menu.item icon="truck" wire:click="handleShipOrderClick">Ship Order</flux:menu.item>
                 </flux:menu>
             </flux:dropdown>
         </div>

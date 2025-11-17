@@ -12,4 +12,6 @@ class ConfirmedOrder extends Model
     use HasFactory;
 
     protected $connection = 'local';
+
+    protected $guarded = [];
 }

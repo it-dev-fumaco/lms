@@ -4,6 +4,7 @@ use Livewire\Component;
 use Livewire\Attributes\Lazy;
 use Livewire\Attributes\Defer;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Modelable;
 
 new #[Lazy] class extends Component
 {
@@ -13,9 +14,12 @@ new #[Lazy] class extends Component
 
     public bool $isFetchingShippingParameters = true;
 
-    public string $addressId = '';
+    #[Modelable]
+    public array $form = [
+        'address_id' => null,
+        'pickup_time_id' => null,
+    ];
 
-    public string $pickupTimeId = '';
 
     public function mount(array $order)
     {
@@ -48,13 +52,21 @@ new #[Lazy] class extends Component
             'shop_id' => $shopId,
             'access_token' => $accessToken,
         ])->json('response');
+
+        if (! empty($this->shippingParameters['pickup']['address_list'])) {
+            $this->form['address_id'] = $this->shippingParameters['pickup']['address_list'][0]['address_id'];
+        }
+
+        if (! empty($this->timeSlots)) {
+            $this->form['pickup_time_id'] = $this->timeSlots[0]['pickup_time_id'];
+        }
     }
 
     #[Computed]
     public function selectedAddress()
     {
         return collect($this->shippingParameters['pickup']['address_list'])
-            ->firstWhere('address_id', $this->addressId);
+            ->firstWhere('address_id', $this->form['address_id']);
     }
 
     #[Computed]
@@ -80,7 +92,7 @@ new #[Lazy] class extends Component
         <div>
             <x-label for="order-confirmation-address">Address</x-label>
 
-            <flux:select wire:model.live="addressId" placeholder="Select address" >
+            <flux:select wire:model.live="form.address_id" placeholder="Select address" >
                 <flux:select.option value="">Select address</flux:select.option>
 
                 @foreach ($shippingParameters['pickup']['address_list'] as $address)
@@ -104,7 +116,8 @@ new #[Lazy] class extends Component
                 <x-hint>Select an address to show available timeslots.</x-hint>
             @endunless
 
-            <flux:select id="order-confirmation-pickup" wire:model.live="pickupTimeId" placeholder="Select pickup time">
+            @if (count($this->timeSlots) > 0)
+            <flux:select id="order-confirmation-pickup" wire:model.live="form.pickup_time_id" placeholder="Select pickup time">
                 <flux:select.option value="">Select pick up time</flux:select.option>
 
                 @foreach ($this->timeSlots as $timeslot)
@@ -113,6 +126,7 @@ new #[Lazy] class extends Component
                     </flux:select.option>
                 @endforeach
             </flux:select>
+            @endif
         </div>
     </div>
 </div>

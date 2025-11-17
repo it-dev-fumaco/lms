@@ -57,4 +57,6 @@ new #[Title('Shopee Orders')] class extends Component
     @endisland
 
     <livewire:shopee.order-confirmation-dialog />
+
+    <livewire:shopee.order-ship-dialog />
 </div>

@@ -11,12 +11,6 @@ new class extends Component
 
     public ?array $order = null;
 
-    public array $form = [
-        'type' => null,
-        'address_id' => null,
-        'pickup_time_id' => null,
-    ];
-
     #[On('confirm-order')]
     public function toggleOrderConfirmationDialog($order)
     {
@@ -54,10 +48,8 @@ new class extends Component
         </div>
 
         <div class="my-6">
-            {{--<livewire:shopee.shipping-confirmation-form :$order />--}}
             <livewire:shopee.order-row :$order without-actions />
         </div>
-
 
         <div class="flex justify-end gap-3">
             <flux:button type="button" variant="filled" wire:click="handleClose">Cancel</flux:button>
