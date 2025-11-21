@@ -70,7 +70,8 @@ new class extends Component
             ->post($path, $body)
             ->json();
 
-        dd($body, $response);
+        // Send an ERP request here.
+        // dd($body, $response);
 
         $this->isOpen = false;
     }

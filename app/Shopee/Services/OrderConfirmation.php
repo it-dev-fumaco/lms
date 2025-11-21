@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shopee\Services;
 
-use App\Models\ConfirmedOrder;
+use App\Models\OrderStatusChange;
 use App\Services\ERPService;
 use App\Shopee;
 use Carbon\Carbon;
@@ -45,9 +45,10 @@ class OrderConfirmation
 
         $salesOrderNo = $erpResponse['data']['name'];
 
-        ConfirmedOrder::create([
+        OrderStatusChange::create([
             'provider' => 'shopee',
             'order_number' => $id,
+            'status' => 'confirmed',
         ]);
 
         // Create delivery note

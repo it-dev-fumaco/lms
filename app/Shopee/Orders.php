@@ -61,6 +61,7 @@ class Orders
     {
         $confirmedOrders = OrderStatusChange::query()
             ->where('provider', 'shopee')
+            ->where('status', 'confirmed')
             ->get();
 
         $ids = Collection::make(
