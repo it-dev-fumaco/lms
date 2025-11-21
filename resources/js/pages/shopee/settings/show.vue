@@ -1,3 +1,7 @@
-<script lang="ts" setup></script>
+<script lang="ts" setup>
+import { Button } from "@/components/ui/button";
+</script>
 
-<template>This is a show page</template>
+<template>
+    <Button>I am a surgeon</Button>
+</template>

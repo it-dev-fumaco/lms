@@ -6,7 +6,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
     plugins: [
         laravel({
-            input: ["resources/css/v2.css", "resources/js/v2.js"],
+            input: ["resources/js/v2.ts"],
             refresh: true,
         }),
         tailwindcss(),
