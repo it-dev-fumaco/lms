@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Shopee;
+use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,9 +21,11 @@ Route::prefix('callbacks')->group(function () {
     Route::get('shopee', Shopee\ShopeeCallbackAction::class);
 });
 
-Route::middleware(['throttle:global'])->group(function () {
+Route::middleware(['throttle:global', HandleInertiaRequests::class])->group(function () {
+    Route::get('/shopee/settings', Shopee\Settings\ShowAction::class);
+
     Route::livewire('/shopee/orders', 'pages::shopee.orders.index');
-    Route::livewire('/shopee/settings', 'pages::shopee.settings.show');
+    // Route::livewire('/shopee/settings', 'pages::shopee.settings.show');
     Route::livewire('/shopee/snapshots', 'pages::shopee.snapshots.show');
     Route::post('/shopee/orders/{order}/confirm', Shopee\OrderConfirmation\StoreAction::class);
 
