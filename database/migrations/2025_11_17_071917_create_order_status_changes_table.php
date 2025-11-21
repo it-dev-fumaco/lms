@@ -10,10 +10,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::connection('local')->create('confirmed_orders', function (Blueprint $table) {
+        Schema::connection('local')->create('order_status_changes', function (Blueprint $table) {
             $table->id();
             $table->string('provider');
             $table->string('order_number')->unique();
+            $table->string('status');
             $table->timestamps();
 
             $table->unique(['provider', 'order_number']);

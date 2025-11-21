@@ -7,7 +7,7 @@ namespace App\Shopee;
 use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
 use App\Http\Integrations\Shopee\Requests\GetOrderList;
 use App\Http\Integrations\Shopee\ShopeeConnector;
-use App\Models\ConfirmedOrder;
+use App\Models\OrderStatusChange;
 use App\Shopee\Enums\OrderStatus;
 use App\Shopee\Facades\Tokens;
 use DateTimeInterface;
@@ -30,7 +30,7 @@ class Orders
 
     private function readyToShip(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
-        $confirmedOrders = ConfirmedOrder::query()
+        $confirmedOrders = OrderStatusChange::query()
             ->where('provider', 'shopee')
             ->get();
 
@@ -59,7 +59,7 @@ class Orders
 
     private function processed(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
-        $confirmedOrders = ConfirmedOrder::query()
+        $confirmedOrders = OrderStatusChange::query()
             ->where('provider', 'shopee')
             ->get();
 
