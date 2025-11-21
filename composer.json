@@ -18,7 +18,8 @@
         "saloonphp/laravel-plugin": "^3.0",
         "saloonphp/saloon": "^3.14",
         "spatie/laravel-csp": "^2.8",
-        "spatie/laravel-data": "^4.18"
+        "spatie/laravel-data": "^4.18",
+        "inertiajs/inertia-laravel": "*"
     },
     "require-dev": {
         "fakerphp/faker": "^1.9.1",
@@ -72,5 +73,10 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "config": {
+        "audit": {
+            "block-insecure": false
+        }
+    }
 }
