@@ -15,9 +15,11 @@ withDefaults(
 </script>
 
 <template>
-    <div class="border rounded-xl">
+    <div
+        class="border rounded-xl [--padding-x:theme(spacing.6)] [--padding-y:theme(spacing.3)]"
+    >
         <header
-            class="flex flex-col lg:flex-row lg:justify-between lg:items-center p-4"
+            class="flex flex-col lg:flex-row lg:justify-between lg:items-center px-(--padding-x) pt-(--padding-y) text-sm"
         >
             <div class="flex gap-4">
                 <div>
@@ -55,8 +57,8 @@ withDefaults(
             </div>
         </header>
 
-        <div>
-            <div class="space-y-4 py-2">
+        <div class="px-(--padding-x) pb-4 pt-4">
+            <div class="space-y-2">
                 <OrderItemRow
                     v-for="item in order.items"
                     :key="item.model_id"

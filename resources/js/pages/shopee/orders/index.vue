@@ -6,7 +6,7 @@ import OrderRow from "@/components/shopee/OrderRow.vue";
 import OrderActionsProvider from "@/components/shopee/OrderActionsProvider.vue";
 import { Deferred } from "@inertiajs/vue3";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Link } from "@inertiajs/vue3";
+import { Link, Head } from "@inertiajs/vue3";
 import { cn } from "@/lib/utils";
 
 defineOptions({
@@ -31,6 +31,8 @@ const statuses = computed(() => [
 </script>
 
 <template>
+    <Head title="Orders" />
+
     <OrderActionsProvider>
         <div class="p-4">
             <div class="flex flex-wrap gap-1">
@@ -64,11 +66,13 @@ const statuses = computed(() => [
                     </div>
                 </template>
 
-                <OrderRow
-                    v-for="order in orders"
-                    :key="order.order_sn"
-                    :order="order"
-                />
+                <div class="space-y-4">
+                    <OrderRow
+                        v-for="order in orders"
+                        :key="order.order_sn"
+                        :order="order"
+                    />
+                </div>
             </Deferred>
         </div>
     </OrderActionsProvider>

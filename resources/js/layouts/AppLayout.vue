@@ -1,8 +1,3 @@
-<script lang="ts">
-export const iframeHeight = "800px";
-export const description = "A sidebar with submenus.";
-</script>
-
 <script setup lang="ts">
 import AppSidebar from "@/components/app-sidebar/AppSidebar.vue";
 import {
@@ -19,6 +14,9 @@ import {
     SidebarProvider,
     SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { useColorMode } from "@vueuse/core";
+
+useColorMode();
 </script>
 
 <template>
