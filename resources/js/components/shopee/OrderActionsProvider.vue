@@ -7,6 +7,7 @@ type OrderActionsParams = {
     order: Ref<App.Shopee.Data.OrderData | null>;
     action: Ref<null | OrderAction>;
 
+    closeDialog(): void;
     openConfirmOrderDialog(order: App.Shopee.Data.OrderData): void;
     openShipOrderDialog(order: App.Shopee.Data.OrderData): void;
 };
@@ -24,6 +25,7 @@ export const provideOrderActions = (params: OrderActionsParams) => {
 
 <script setup lang="ts">
 import { ref } from "vue";
+import OrderConfirmationDialog from "./OrderConfirmationDialog.vue";
 
 const order = ref<App.Shopee.Data.OrderData | null>(null);
 const action = ref<null | OrderAction>(null);
@@ -31,6 +33,11 @@ const action = ref<null | OrderAction>(null);
 provideOrderActions({
     order,
     action,
+
+    closeDialog() {
+        order.value = null;
+        action.value = null;
+    },
 
     openConfirmOrderDialog: ($order) => {
         order.value = $order;
@@ -48,5 +55,5 @@ provideOrderActions({
 <template>
     <slot />
 
-    <pre>{{ JSON.stringify(order, null, 2) }}</pre>
+    <OrderConfirmationDialog />
 </template>

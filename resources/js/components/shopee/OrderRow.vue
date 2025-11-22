@@ -3,9 +3,15 @@ import OrderItemRow from "./OrderItemRow.vue";
 import OrderDropdown from "./OrderDropdown.vue";
 import { Button } from "@/components/ui/button";
 
-defineProps<{
-    order: App.Shopee.Data.OrderData;
-}>();
+withDefaults(
+    defineProps<{
+        order: App.Shopee.Data.OrderData;
+        withoutActions?: boolean;
+    }>(),
+    {
+        withoutActions: false,
+    },
+);
 </script>
 
 <template>
@@ -40,7 +46,10 @@ defineProps<{
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 mt-4 lg:mt-0">
+            <div
+                class="flex items-center gap-2 mt-4 lg:mt-0"
+                v-if="!withoutActions"
+            >
                 <Button href="#" size="sm">View</Button>
                 <OrderDropdown :order="order" />
             </div>
