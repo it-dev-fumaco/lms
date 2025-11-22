@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, buttonVariants } from "@/components/ui/button";
-import AppLayout from "@/layouts/AppLayout.vue";
+import { AppLayout } from "@/layouts/app";
 import { Link } from "@inertiajs/vue3";
 import { cn } from "@/lib/utils";
 

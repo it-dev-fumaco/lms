@@ -2,8 +2,9 @@
 import OrderItemRow from "./OrderItemRow.vue";
 import OrderDropdown from "./OrderDropdown.vue";
 import { Button } from "@/components/ui/button";
+import { computed } from "vue";
 
-withDefaults(
+const $props = withDefaults(
     defineProps<{
         order: App.Shopee.Data.OrderData;
         withoutActions?: boolean;
@@ -12,6 +13,10 @@ withDefaults(
         withoutActions: false,
     },
 );
+
+const date = computed(() => {
+    return new Date($props.order.create_time).toLocaleDateString();
+});
 </script>
 
 <template>
@@ -19,7 +24,7 @@ withDefaults(
         class="border rounded-xl [--padding-x:theme(spacing.6)] [--padding-y:theme(spacing.3)]"
     >
         <header
-            class="flex flex-col lg:flex-row lg:justify-between lg:items-center px-(--padding-x) pt-(--padding-y) text-sm"
+            class="flex flex-col @2xl/app:flex-row @2xl/app:justify-between @2xl/app:items-center px-(--padding-x) pt-(--padding-y) text-sm"
         >
             <div class="flex gap-4">
                 <div>
@@ -38,7 +43,7 @@ withDefaults(
                     <div class="text-muted-foreground text-sm font-medium">
                         Date
                     </div>
-                    <div>{{ order.create_time }}</div>
+                    <div>{{ date }}</div>
                 </div>
                 <div>
                     <div class="text-muted-foreground text-sm font-medium">
@@ -49,7 +54,7 @@ withDefaults(
             </div>
 
             <div
-                class="flex items-center gap-2 mt-4 lg:mt-0"
+                class="flex items-center gap-2 mt-4 @2xl/app:mt-0"
                 v-if="!withoutActions"
             >
                 <Button href="#" size="sm">View</Button>

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { Button, buttonVariants } from "@/components/ui/button";
-import AppLayout from "@/layouts/AppLayout.vue";
+import { AppLayout, useAppLayout } from "@/layouts/app";
 import { computed } from "vue";
 import OrderRow from "@/components/shopee/OrderRow.vue";
 import OrderActionsProvider from "@/components/shopee/OrderActionsProvider.vue";
@@ -17,6 +17,13 @@ defineProps<{
     status?: string;
     orders?: App.Shopee.Data.OrderData[];
 }>();
+
+const { setPageBreadcrumbs } = useAppLayout();
+
+setPageBreadcrumbs([
+    { text: "Shopee", url: "/shopee/" },
+    { text: "Orders", url: "/shopee/orders" },
+]);
 
 const statuses = computed(() => [
     { text: "Unpaid", value: "unpaid" },
@@ -35,7 +42,7 @@ const statuses = computed(() => [
 
     <OrderActionsProvider>
         <div class="p-4">
-            <div class="flex flex-wrap gap-1">
+            <div class="flex flex-wrap gap-1 mb-4">
                 <Link
                     :href="`?status=${$status.value}`"
                     :class="

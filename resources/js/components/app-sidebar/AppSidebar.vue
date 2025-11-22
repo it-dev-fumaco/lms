@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SidebarProps } from "@/components/ui/sidebar";
+import { Link } from "@inertiajs/vue3";
 import {
     BookOpen,
     Bot,
@@ -117,24 +118,26 @@ const data = {
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton size="lg" as-child>
-                        <a href="#">
+                        <Link href="/">
                             <div
                                 class="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"
                             >
                                 <GalleryVerticalEnd class="size-4" />
                             </div>
                             <div class="flex flex-col gap-0.5 leading-none">
-                                <span class="font-medium">Documentation</span>
+                                <span class="font-medium">Fumaco LMS</span>
                                 <span class="">v1.0.0</span>
                             </div>
-                        </a>
+                        </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>
         </SidebarHeader>
+
         <SidebarContent>
             <NavMain :items="data.navMain" />
         </SidebarContent>
+
         <SidebarRail />
     </Sidebar>
 </template>
