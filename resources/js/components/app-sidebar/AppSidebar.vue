@@ -18,6 +18,7 @@ import {
     SidebarRail,
 } from "@/components/ui/sidebar";
 import NavMain from "./NavMain.vue";
+import Shopee from "@/components/icons/Shopee.vue";
 
 const props = defineProps<SidebarProps>();
 
@@ -82,6 +83,21 @@ const data = {
                 {
                     title: "Changelog",
                     url: "#",
+                },
+            ],
+        },
+        {
+            title: "Shopee",
+            url: "/shopee",
+            icon: Shopee,
+            items: [
+                {
+                    title: "Orders",
+                    url: "/shopee/orders",
+                },
+                {
+                    title: "Settings",
+                    url: "/shopee/settings",
                 },
             ],
         },

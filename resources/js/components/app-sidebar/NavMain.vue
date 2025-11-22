@@ -16,6 +16,7 @@ import {
     SidebarMenuSubButton,
     SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
+import { Link } from "@inertiajs/vue3";
 
 defineProps<{
     items: {
@@ -59,9 +60,9 @@ defineProps<{
                                 :key="subItem.title"
                             >
                                 <SidebarMenuSubButton as-child>
-                                    <a :href="subItem.url">
+                                    <Link :href="subItem.url">
                                         <span>{{ subItem.title }}</span>
-                                    </a>
+                                    </Link>
                                 </SidebarMenuSubButton>
                             </SidebarMenuSubItem>
                         </SidebarMenuSub>
