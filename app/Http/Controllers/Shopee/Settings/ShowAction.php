@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Shopee\Settings;
 
+use App\Shopee\Facades\AuthorizationLink;
 use Illuminate\Http\Request;
 
 class ShowAction
@@ -11,6 +12,7 @@ class ShowAction
     public function __invoke(Request $request)
     {
         return inertia('shopee/settings/show', [
+            'authorizationLink' => AuthorizationLink::make(),
         ]);
     }
 }
