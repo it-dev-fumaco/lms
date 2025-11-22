@@ -7,14 +7,16 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useOrderActions } from "./OrderActionsProvider.vue";
 
 const props = defineProps<{
     order: App.Shopee.Data.OrderData;
 }>();
 
-const handleConfirmOrderClick = () => {};
+const { openConfirmOrderDialog, openShipOrderDialog } = useOrderActions();
 
-const handleShipOrderClick = () => {};
+const handleConfirmOrderClick = () => openConfirmOrderDialog(props.order);
+const handleShipOrderClick = () => openShipOrderDialog(props.order);
 </script>
 
 <template>
