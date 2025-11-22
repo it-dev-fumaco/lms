@@ -25,14 +25,9 @@ Route::middleware(['throttle:global', HandleInertiaRequests::class])->group(func
     Route::get('/shopee/settings', Shopee\Settings\ShowAction::class);
     Route::get('/shopee/orders', Shopee\Orders\IndexAction::class);
 
-    // Route::livewire('/shopee/orders', 'pages::shopee.orders.index');
-    // Route::livewire('/shopee/settings', 'pages::shopee.settings.show');
-    Route::livewire('/shopee/snapshots', 'pages::shopee.snapshots.show');
     Route::post('/shopee/orders/{order}/confirm', Shopee\OrderConfirmation\StoreAction::class);
     Route::post('/shopee/orders/{order}/ship', Shopee\OrderShipping\StoreAction::class);
     Route::get('/shopee/orders/{order}/shipping-parameters', Shopee\OrderShippingParameters\IndexAction::class);
-
-    Route::livewire('/design/', 'pages::design.index');
 });
 
 Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], function () {
