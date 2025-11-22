@@ -26,6 +26,7 @@ export const provideOrderActions = (params: OrderActionsParams) => {
 <script setup lang="ts">
 import { ref } from "vue";
 import OrderConfirmationDialog from "./OrderConfirmationDialog.vue";
+import OrderShippingDialog from "./OrderShippingDialog.vue";
 
 const order = ref<App.Shopee.Data.OrderData | null>(null);
 const action = ref<null | OrderAction>(null);
@@ -56,4 +57,5 @@ provideOrderActions({
     <slot />
 
     <OrderConfirmationDialog />
+    <OrderShippingDialog />
 </template>
