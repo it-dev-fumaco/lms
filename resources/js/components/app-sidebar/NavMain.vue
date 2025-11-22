@@ -47,13 +47,16 @@ defineProps<{
                     <CollapsibleTrigger as-child>
                         <SidebarMenuButton :tooltip="item.title">
                             <component :is="item.icon" v-if="item.icon" />
+
                             <span>{{ item.title }}</span>
+
                             <ChevronRight
+                                v-if="item.items"
                                 class="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
                             />
                         </SidebarMenuButton>
                     </CollapsibleTrigger>
-                    <CollapsibleContent>
+                    <CollapsibleContent v-if="item.items">
                         <SidebarMenuSub>
                             <SidebarMenuSubItem
                                 v-for="subItem in item.items"

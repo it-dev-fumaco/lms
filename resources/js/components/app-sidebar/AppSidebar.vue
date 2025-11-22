@@ -1,13 +1,7 @@
 <script setup lang="ts">
 import type { SidebarProps } from "@/components/ui/sidebar";
 import { Link } from "@inertiajs/vue3";
-import {
-    BookOpen,
-    Bot,
-    GalleryVerticalEnd,
-    Settings2,
-    SquareTerminal,
-} from "lucide-vue-next";
+import { GalleryVerticalEnd, HomeIcon } from "lucide-vue-next";
 import {
     Sidebar,
     SidebarContent,
@@ -16,75 +10,39 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarRail,
+    SidebarFooter,
 } from "@/components/ui/sidebar";
 import NavMain from "./NavMain.vue";
+import NavUser from "./NavUser.vue";
 import Shopee from "@/components/icons/Shopee.vue";
+import Lazada from "@/components/icons/Lazada.vue";
+import Tiktok from "@/components/icons/Tiktok.vue";
 
 const props = defineProps<SidebarProps>();
+
+const user = {
+    name: "Jaggy",
+    email: "jaggy@example.com",
+    avatar: "/avatar.png",
+};
 
 const data = {
     navMain: [
         {
-            title: "Playground",
-            url: "#",
-            icon: SquareTerminal,
+            title: "Home",
+            url: "/",
+            icon: HomeIcon,
             isActive: true,
-            items: [
-                {
-                    title: "History",
-                    url: "#",
-                },
-                {
-                    title: "Starred",
-                    url: "#",
-                },
-                {
-                    title: "Settings",
-                    url: "#",
-                },
-            ],
         },
         {
-            title: "Models",
-            url: "#",
-            icon: Bot,
-            items: [
-                {
-                    title: "Genesis",
-                    url: "#",
-                },
-                {
-                    title: "Explorer",
-                    url: "#",
-                },
-                {
-                    title: "Quantum",
-                    url: "#",
-                },
-            ],
+            title: "Lazada",
+            url: "/lazada",
+            icon: Lazada,
         },
         {
-            title: "Documentation",
-            url: "#",
-            icon: BookOpen,
-            items: [
-                {
-                    title: "Introduction",
-                    url: "#",
-                },
-                {
-                    title: "Get Started",
-                    url: "#",
-                },
-                {
-                    title: "Tutorials",
-                    url: "#",
-                },
-                {
-                    title: "Changelog",
-                    url: "#",
-                },
-            ],
+            title: "Tiktok",
+            url: "/tiktok",
+            icon: Tiktok,
         },
         {
             title: "Shopee",
@@ -98,29 +56,6 @@ const data = {
                 {
                     title: "Settings",
                     url: "/shopee/settings",
-                },
-            ],
-        },
-        {
-            title: "Settings",
-            url: "#",
-            icon: Settings2,
-            items: [
-                {
-                    title: "General",
-                    url: "#",
-                },
-                {
-                    title: "Team",
-                    url: "#",
-                },
-                {
-                    title: "Billing",
-                    url: "#",
-                },
-                {
-                    title: "Limits",
-                    url: "#",
                 },
             ],
         },
@@ -153,6 +88,10 @@ const data = {
         <SidebarContent>
             <NavMain :items="data.navMain" />
         </SidebarContent>
+
+        <SidebarFooter>
+            <NavUser :user="user" />
+        </SidebarFooter>
 
         <SidebarRail />
     </Sidebar>

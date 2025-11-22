@@ -47,8 +47,9 @@ const { isMobile } = useSidebar();
                     >
                         <Avatar class="h-8 w-8 rounded-lg">
                             <AvatarImage :src="user.avatar" :alt="user.name" />
+
                             <AvatarFallback class="rounded-lg">
-                                CN
+                                {{ user.name.charAt(0) }}
                             </AvatarFallback>
                         </Avatar>
                         <div
