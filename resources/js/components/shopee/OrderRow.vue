@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import OrderItemRow from "./OrderItemRow.vue";
+import OrderDropdown from "./OrderDropdown.vue";
+import { Button } from "@/components/ui/button";
+
 defineProps<{
     order: App.Shopee.Data.OrderData;
 }>();
@@ -7,7 +10,9 @@ defineProps<{
 
 <template>
     <div class="border rounded-xl">
-        <header class="flex">
+        <header
+            class="flex flex-col lg:flex-row lg:justify-between lg:items-center p-4"
+        >
             <div class="flex gap-4">
                 <div>
                     <div class="text-muted-foreground text-sm font-medium">
@@ -33,6 +38,11 @@ defineProps<{
                     </div>
                     <div>₱{{ order.total_amount }}</div>
                 </div>
+            </div>
+
+            <div class="flex items-center gap-2 mt-4 lg:mt-0">
+                <Button href="#" size="sm">View</Button>
+                <OrderDropdown :order="order" />
             </div>
         </header>
 
