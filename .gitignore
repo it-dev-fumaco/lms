@@ -19,3 +19,4 @@ resources/views/for_testing_only
 vendor-orig
 routes/test_routes.php
 .phpunit.cache/
+resources/js/types/generated.d.ts

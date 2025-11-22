@@ -8,6 +8,7 @@ use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
 use App\Http\Integrations\Shopee\Requests\GetOrderList;
 use App\Http\Integrations\Shopee\ShopeeConnector;
 use App\Models\OrderStatusChange;
+use App\Shopee\Data\OrderData;
 use App\Shopee\Enums\OrderStatus;
 use App\Shopee\Facades\Tokens;
 use DateTimeInterface;
@@ -21,11 +22,13 @@ class Orders
 
     public function all(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
-        return match ($status) {
+        return array_map(function ($order) {
+            return OrderData::fromArray($order);
+        }, match ($status) {
             OrderStatus::ReadyToShip => $this->readyToShip($from, $to),
             OrderStatus::Processed => $this->processed($from, $to),
             default => $this->allWithoutCustomLogic($status, $from, $to),
-        };
+        });
     }
 
     private function readyToShip(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)

@@ -19,7 +19,8 @@
         "saloonphp/saloon": "^3.14",
         "spatie/laravel-csp": "^2.8",
         "spatie/laravel-data": "^4.18",
-        "inertiajs/inertia-laravel": "*"
+        "inertiajs/inertia-laravel": "*",
+        "spatie/laravel-typescript-transformer": "^2.5"
     },
     "require-dev": {
         "fakerphp/faker": "^1.9.1",
