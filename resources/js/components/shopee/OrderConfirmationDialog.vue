@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/sheet";
 import { useOrderActions } from "./OrderActionsProvider.vue";
 import { computed } from "vue";
-import { Button } from "@/components/ui/button";
+import { Button, SubmitButton } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Form } from "@inertiajs/vue3";
 import OrderRow from "./OrderRow.vue";
@@ -64,9 +64,9 @@ const formAction = computed(() => {
                     @success="closeDialog"
                     #default="{ processing }"
                 >
-                    <Button type="submit" :disabled="processing">
+                    <SubmitButton type="submit" :processing="processing">
                         Confirm order
-                    </Button>
+                    </SubmitButton>
                 </Form>
             </div>
         </SheetContent>

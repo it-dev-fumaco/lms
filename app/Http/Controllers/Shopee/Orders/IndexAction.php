@@ -15,10 +15,10 @@ class IndexAction
     public function __invoke(Request $request)
     {
         return inertia('shopee/orders/index', [
+            'status' => $status = $request->query('status', OrderStatus::ReadyToShip->query()),
+
             'orders' => Inertia::defer(fn () => Orders::all(
-                OrderStatus::tryFrom(
-                    $request->query('status', OrderStatus::ReadyToShip->value),
-                ),
+                OrderStatus::tryFromQuery($status),
                 Date::now()->subDays(14),
                 Date::now(),
             )),
