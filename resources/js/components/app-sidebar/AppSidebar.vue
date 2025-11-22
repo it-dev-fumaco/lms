@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import type { SidebarProps } from "@/components/ui/sidebar";
-import { Link } from "@inertiajs/vue3";
-import { GalleryVerticalEnd, HomeIcon } from "lucide-vue-next";
+import { Link, usePage } from "@inertiajs/vue3";
+import {
+    GalleryVerticalEnd,
+    HomeIcon,
+    SquareArrowOutUpRightIcon,
+} from "lucide-vue-next";
 import {
     Sidebar,
     SidebarContent,
@@ -19,6 +23,8 @@ import Lazada from "@/components/icons/Lazada.vue";
 import Tiktok from "@/components/icons/Tiktok.vue";
 
 const props = defineProps<SidebarProps>();
+
+const page = usePage();
 
 const user = {
     name: "Jaggy",
@@ -60,6 +66,14 @@ const data = {
             ],
         },
     ],
+    navFooter: [
+        {
+            title: "ERPNext",
+            // @ts-ignore-next-line
+            url: page.props.$links.erp_next,
+            external: true,
+        },
+    ],
 };
 </script>
 
@@ -90,7 +104,32 @@ const data = {
         </SidebarContent>
 
         <SidebarFooter>
-            <NavUser :user="user" />
+            <div>
+                <div v-for="item in data.navFooter">
+                    <template v-if="item.external">
+                        <a
+                            target="_blank"
+                            :href="item.url"
+                            class="flex justify-between text-sm text-muted-foreground px-3 hover:text-foreground transition duration-150"
+                        >
+                            <span>{{ item.title }}</span>
+                            <SquareArrowOutUpRightIcon class="size-4" />
+                        </a>
+                    </template>
+
+                    <template v-else>
+                        <Link
+                            :href="item.url"
+                            class="flex justify-between text-sm text-muted-foreground px-3 hover:text-foreground transition duration-150"
+                        >
+                            <span>{{ item.title }}</span>
+                            <SquareArrowOutUpRightIcon class="size-4" />
+                        </Link>
+                    </template>
+                </div>
+            </div>
+
+            <NavUser :user />
         </SidebarFooter>
 
         <SidebarRail />

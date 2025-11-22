@@ -20,7 +20,9 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            //
+            '$links' => [
+                'erp_next' => config('erpnext.api_url'),
+            ],
         ];
     }
 }
