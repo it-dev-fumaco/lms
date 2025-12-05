@@ -72,9 +72,9 @@ class LoginController extends Controller
     public function login(Request $request)
     {
         try {
-            $username = str_replace('@fumaco.local', null, $request->email);
-            $username = str_replace('@fumaco.com', null, $username);
-            $lock_username = str_replace('.', null, $username);
+            $username = str_replace('@fumaco.local', '', $request->email);
+            $username = str_replace('@fumaco.com', '', $username);
+            $lock_username = str_replace('.', '', $username);
             $lockoutKey = 'lockout_'.$lock_username;
 
             if (Cache::get($lockoutKey)) {
@@ -169,7 +169,7 @@ class LoginController extends Controller
             Session::forget('logged_user');
 
             // throw $th;
-            return response()->json(['success' => 0, 'message' => 'An error occured. Please try again']);
+            return response()->json(['success' => 0, 'message' => $th->getMessage()]);
             // return redirect()->back()->withErrors('An error occured. Please try again')->withInput($request->except('password'));
         }
     }
@@ -197,10 +197,9 @@ class LoginController extends Controller
         }
 
         $otp = Cache::get('OTP');
-        if ($otp !== $request->otp) {
+        if (trim((string)$otp) !== trim((string)$request->otp)) {
             sleep(5);
-
-            return response()->json(['success' => 0, 'message' => 'Incorrect OTP. Please try again.']);
+            return response()->json(['success' => 0, 'message' => 'Incorrect OTP']);
         }
 
         Cache::forget('OTP');

@@ -13,4 +13,6 @@ class Settings extends Model
     use HasFactory, Unguarded;
 
     protected $connection = 'local';
+
+    protected $table = 'tabLMS API Settings';
 }

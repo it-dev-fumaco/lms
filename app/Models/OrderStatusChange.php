@@ -13,5 +13,7 @@ class OrderStatusChange extends Model
 
     protected $connection = 'local';
 
+    protected $table = 'tabLMS Order Status Changes';
+
     protected $guarded = [];
 }

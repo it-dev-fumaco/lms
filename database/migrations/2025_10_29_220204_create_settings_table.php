@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::connection('local')->create('settings', function (Blueprint $table) {
+        Schema::connection('local')->create('tabLMS API Settings', function (Blueprint $table) {
             $table->id();
             $table->string('key')->index();
             $table->string('value');

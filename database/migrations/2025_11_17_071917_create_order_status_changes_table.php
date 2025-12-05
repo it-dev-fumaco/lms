@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::connection('local')->create('order_status_changes', function (Blueprint $table) {
+        Schema::connection('local')->create('tabLMS Order Status Changes', function (Blueprint $table) {
             $table->id();
             $table->string('provider');
             $table->string('order_number')->unique();

@@ -23,7 +23,7 @@ class Tokens
     public function accessToken()
     {
         return $this->accessToken ??= DB::connection('local')
-            ->table('settings')
+            ->table('tabLMS API Settings')
             ->where('key', 'shopee:access-token')
             ->value('value');
     }
@@ -31,7 +31,7 @@ class Tokens
     public function refreshToken()
     {
         return $this->refreshToken ??= DB::connection('local')
-            ->table('settings')
+            ->table('tabLMS API Settings')
             ->where('key', 'shopee:refresh-token')
             ->value('value');
     }
