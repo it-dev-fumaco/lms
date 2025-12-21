@@ -29,7 +29,8 @@
         "nunomaduro/collision": "^7.0",
         "pestphp/pest": "^2.36",
         "pestphp/pest-plugin-laravel": "^2.4",
-        "spatie/laravel-ignition": "^2.0"
+        "spatie/laravel-ignition": "^2.0",
+        "laravel/envoy": "^2.10"
     },
     "autoload": {
         "psr-4": {
