@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shopee;
 
+use App\Models\Settings;
 use Illuminate\Support\Facades\DB;
 
 class AuthorizationCode
@@ -13,7 +14,7 @@ class AuthorizationCode
     public function value()
     {
         return $this->code ??= DB::connection('local')
-            ->table('settings')
+            ->table((new Settings)->getTable())
             ->where('key', 'shopee:shop-authorization-code')
             ->value('value');
     }
