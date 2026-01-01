@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Facade;
 
 /**
  * @see \App\Contexts\CurrentUser
+ *
+ * @method static \App\Data\CurrentUserData get()
  */
 class CurrentUser extends Facade
 {
