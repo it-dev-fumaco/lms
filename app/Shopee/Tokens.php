@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Shopee;
 
+use App\Contexts\Facades\Settings;
 use App\Http\Integrations\Shopee\Requests\GetAccessTokenRequest;
 use App\Http\Integrations\Shopee\Requests\RefreshAccessTokenRequest;
 use App\Http\Integrations\Shopee\ShopeeConnector;
-use App\Models\Settings;
-use Illuminate\Support\Facades\DB;
 
 class Tokens
 {
@@ -22,18 +21,12 @@ class Tokens
 
     public function accessToken()
     {
-        return $this->accessToken ??= DB::connection('local')
-            ->table('tabLMS API Settings')
-            ->where('key', 'shopee:access-token')
-            ->value('value');
+        return Settings::get('shopee:access-token');
     }
 
     public function refreshToken()
     {
-        return $this->refreshToken ??= DB::connection('local')
-            ->table('tabLMS API Settings')
-            ->where('key', 'shopee:refresh-token')
-            ->value('value');
+        return Settings::get('shopee:refresh-token');
     }
 
     public function get()
@@ -44,17 +37,9 @@ class Tokens
             )
         );
 
-        Settings::updateOrCreate([
-            'key' => 'shopee:access-token',
-        ], [
-            'value' => $response->json('access_token'),
-        ]);
+        Settings::set('shopee:access-token', $response->json('access_token'));
 
-        Settings::updateOrCreate([
-            'key' => 'shopee:refresh-token',
-        ], [
-            'value' => $response->json('refresh_token'),
-        ]);
+        Settings::set('shopee:refresh-token', $response->json('refresh_token'));
     }
 
     public function refresh()
@@ -65,16 +50,8 @@ class Tokens
             )
         );
 
-        Settings::updateOrCreate([
-            'key' => 'shopee:access-token',
-        ], [
-            'value' => $response->json('access_token'),
-        ]);
+        Settings::set('shopee:access-token', $response->json('access_token'));
 
-        Settings::updateOrCreate([
-            'key' => 'shopee:refresh-token',
-        ], [
-            'value' => $response->json('refresh_token'),
-        ]);
+        Settings::set('shopee:refresh-token', $response->json('refresh_token'));
     }
 }
