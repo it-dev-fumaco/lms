@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use function Pest\Laravel\assertDatabaseCount;
+use function Pest\Laravel\assertDatabaseHas;
+
 uses(
     Tests\DuskTestCase::class,
     // Illuminate\Foundation\Testing\DatabaseMigrations::class,
@@ -57,4 +60,14 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+function assertLocalDatabaseHas(string $table, array $data): void
+{
+    assertDatabaseHas($table, $data, 'local');
+}
+
+function assertLocalDatabaseCount(string $table, int $count): void
+{
+    assertDatabaseCount($table, $count, 'local');
 }

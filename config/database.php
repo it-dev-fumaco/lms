@@ -46,7 +46,7 @@ return [
         ],
 
         'local' => [
-            'driver' => 'mysql',
+            'driver' => env('LOCAL_DB_DRIVER', 'mysql'),
             'url' => env('LOCAL_DATABASE_URL'),
             'host' => env('LOCAL_DB_HOST', '127.0.0.1'),
             'port' => env('LOCAL_DB_PORT', '3306'),
