@@ -26,12 +26,20 @@ const handleShipOrderClick = () => openShipOrderDialog(props.order);
                 <MoreVertical class="h-4 w-4" />
             </Button>
         </DropdownMenuTrigger>
+
         <DropdownMenuContent align="end">
-            <DropdownMenuItem @click="handleConfirmOrderClick">
+            <DropdownMenuItem
+                @click="handleConfirmOrderClick"
+                v-if="order.order_status === 'READY_TO_SHIP'"
+            >
                 <CheckCircle2 class="mr-2 h-4 w-4" />
                 <span>Confirm Order</span>
             </DropdownMenuItem>
-            <DropdownMenuItem @click="handleShipOrderClick">
+
+            <DropdownMenuItem
+                @click="handleShipOrderClick"
+                v-if="order.order_status === 'PROCESSED'"
+            >
                 <Truck class="mr-2 h-4 w-4" />
                 <span>Ship Order</span>
             </DropdownMenuItem>

@@ -22,8 +22,9 @@ class Orders
 
     public function all(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
-        return array_map(function ($order) {
-            return OrderData::fromArray($order);
+        return array_map(fn ($order) => match ($status) {
+            OrderStatus::Processed => OrderData::fromArray($order, OrderStatus::Processed),
+            default => OrderData::fromArray($order),
         }, match ($status) {
             OrderStatus::ReadyToShip => $this->readyToShip($from, $to),
             OrderStatus::Processed => $this->processed($from, $to),

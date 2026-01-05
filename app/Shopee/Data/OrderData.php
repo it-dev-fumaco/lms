@@ -32,13 +32,13 @@ class OrderData extends Data
         public DateTimeInterface $updateTime,
     ) {}
 
-    public static function fromArray(array $order): self
+    public static function fromArray(array $order, ?OrderStatus $status = null): self
     {
         return new self(
             orderSn: $order['order_sn'],
             buyerUserId: $order['buyer_user_id'],
             buyerUsername: $order['buyer_username'],
-            orderStatus: OrderStatus::tryFrom($order['order_status']),
+            orderStatus: $status ?? OrderStatus::tryFrom($order['order_status']),
             paymentMethod: $order['payment_method'],
             note: $order['note'],
             messageToSeller: $order['message_to_seller'],
