@@ -3,6 +3,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { AppLayout } from "@/layouts/app";
 import { Link } from "@inertiajs/vue3";
 import { cn } from "@/lib/utils";
+import AutoConfirmationToggleSection from "./__components__/AutomaticConfirmationToggleSection.vue";
 
 defineOptions({
     layout: AppLayout,
@@ -15,13 +16,17 @@ defineProps<{
 
 <template>
     <div class="p-4">
-        <a
-            :href="authorizationLink"
-            :class="cn(buttonVariants(), 'bg-[#EE4D2D]')"
-        >
-            Link Shopee
-        </a>
+        <section>
+            <a
+                :href="authorizationLink"
+                :class="cn(buttonVariants(), 'bg-[#EE4D2D]')"
+            >
+                Link Shopee
+            </a>
 
-        <Link href="/shopee/orders"> Orders </Link>
+            <Link href="/shopee/orders"> Orders </Link>
+        </section>
+
+        <AutoConfirmationToggleSection />
     </div>
 </template>
