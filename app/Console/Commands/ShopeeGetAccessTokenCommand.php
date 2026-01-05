@@ -15,6 +15,8 @@ class ShopeeGetAccessTokenCommand extends Command
 
     public function handle(Tokens $tokens)
     {
+        info('shopee:access-token:get');
+
         $tokens->get();
     }
 }

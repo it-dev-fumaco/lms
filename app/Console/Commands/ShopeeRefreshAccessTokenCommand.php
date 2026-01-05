@@ -15,6 +15,8 @@ class ShopeeRefreshAccessTokenCommand extends Command
 
     public function handle(Tokens $tokens)
     {
+        info('shopee:access-token:refresh');
+
         $tokens->refresh();
     }
 }
