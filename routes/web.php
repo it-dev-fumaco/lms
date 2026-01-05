@@ -23,6 +23,7 @@ Route::prefix('callbacks')->group(function () {
 
 Route::middleware(['throttle:global', HandleInertiaRequests::class])->group(function () {
     Route::get('/shopee/settings', Shopee\Settings\ShowAction::class);
+    Route::put('/shopee/settings', Shopee\Settings\UpdateAction::class);
     Route::get('/shopee/orders', Shopee\Orders\IndexAction::class);
 
     Route::post('/shopee/orders/{order}/confirm', Shopee\OrderConfirmation\StoreAction::class);

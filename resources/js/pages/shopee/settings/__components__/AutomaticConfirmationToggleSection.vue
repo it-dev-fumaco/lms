@@ -1,10 +1,17 @@
 <script lang="ts" setup>
 import { Switch } from "@/components/ui/switch";
 import { computed } from "vue";
+import { router, usePage } from "@inertiajs/vue3";
 
-const isEnabled = computed({
-    get: () => true,
-    set: (value) => console.error("do the form submit here"),
+const page = usePage();
+
+const isEnabled = computed<boolean>({
+    get: () => page.props.hasAutomaticConfirmationEnabled as boolean,
+    set: (value: boolean) =>
+        router.put("/shopee/settings", {
+            key: "shopee:auto-confirm-orders",
+            value,
+        }),
 });
 </script>
 
