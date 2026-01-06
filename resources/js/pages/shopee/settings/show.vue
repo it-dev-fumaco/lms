@@ -27,6 +27,6 @@ defineProps<{
             <Link href="/shopee/orders"> Orders </Link>
         </section>
 
-        <AutoConfirmationToggleSection />
+        <AutoConfirmationToggleSection class="mt-8" />
     </div>
 </template>

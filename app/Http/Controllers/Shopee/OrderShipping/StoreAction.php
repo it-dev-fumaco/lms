@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Shopee\OrderShipping;
 
+use App\Models\OrderStatusChange;
 use App\Shopee\Facades\Tokens;
 use Illuminate\Support\Facades\Http;
 
@@ -48,6 +49,12 @@ class StoreAction
                 ->baseUrl(config('shopee.base_url'))
                 ->post($path, $body)
                 ->json();
+
+            OrderStatusChange::create([
+                'provider' => 'shopee',
+                'order_number' => $id,
+                'status' => 'shipped',
+            ]);
 
             return redirect()->back()->with('success', 'Order shipped successfully');
         } catch (\Throwable $th) {
