@@ -43,7 +43,10 @@ class OrderConfirmation
             throw new \Exception('Failed to create sales order in ERP');
         }
 
+        $salesOrderData = $erpResponse['data'];
         $salesOrderNo = $erpResponse['data']['name'];
+
+        $this->erp->updateSalesOrderWithCustomFormatting($salesOrderData, $orderItems);
 
         OrderStatusChange::create([
             'provider' => 'shopee',

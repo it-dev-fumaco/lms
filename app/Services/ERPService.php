@@ -10,7 +10,7 @@ use App\Models\SalesOrder;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Session;
+use Illuminate\Support\Facades\Session;
 
 class ERPService
 {
@@ -207,6 +207,7 @@ class ERPService
 
     public function erpCreateDeliveryNote($salesOrderId, $system_generated = false)
     {
+        info('creating delivery note');
         try {
             $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
 
@@ -240,6 +241,7 @@ class ERPService
                 'owner' => $current_user,
             ];
 
+            info('POST Delivery Note');
             $drData = $this->erpOperation('POST', 'Delivery Note', $drBody);
 
             $psItems = [];
@@ -265,9 +267,105 @@ class ERPService
                 'item_status' => 'For Checking',
             ];
 
+            info('POST Packing Slip');
+
             return $this->erpOperation('POST', 'Packing Slip', $psBody);
         } catch (\Throwable $th) {
+            info('Error creating Delivery Receipt');
             throw new \Exception('An error occured while creating Delivery Receipt. Please contact your system administrator.', 500);
+        }
+    }
+
+    public function updateSalesOrderWithCustomFormatting($sales_order_data, $ordered_items)
+    {
+        info('updateSalesOrderWithCustomFormatting');
+        try {
+            $salesOrderNo = $sales_order_data['name'];
+
+            $item_details = collect($sales_order_data['items'])->groupBy('item_code');
+
+            $grouped_by_tn = collect($ordered_items)->groupBy('tracking_code');
+
+            $grouped_by_tn = $grouped_by_tn->map(function ($group) {
+                return $group->groupBy('sku')->map(function ($skuGroup) {
+                    $firstItem = (object) $skuGroup->first();
+
+                    return [
+                        'sku' => $firstItem->sku,
+                        'qty' => $skuGroup->count(),
+                    ];
+                });
+            });
+
+            $custom_remarks = null;
+            foreach ($grouped_by_tn as $tracking_number => $items) {
+                $no = 0;
+                $order_no = $sales_order_data['po_no'];
+                $delivery_date = $sales_order_data['reschedule_delivery'] ? $sales_order_data['rescheduled_delivery_date'] : $sales_order_data['delivery_date'];
+                $customer = $sales_order_data['customer'];
+                $now = Carbon::now()->format('d-F-Y');
+
+                $custom_remarks .= "<hr style='border-top: 1px solid #000; width: 100%;'>
+                <table style='width:100%;' class='tbl2'>
+                    <tr>
+                        <td style='width:25%;'>Sales Order No.:</td>
+                        <td style='width:40%;'><b>{$salesOrderNo}</b></td>
+                        <td style='width:15%;'>Date:</td>
+                        <td style='width:20%;'>{$now}</td>
+                    </tr>
+                    <tr>
+                        <td>Customer:</td>
+                        <td><b>{$customer}</b></td>
+                        <td>Delivery Date:</td>
+                        <td>{$now}</td>
+                    </tr>
+                    <tr>
+                        <td>Order Number:</td>
+                        <td><b>{$order_no}</b></td>
+                    </tr>
+                    <tr>
+                        <td>Tracking Number:</td>
+                        <td><b>{$tracking_number}</b></td>
+                    </tr>
+                </table>
+                <table class='table table-bordered w-100'>
+                    <thead class='text-dark text-uppercase text-dark'>
+                        <tr>
+                            <th style='text-align: center'>No</th>
+                            <th style='text-align: center'>Product Description</th>
+                            <th style='text-align: center'>Qty</th>
+                            <th style='text-align: center'>Unit</th>
+                        </tr>
+                    </thead>
+                    <tbody class='text-dark text-dark'>";
+                foreach ($items as $item) {
+                    $no++;
+                    $item_code = $this->getItemCode($item['sku']);
+                    $description = $uom = null;
+                    if (isset($item_details[$item_code])) {
+                        $description = $item_details[$item_code][0]['description'];
+                        $description = strip_tags($description);
+
+                        $uom = $item_details[$item_code][0]['uom'];
+                    }
+                    $qty = $item['qty'];
+                    $custom_remarks .= "<tr>
+                            <td style='text-align: center'>{$no}</td>
+                            <td style='text-align: justify'><b>{$item_code}</b> - {$description}</td>
+                            <td style='text-align: center'>{$qty}</td>
+                            <td style='text-align: center'>{$uom}</td>
+                        </tr>";
+                }
+                $custom_remarks .= '</tbody></table>';
+            }
+
+            info('PUT Sales Order');
+
+            return $this->erpOperation('put', 'Sales Order', compact('custom_remarks'), $salesOrderNo);
+
+            return 1;
+        } catch (\Throwable $th) {
+            throw $th;
         }
     }
 }
