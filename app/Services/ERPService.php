@@ -39,9 +39,9 @@ class ERPService
         $url = rtrim($url, '/');
 
         if (isset($body) && $body) {
-            $response = Http::withHeaders($headers)->timeout(90)->$method($url, $body);
+            $response = Http::withHeaders($headers)->timeout(300)->$method($url, $body);
         } else {
-            $response = Http::withHeaders($headers)->timeout(90)->$method($url);
+            $response = Http::withHeaders($headers)->timeout(300)->$method($url);
         }
 
         if ($response->successful()) {
