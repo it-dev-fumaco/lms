@@ -7,4 +7,7 @@ return [
     'shop_id' => env('SHOPEE_SHOP_ID'),
     'partner_id' => env('SHOPEE_PARTNER_ID'),
     'partner_key' => env('SHOPEE_PARTNER_KEY'),
+
+    'tin_name' => env('SHOPEE_TIN_NAME', ''),
+    'tin_no' => env('SHOPEE_TIN_NO', ''),
 ];

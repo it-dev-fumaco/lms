@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Shopee\OrderShipping;
 
 use App\Models\OrderStatusChange;
+use App\Services\ERPService;
 use App\Shopee\Facades\Tokens;
 use Illuminate\Support\Facades\Http;
 
 class StoreAction
 {
+    public function __construct(private ERPService $erp) {}
+
     public function __invoke(string $id)
     {
         $addressId = request('address_id');
@@ -49,6 +52,12 @@ class StoreAction
                 ->baseUrl(config('shopee.base_url'))
                 ->post($path, $body)
                 ->json();
+
+            $salesOrder = $this->erp->getSalesOrderByPONumber($id);
+
+            if ($salesOrder) {
+                $this->erp->erpCreateSalesInvoice($salesOrder->name, 'shopee');
+            }
 
             OrderStatusChange::create([
                 'provider' => 'shopee',

@@ -49,6 +49,8 @@ class ERPService
         } elseif ($response->status() === 404) {
             return [];
         } else {
+            dd($response->body());
+
             return json_decode($response, true);
             throw new \Exception($response->getMessage(), 500);
         }
@@ -274,6 +276,66 @@ class ERPService
             info('Error creating Delivery Receipt');
             throw new \Exception('An error occured while creating Delivery Receipt. Please contact your system administrator.', 500);
         }
+    }
+
+    public function erpCreateSalesInvoice($salesOrderId, $platform = 'shopee', $system_generated = false)
+    {
+        try {
+            $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
+
+            $soData = SalesOrder::with(['items', 'delivery_note'])->find($salesOrderId);
+
+            if (! $soData) {
+                throw new \Exception("Sales Order {$salesOrderId} not found");
+            }
+
+            $reference = $soData->delivery_note?->name;
+
+            $items = [];
+            foreach ($soData->items as $soItem) {
+                $items[] = [
+                    'item_code' => $soItem->item_code,
+                    'qty' => (float) $soItem->qty,
+                    'rate' => (float) $soItem->rate,
+                    'sales_order' => $soData->name,
+                    'so_detail' => $soItem->name,
+                    'income_account' => 'Sales - ON DR - FI',
+                ];
+            }
+
+            $body = [
+                'customer' => $soData->customer,
+                'reference' => $soData->name,
+                'sales_type' => $soData->sales_type,
+                'order_type_1' => $soData->order_type_1,
+                'sales_person' => $soData->sales_person,
+                'company' => $soData->company,
+                'po_no' => $soData->po_no,
+                'po_date' => $soData->po_date,
+                'items' => $items,
+                'docstatus' => 1,
+                'owner' => $current_user,
+                'sales_invoice_reference_no' => $reference,
+                'branch' => $this->branch,
+                'customer_tin_no' => config("{$platform}.tin_name"),
+                'tin_no' => config("{$platform}.tin_no"),
+            ];
+
+            return $this->erpOperation('POST', 'Sales Invoice', $body);
+        } catch (\Throwable $th) {
+            Log::error('[ERP] Sales Invoice creation failed', [
+                'salesOrderId' => $salesOrderId,
+                'error' => $th->getMessage(),
+            ]);
+            throw $th;
+        }
+    }
+
+    public function getSalesOrderByPONumber($poNumber)
+    {
+        return SalesOrder::where('po_no', $poNumber)
+            ->where('docstatus', 1)
+            ->first();
     }
 
     public function updateSalesOrderWithCustomFormatting($sales_order_data, $ordered_items)
