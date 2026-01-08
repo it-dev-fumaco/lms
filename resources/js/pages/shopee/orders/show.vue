@@ -24,9 +24,12 @@ const props = defineProps<{
 const { setPageBreadcrumbs } = useAppLayout();
 
 setPageBreadcrumbs([
-    { text: "Shopee", url: "/shopee/" },
+    { text: "Shopee", url: "/shopee/settings" },
     { text: "Orders", url: "/shopee/orders" },
-    { text: props.order.order_sn, url: `/shopee/orders/${props.order.order_sn}` },
+    {
+        text: props.order.order_sn,
+        url: `/shopee/orders/${props.order.order_sn}`,
+    },
 ]);
 
 const erpBaseUrl = import.meta.env.VITE_ERP_URL || "";

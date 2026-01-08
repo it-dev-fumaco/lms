@@ -48,7 +48,7 @@ provideAppLayout({
                                 <BreadcrumbItem>
                                     <template v-if="breadcrumb.url">
                                         <BreadcrumbLink
-                                            href="breadcrumb.url"
+                                            :href="breadcrumb.url"
                                             :as="Link"
                                         >
                                             {{ breadcrumb.text }}

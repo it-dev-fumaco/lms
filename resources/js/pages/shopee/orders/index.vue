@@ -21,7 +21,7 @@ defineProps<{
 const { setPageBreadcrumbs } = useAppLayout();
 
 setPageBreadcrumbs([
-    { text: "Shopee", url: "/shopee/" },
+    { text: "Shopee", url: "/shopee/settings" },
     { text: "Orders", url: "/shopee/orders" },
 ]);
 
