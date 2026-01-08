@@ -2,6 +2,7 @@
 import OrderItemRow from "./OrderItemRow.vue";
 import OrderDropdown from "./OrderDropdown.vue";
 import { Button } from "@/components/ui/button";
+import { Link } from "@inertiajs/vue3";
 import { computed } from "vue";
 
 const $props = withDefaults(
@@ -57,7 +58,9 @@ const date = computed(() => {
                 class="flex items-center gap-2 mt-4 @2xl/app:mt-0"
                 v-if="!withoutActions"
             >
-                <Button href="#" size="sm">View</Button>
+                <Button as-child size="sm">
+                    <Link :href="`/shopee/orders/${order.order_sn}`">View</Link>
+                </Button>
                 <OrderDropdown :order="order" />
             </div>
         </header>

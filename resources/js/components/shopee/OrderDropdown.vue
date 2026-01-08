@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MoreVertical, CheckCircle2, Truck } from "lucide-vue-next";
+import { MoreVertical, CheckCircle2, Truck, Printer } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -17,6 +17,9 @@ const { openConfirmOrderDialog, openShipOrderDialog } = useOrderActions();
 
 const handleConfirmOrderClick = () => openConfirmOrderDialog(props.order);
 const handleShipOrderClick = () => openShipOrderDialog(props.order);
+const handlePrintWaybillClick = () => {
+    window.open(`/shopee/orders/${props.order.order_sn}/waybill`, "_blank");
+};
 </script>
 
 <template>
@@ -42,6 +45,14 @@ const handleShipOrderClick = () => openShipOrderDialog(props.order);
             >
                 <Truck class="mr-2 h-4 w-4" />
                 <span>Ship Order</span>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+                @click="handlePrintWaybillClick"
+                v-if="order.order_status === 'PROCESSED' || order.order_status === 'SHIPPED'"
+            >
+                <Printer class="mr-2 h-4 w-4" />
+                <span>Print Waybill</span>
             </DropdownMenuItem>
         </DropdownMenuContent>
     </DropdownMenu>
