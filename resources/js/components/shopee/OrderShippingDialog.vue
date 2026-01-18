@@ -37,6 +37,7 @@ const formAction = computed(() => {
 
 const shippingParameters = ref<any>(null);
 const isFetching = ref(true);
+const isSubmitting = ref(false);
 const selectedAddressId = ref<string | null>(null);
 const selectedPickupTimeId = ref<string | null>(null);
 
@@ -92,7 +93,11 @@ watch(
 
 <template>
     <Sheet v-model:open="isOpen">
-        <SheetContent class="sm:max-w-[600px]">
+        <SheetContent
+            class="sm:max-w-[600px]"
+            @interact-outside="(e: Event) => isSubmitting && e.preventDefault()"
+            @escape-keydown="(e: Event) => isSubmitting && e.preventDefault()"
+        >
             <SheetHeader>
                 <SheetTitle> Ship order {{ order?.order_sn }} </SheetTitle>
                 <SheetDescription>
@@ -168,6 +173,7 @@ watch(
                 <Button
                     type="button"
                     variant="secondary"
+                    :disabled="isSubmitting"
                     @click.prevent="closeDialog"
                 >
                     Cancel
@@ -176,6 +182,8 @@ watch(
                 <Form
                     :action="formAction"
                     method="POST"
+                    @start="isSubmitting = true"
+                    @finish="isSubmitting = false"
                     @success="closeDialog"
                     #default="{ processing }"
                 >
