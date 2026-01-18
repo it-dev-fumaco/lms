@@ -5,18 +5,69 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Shopee\OrderWaybill;
 
 use App\Shopee\Facades\Tokens;
+use Facades\App\Shopee\Orders;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 
 class ShowAction
 {
     public function __invoke(string $id)
     {
-        $this->createShippingDocument($id);
+        $order = Orders::findById($id);
+
+        $this->createShippingDocument($order);
 
         return $this->downloadShippingDocument($id);
     }
 
-    private function createShippingDocument(string $id): void
+    private function getTrackingNumber(string $orderSn, ?string $packageNumber = null): ?string
+    {
+        $accessToken = Tokens::accessToken();
+        $timestamp = time();
+
+        $partnerId = config('shopee.partner_id');
+        $shopId = config('shopee.shop_id');
+        $partnerKey = config('shopee.partner_key');
+
+        $endpoint = '/api/v2/logistics/get_tracking_number';
+        $base = sprintf('%s%s%s%s%s', $partnerId, $endpoint, $timestamp, $accessToken, $shopId);
+        $sign = hash_hmac('sha256', $base, $partnerKey);
+
+        $query = [
+            'partner_id' => $partnerId,
+            'timestamp' => $timestamp,
+            'sign' => $sign,
+            'shop_id' => $shopId,
+            'access_token' => $accessToken,
+            'order_sn' => $orderSn,
+        ];
+
+        if ($packageNumber) {
+            $query['package_number'] = $packageNumber;
+        }
+
+        $path = $endpoint.'?'.http_build_query($query);
+
+        $response = Http::baseUrl(config('shopee.base_url'))->get($path);
+
+        return $response->json('response.tracking_number');
+    }
+
+    private function buildCreateShippingDocumentPayload(array $order): array
+    {
+        $packageNumbers = Arr::pluck($order['package_list'], 'package_number');
+
+        return [
+            'order_list' => array_map(fn ($packageNumber) => [
+                'order_sn' => $order['order_sn'],
+                'package_number' => $packageNumber,
+                'tracking_number' => $this->getTrackingNumber($order['order_sn'], $packageNumber),
+                // 'shipping_document_type' => 'THERMAL_JOB_AIR_WAYBILL',
+            ], $packageNumbers),
+        ];
+    }
+
+    private function createShippingDocument(array $order): void
     {
         $accessToken = Tokens::accessToken();
         $timestamp = time();
@@ -29,15 +80,7 @@ class ShowAction
         $base = sprintf('%s%s%s%s%s', $partnerId, $endpoint, $timestamp, $accessToken, $shopId);
         $sign = hash_hmac('sha256', $base, $partnerKey);
 
-        $body = [
-            'order_list' => [
-                [
-                    'order_sn' => $id,
-                    'package_number' => '',
-                    'shipping_document_type' => 'NORMAL_AIR_WAYBILL',
-                ],
-            ],
-        ];
+        $body = $this->buildCreateShippingDocumentPayload($order);
 
         $path = $endpoint.'?'.http_build_query([
             'partner_id' => $partnerId,
