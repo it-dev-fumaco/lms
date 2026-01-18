@@ -63,12 +63,7 @@ class Orders
 
     private function processed(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
-        $confirmedOrders = OrderStatusChange::query()
-            ->where('provider', 'shopee')
-            ->where('status', 'confirmed')
-            ->get();
-
-        $ids = Collection::make(
+        $orderNumbers = Collection::make(
             $this->shopee->send(
                 new GetOrderList(
                     Tokens::accessToken(),
@@ -77,7 +72,20 @@ class Orders
                     $to,
                 )
             )->json('response.order_list')
-        )->pluck('order_sn')->filter(fn ($id) => $confirmedOrders->contains('order_number', $id));
+        )->pluck('order_sn');
+
+        if ($orderNumbers->isEmpty()) {
+            return [];
+        }
+
+        $ids = OrderStatusChange::query()
+            ->where('provider', 'shopee')
+            ->whereIn('order_number', $orderNumbers)
+            ->latest()
+            ->get()
+            ->unique('order_number')
+            ->where('status', 'confirmed')
+            ->pluck('order_number');
 
         if ($ids->isEmpty()) {
             return [];
