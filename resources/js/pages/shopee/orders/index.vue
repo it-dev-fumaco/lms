@@ -28,6 +28,7 @@ setPageBreadcrumbs([
 const statuses = computed(() => [
     { text: "Unpaid", value: "unpaid" },
     { text: "Ready to ship", value: "ready-to-ship" },
+    { text: "Confirmed", value: "confirmed" },
     { text: "Processed", value: "processed" },
     { text: "Shipped", value: "shipped" },
     { text: "Completed", value: "completed" },

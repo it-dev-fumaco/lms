@@ -15,6 +15,12 @@ enum OrderStatus: string
 
     case ReadyToShip = 'READY_TO_SHIP';
 
+    /**
+     * This status doesn't exist in Shopee. This is our internal state that indicates that
+     * the order has been added inside ERPNExt.
+     */
+    case Confirmed = 'CONFIRMED';
+
     case Processed = 'PROCESSED';
 
     case Shipped = 'SHIPPED';

@@ -41,7 +41,7 @@ const handlePrintWaybillClick = () => {
 
             <DropdownMenuItem
                 @click="handleShipOrderClick"
-                v-if="order.order_status === 'PROCESSED'"
+                v-if="order.order_status === 'CONFIRMED'"
             >
                 <Truck class="mr-2 h-4 w-4" />
                 <span>Ship Order</span>
@@ -49,7 +49,7 @@ const handlePrintWaybillClick = () => {
 
             <DropdownMenuItem
                 @click="handlePrintWaybillClick"
-                v-if="order.order_status === 'PROCESSED' || order.order_status === 'SHIPPED'"
+                v-if="order.order_status === 'PROCESSED'"
             >
                 <Printer class="mr-2 h-4 w-4" />
                 <span>Print Waybill</span>

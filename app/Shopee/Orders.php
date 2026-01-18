@@ -23,11 +23,12 @@ class Orders
     public function all(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
         return array_map(fn ($order) => match ($status) {
-            OrderStatus::Processed => OrderData::fromArray($order, OrderStatus::Processed),
+            OrderStatus::Confirmed => OrderData::fromArray($order, OrderStatus::Confirmed),
+            // OrderStatus::Processed => OrderData::fromArray($order, OrderStatus::Processed),
             default => OrderData::fromArray($order),
         }, match ($status) {
             OrderStatus::ReadyToShip => $this->readyToShip($from, $to),
-            OrderStatus::Processed => $this->processed($from, $to),
+            OrderStatus::Confirmed => $this->confirmed($from, $to),
             default => $this->allWithoutCustomLogic($status, $from, $to),
         });
     }
@@ -61,7 +62,7 @@ class Orders
         )->json('response.order_list');
     }
 
-    private function processed(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
+    private function confirmed(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
         $orderNumbers = Collection::make(
             $this->shopee->send(
