@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Shopee\OrderShipping;
 
+use App\Events\Shopee\OrderShipped;
 use App\Models\OrderStatusChange;
 use App\Services\ERPService;
 use App\Shopee\Facades\Tokens;
@@ -64,6 +65,8 @@ class StoreAction
                 'order_number' => $id,
                 'status' => 'shipped',
             ]);
+
+            OrderShipped::dispatch($id);
 
             return redirect()->back()->with('success', 'Order shipped successfully');
         } catch (\Throwable $th) {

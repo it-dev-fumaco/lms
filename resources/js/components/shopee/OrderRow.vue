@@ -3,7 +3,8 @@ import OrderItemRow from "./OrderItemRow.vue";
 import OrderDropdown from "./OrderDropdown.vue";
 import { Button } from "@/components/ui/button";
 import { Link } from "@inertiajs/vue3";
-import { computed } from "vue";
+import { computed, ref, onMounted, onUnmounted, watch } from "vue";
+import { Loader2 } from "lucide-vue-next";
 
 const $props = withDefaults(
     defineProps<{
@@ -17,6 +18,68 @@ const $props = withDefaults(
 
 const date = computed(() => {
     return new Date($props.order.create_time).toLocaleDateString();
+});
+
+const shippingDocumentStatus = ref<string | null>(null);
+const isPolling = ref(false);
+let pollingInterval: ReturnType<typeof setInterval> | null = null;
+
+const shouldPoll = computed(() => {
+    return ["PROCESSED", "SHIPPED"].includes($props.order.order_status);
+});
+
+const isProcessing = computed(() => {
+    return shouldPoll.value && shippingDocumentStatus.value !== "READY";
+});
+
+async function checkShippingDocumentStatus() {
+    try {
+        const response = await fetch(
+            `/api/shopee/orders/${$props.order.order_sn}/shipping-document`,
+        );
+        const data = await response.json();
+        shippingDocumentStatus.value = data.status;
+
+        if (data.status === "READY") {
+            stopPolling();
+        }
+    } catch (error) {
+        console.error("Failed to check shipping document status:", error);
+    }
+}
+
+function startPolling() {
+    if (pollingInterval || !shouldPoll.value) return;
+
+    isPolling.value = true;
+    checkShippingDocumentStatus();
+    pollingInterval = setInterval(checkShippingDocumentStatus, 5000);
+}
+
+function stopPolling() {
+    if (pollingInterval) {
+        clearInterval(pollingInterval);
+        pollingInterval = null;
+    }
+    isPolling.value = false;
+}
+
+onMounted(() => {
+    if (shouldPoll.value) {
+        startPolling();
+    }
+});
+
+onUnmounted(() => {
+    stopPolling();
+});
+
+watch(shouldPoll, (newValue) => {
+    if (newValue) {
+        startPolling();
+    } else {
+        stopPolling();
+    }
 });
 </script>
 
@@ -58,6 +121,13 @@ const date = computed(() => {
                 class="flex items-center gap-2 mt-4 @2xl/app:mt-0"
                 v-if="!withoutActions"
             >
+                <div
+                    v-if="isProcessing"
+                    class="flex items-center gap-2 text-sm text-muted-foreground"
+                >
+                    <Loader2 class="size-4 animate-spin" />
+                    <span>Preparing waybill...</span>
+                </div>
                 <Button as-child size="sm">
                     <Link :href="`/shopee/orders/${order.order_sn}`">View</Link>
                 </Button>
