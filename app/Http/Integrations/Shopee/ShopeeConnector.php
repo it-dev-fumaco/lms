@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Integrations\Shopee;
 
+use App\Http\Integrations\Shopee\Requests\GetAccessTokenRequest;
+use App\Http\Integrations\Shopee\Requests\RefreshAccessTokenRequest;
 use App\Shopee\Facades\Tokens;
 use Saloon\Exceptions\Request\FatalRequestException;
 use Saloon\Exceptions\Request\RequestException;
@@ -47,6 +49,10 @@ class ShopeeConnector extends Connector
 
     public function handleRetry(FatalRequestException|RequestException $exception, Request $request): bool
     {
+        if ($request instanceof RefreshAccessTokenRequest || $request instanceof GetAccessTokenRequest) {
+            return false;
+        }
+
         if ($exception instanceof RequestException && $exception->getResponse()->status() === 403) {
             Tokens::refresh();
         }
