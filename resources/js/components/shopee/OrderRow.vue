@@ -28,14 +28,10 @@ const shouldPoll = computed(() => {
     return ["PROCESSED", "SHIPPED"].includes($props.order.order_status);
 });
 
-const isProcessing = computed(() => {
-    return shouldPoll.value && shippingDocumentStatus.value !== "READY";
-});
-
 async function checkShippingDocumentStatus() {
     try {
         const response = await fetch(
-            `/api/shopee/orders/${$props.order.order_sn}/shipping-document`,
+            `/api/shopee/orders/${$props.order.order_sn}/shipping-document-status`,
         );
         const data = await response.json();
         shippingDocumentStatus.value = data.status;
@@ -115,23 +111,36 @@ watch(shouldPoll, (newValue) => {
                     </div>
                     <div>₱{{ order.total_amount }}</div>
                 </div>
+                <div v-if="shouldPoll">
+                    <div class="text-muted-foreground text-sm font-medium">
+                        Waybill
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <template v-if="shippingDocumentStatus === 'READY'">
+                            <a
+                                :href="`/shopee/orders/${order.order_sn}/waybill`"
+                                target="_blank"
+                                class="text-primary hover:underline"
+                            >
+                                Ready to download
+                            </a>
+                        </template>
+                        <template v-else>
+                            <Loader2 class="size-3 animate-spin" />
+                            <span>Processing</span>
+                        </template>
+                    </div>
+                </div>
             </div>
 
             <div
                 class="flex items-center gap-2 mt-4 @2xl/app:mt-0"
                 v-if="!withoutActions"
             >
-                <div
-                    v-if="isProcessing"
-                    class="flex items-center gap-2 text-sm text-muted-foreground"
-                >
-                    <Loader2 class="size-4 animate-spin" />
-                    <span>Preparing waybill...</span>
-                </div>
                 <Button as-child size="sm">
                     <Link :href="`/shopee/orders/${order.order_sn}`">View</Link>
                 </Button>
-                <OrderDropdown :order="order" />
+                <OrderDropdown :order="order" :shipping-document-status="shippingDocumentStatus" />
             </div>
         </header>
 

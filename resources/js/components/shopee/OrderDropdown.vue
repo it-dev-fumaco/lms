@@ -11,6 +11,7 @@ import { useOrderActions } from "./OrderActionsProvider.vue";
 
 const props = defineProps<{
     order: App.Shopee.Data.OrderData;
+    shippingDocumentStatus?: string | null;
 }>();
 
 const { openConfirmOrderDialog, openShipOrderDialog } = useOrderActions();
@@ -49,7 +50,8 @@ const handlePrintWaybillClick = () => {
 
             <DropdownMenuItem
                 @click="handlePrintWaybillClick"
-                v-if="order.order_status === 'PROCESSED'"
+                v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
+                :disabled="shippingDocumentStatus !== 'READY'"
             >
                 <Printer class="mr-2 h-4 w-4" />
                 <span>Print Waybill</span>

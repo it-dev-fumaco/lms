@@ -9,6 +9,7 @@ use App\Http\Integrations\Shopee\Requests\DownloadShippingDocument;
 use App\Http\Integrations\Shopee\Requests\GetShippingDocumentResult;
 use App\Http\Integrations\Shopee\Requests\GetTrackingNumber;
 use App\Http\Integrations\Shopee\ShopeeConnector;
+use App\Models\ShippingDocument as ShippingDocumentModel;
 use App\Shopee\Facades\Tokens;
 use Illuminate\Support\Arr;
 
@@ -33,7 +34,7 @@ class ShippingDocument
 
     public function create(array $order): array
     {
-        $orderList = $this->buildOrderList($order);
+        $orderList = $this->buildCreateShippingDocumentPackageList($order);
 
         $response = $this->shopee->send(
             new CreateShippingDocument(
@@ -42,23 +43,33 @@ class ShippingDocument
             )
         );
 
+        ShippingDocumentModel::updateOrCreate(
+            ['provider' => 'shopee', 'order_sn' => $order['order_sn']],
+            ['status' => 'processing'],
+        );
+
         return $response->json();
     }
 
-    public function getStatus(string $orderSn, ?string $packageNumber = null): array
+    public function getStatus(string $orderSn): array
     {
-        $orderList = [
-            ['order_sn' => $orderSn],
-        ];
+        $local = ShippingDocumentModel::query()
+            ->where('provider', 'shopee')
+            ->where('order_sn', $orderSn)
+            ->first();
 
-        if ($packageNumber) {
-            $orderList[0]['package_number'] = $packageNumber;
+        if ($local?->status === 'ready') {
+            return [
+                'status' => 'READY',
+                'error' => null,
+                'message' => null,
+            ];
         }
 
         $response = $this->shopee->send(
             new GetShippingDocumentResult(
                 Tokens::accessToken(),
-                $orderList,
+                [['order_sn' => $orderSn]],
             )
         );
 
@@ -73,23 +84,34 @@ class ShippingDocument
         }
 
         $result = $resultList[0];
+        $status = $result['status'] ?? null;
+
+        if ($status === 'READY' && $local) {
+            $local->update([
+                'status' => 'ready',
+                'ready_at' => now(),
+            ]);
+        }
 
         return [
-            'status' => $result['status'] ?? null,
+            'status' => $status,
             'error' => $result['fail_error'] ?? null,
             'message' => $result['fail_message'] ?? null,
         ];
     }
 
-    public function download(string $orderSn, string $packageNumber = ''): array
+    public function download(array $order): array
     {
+        $orderList = $this->buildDownloadShippingDocumentPackageList($order);
+
         $response = $this->shopee->send(
             new DownloadShippingDocument(
                 Tokens::accessToken(),
-                $orderSn,
-                $packageNumber,
+                $orderList,
             )
         );
+
+        dd('sup', $response->body());
 
         $contentType = $response->header('Content-Type');
 
@@ -103,11 +125,21 @@ class ShippingDocument
         return [
             'success' => true,
             'content' => $response->body(),
-            'filename' => "waybill-{$orderSn}.pdf",
+            'filename' => "waybill-{$order['order_sn']}.pdf",
         ];
     }
 
-    private function buildOrderList(array $order): array
+    private function buildDownloadShippingDocumentPackageList(array $order): array
+    {
+        $packageNumbers = Arr::pluck($order['package_list'], 'package_number');
+
+        return array_map(fn ($packageNumber) => [
+            'order_sn' => $order['order_sn'],
+            'package_number' => $packageNumber,
+        ], $packageNumbers);
+    }
+
+    private function buildCreateShippingDocumentPackageList(array $order): array
     {
         $packageNumbers = Arr::pluck($order['package_list'], 'package_number');
 

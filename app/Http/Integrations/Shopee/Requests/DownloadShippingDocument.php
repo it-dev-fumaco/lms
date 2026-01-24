@@ -19,8 +19,7 @@ class DownloadShippingDocument extends Request implements HasBody
 
     public function __construct(
         private string $accessToken,
-        private string $orderSn,
-        private string $packageNumber = '',
+        private array $orderList,
         private string $shippingDocumentType = 'NORMAL_AIR_WAYBILL',
     ) {}
 
@@ -63,12 +62,7 @@ class DownloadShippingDocument extends Request implements HasBody
     {
         return [
             'shipping_document_type' => $this->shippingDocumentType,
-            'order_list' => [
-                [
-                    'order_sn' => $this->orderSn,
-                    'package_number' => $this->packageNumber,
-                ],
-            ],
+            'order_list' => $this->orderList,
         ];
     }
 }

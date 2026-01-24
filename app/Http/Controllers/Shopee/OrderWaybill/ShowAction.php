@@ -18,9 +18,7 @@ class ShowAction
     {
         $order = $this->orders->findById($id);
 
-        $this->shippingDocument->create($order);
-
-        $result = $this->shippingDocument->download($id);
+        $result = $this->shippingDocument->download($order);
 
         if (! $result['success']) {
             return redirect()->back()->with('error', $result['message']);
