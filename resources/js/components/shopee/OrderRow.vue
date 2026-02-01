@@ -2,6 +2,13 @@
 import OrderItemRow from "./OrderItemRow.vue";
 import OrderDropdown from "./OrderDropdown.vue";
 import { Button } from "@/components/ui/button";
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+    SheetDescription,
+} from "@/components/ui/sheet";
 import { Link } from "@inertiajs/vue3";
 import { computed, ref, onMounted, onUnmounted, watch } from "vue";
 import { Loader2 } from "lucide-vue-next";
@@ -20,6 +27,7 @@ const date = computed(() => {
     return new Date($props.order.create_time).toLocaleDateString();
 });
 
+const showDebug = ref(false);
 const shippingDocumentStatus = ref<string | null>(null);
 const isPolling = ref(false);
 let pollingInterval: ReturnType<typeof setInterval> | null = null;
@@ -140,7 +148,7 @@ watch(shouldPoll, (newValue) => {
                 <Button as-child size="sm">
                     <Link :href="`/shopee/orders/${order.order_sn}`">View</Link>
                 </Button>
-                <OrderDropdown :order="order" :shipping-document-status="shippingDocumentStatus" />
+                <OrderDropdown :order="order" :shipping-document-status="shippingDocumentStatus" @debug="showDebug = true" />
             </div>
         </header>
 
@@ -153,5 +161,16 @@ watch(shouldPoll, (newValue) => {
                 />
             </div>
         </div>
+
+        <Sheet v-model:open="showDebug">
+            <SheetContent class="sm:max-w-[600px] overflow-y-auto">
+                <SheetHeader>
+                    <SheetTitle>Debug: {{ order.order_sn }}</SheetTitle>
+                    <SheetDescription>Raw order payload</SheetDescription>
+                </SheetHeader>
+
+                <pre class="mt-4 rounded-lg bg-muted p-4 text-xs overflow-x-auto whitespace-pre-wrap break-all">{{ JSON.stringify(order, null, 2) }}</pre>
+            </SheetContent>
+        </Sheet>
     </div>
 </template>
