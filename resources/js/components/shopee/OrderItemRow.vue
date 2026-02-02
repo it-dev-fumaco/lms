@@ -29,7 +29,7 @@ const isDiscounted = computed(() => {
 
             <div class="text-sm">
                 <div class="text-muted-foreground">
-                    {{ orderItem.model_sku }}
+                    {{ orderItem.item_sku ?? orderItem.model_sku }}
                 </div>
                 <div class="font-medium">{{ orderItem.model_name }}</div>
                 <div>{{ orderItem.item_name }}</div>

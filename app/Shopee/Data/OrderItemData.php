@@ -19,6 +19,7 @@ class OrderItemData extends Data
         public int $modelDiscountedPrice,
         public int $modelOriginalPrice,
         public string $itemName,
+        public string $itemSku,
         public string $imageUrl,
     ) {}
 
@@ -32,6 +33,7 @@ class OrderItemData extends Data
             modelDiscountedPrice: $item['model_discounted_price'],
             modelOriginalPrice: $item['model_original_price'],
             itemName: $item['item_name'],
+            itemSku: $item['item_sku'],
             imageUrl: $item['image_info']['image_url'] ?? '',
         );
     }
