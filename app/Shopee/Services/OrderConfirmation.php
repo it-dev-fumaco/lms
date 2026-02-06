@@ -30,7 +30,7 @@ class OrderConfirmation
 
         foreach ($order['item_list'] as $item) {
             $orderItems[] = [
-                'sku' => $item['model_sku'] ?? $item['item_sku'] ?? '',
+                'sku' => $item['model_sku'] ? $item['model_sku'] : $item['item_sku'],
                 'price' => $item['model_discounted_price'] ?? 0,
                 'qty' => $item['model_quantity_purchased'] ?? 1,
             ];

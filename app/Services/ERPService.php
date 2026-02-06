@@ -72,6 +72,61 @@ class ERPService
         return $item_code;
     }
 
+    public function erpCreateSalesInvoice($salesOrderId, $platform = 'shopee', $system_generated = false)
+    {
+        try {
+            $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
+
+            $soData = SalesOrder::with(['items', 'delivery_note'])->find($salesOrderId);
+
+            if (! $soData) {
+                throw new \Exception("Sales Order {$salesOrderId} not found");
+            }
+
+            $reference = $soData->delivery_note?->name;
+
+            $items = [];
+            foreach ($soData->items as $soItem) {
+                $items[] = [
+                    'item_code' => $soItem->item_code,
+                    'qty' => (float) $soItem->qty,
+                    'rate' => (float) $soItem->rate,
+                    'sales_order' => $soData->name,
+                    'so_detail' => $soItem->name,
+                    'income_account' => 'Sales - ON DR - FI',
+                ];
+            }
+
+            $body = [
+                'customer' => $soData->customer,
+                'reference' => $soData->name,
+                'sales_type' => $soData->sales_type,
+                'order_type_1' => $soData->order_type_1,
+                'sales_person' => $soData->sales_person,
+                'company' => $soData->company,
+                'po_no' => $soData->po_no,
+                'po_date' => $soData->po_date,
+                'items' => $items,
+                'docstatus' => 1,
+                'owner' => $current_user,
+                'sales_invoice_reference_no' => $reference,
+                'branch' => $this->branch,
+                'customer_tin_no' => config("{$platform}.tin_name"),
+                'tin_no' => config("{$platform}.tin_no"),
+            ];
+
+            return $this->erpOperation('POST', 'Sales Invoice', $body);
+        } catch (\Throwable $th) {
+            Log::error('[ERP] Sales Invoice creation failed', [
+                'salesOrderId' => $salesOrderId,
+                'error' => $th->getMessage(),
+            ]);
+            throw $th;
+        }
+    }
+
+    // Sales Order
+
     public function erpCreateSalesOrder($platform, $orderId, $orderData, $orderItems, $system_generated = false)
     {
         $currentDate = Carbon::now();
@@ -207,130 +262,6 @@ class ERPService
         }
     }
 
-    public function erpCreateDeliveryNote($salesOrderId, $system_generated = false)
-    {
-        info('creating delivery note');
-        try {
-            $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
-
-            $soData = SalesOrder::with('items')->find($salesOrderId);
-
-            $drItems = [];
-            foreach ($soData->items as $item) {
-                $item_code = $item->item_code;
-                $drItems[] = [
-                    'item_code' => $item_code,
-                    'description' => $item->description,
-                    'qty' => (float) $item->qty,
-                    'rate' => (float) $item->rate,
-                    'against_sales_order' => $soData->name,
-                    'so_detail' => $item->name,
-                    'warehouse' => 'R Warehouse P2 - FI',
-                ];
-            }
-
-            $drBody = [
-                'naming_series' => 'DRO-',
-                'customer' => $soData->customer,
-                'sales_order' => $soData->name,
-                'sales_type' => $soData->sales_type,
-                'sales_person' => $soData->sales_person,
-                'company' => $soData->company,
-                'po_no' => $soData->po_no,
-                'po_date' => $soData->po_date,
-                'items' => $drItems,
-                'docstatus' => 0,
-                'owner' => $current_user,
-            ];
-
-            info('POST Delivery Note');
-            $drData = $this->erpOperation('POST', 'Delivery Note', $drBody);
-
-            $psItems = [];
-
-            foreach ($drData['data']['items'] as $psItem) {
-                $psItems[] = [
-                    'item_code' => $psItem['item_code'],
-                    'description' => $psItem['description'],
-                    'qty' => $psItem['qty'],
-                    'dn_detail' => $psItem['name'],
-                    'docstatus' => 0,
-                ];
-            }
-
-            $psBody = [
-                'delivery_note' => $drData['data']['name'],
-                'sales_order' => $drData['data']['sales_order'],
-                'from_case_no' => 1,
-                'to_case_no' => 1,
-                'items' => $psItems,
-                'docstatus' => 0,
-                'owner' => $current_user,
-                'item_status' => 'For Checking',
-            ];
-
-            info('POST Packing Slip');
-
-            return $this->erpOperation('POST', 'Packing Slip', $psBody);
-        } catch (\Throwable $th) {
-            info('Error creating Delivery Receipt');
-            throw new \Exception('An error occured while creating Delivery Receipt. Please contact your system administrator.', 500);
-        }
-    }
-
-    public function erpCreateSalesInvoice($salesOrderId, $platform = 'shopee', $system_generated = false)
-    {
-        try {
-            $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
-
-            $soData = SalesOrder::with(['items', 'delivery_note'])->find($salesOrderId);
-
-            if (! $soData) {
-                throw new \Exception("Sales Order {$salesOrderId} not found");
-            }
-
-            $reference = $soData->delivery_note?->name;
-
-            $items = [];
-            foreach ($soData->items as $soItem) {
-                $items[] = [
-                    'item_code' => $soItem->item_code,
-                    'qty' => (float) $soItem->qty,
-                    'rate' => (float) $soItem->rate,
-                    'sales_order' => $soData->name,
-                    'so_detail' => $soItem->name,
-                    'income_account' => 'Sales - ON DR - FI',
-                ];
-            }
-
-            $body = [
-                'customer' => $soData->customer,
-                'reference' => $soData->name,
-                'sales_type' => $soData->sales_type,
-                'order_type_1' => $soData->order_type_1,
-                'sales_person' => $soData->sales_person,
-                'company' => $soData->company,
-                'po_no' => $soData->po_no,
-                'po_date' => $soData->po_date,
-                'items' => $items,
-                'docstatus' => 1,
-                'owner' => $current_user,
-                'sales_invoice_reference_no' => $reference,
-                'branch' => $this->branch,
-                'customer_tin_no' => config("{$platform}.tin_name"),
-                'tin_no' => config("{$platform}.tin_no"),
-            ];
-
-            return $this->erpOperation('POST', 'Sales Invoice', $body);
-        } catch (\Throwable $th) {
-            Log::error('[ERP] Sales Invoice creation failed', [
-                'salesOrderId' => $salesOrderId,
-                'error' => $th->getMessage(),
-            ]);
-            throw $th;
-        }
-    }
-
     public function getSalesOrderByPONumber($poNumber)
     {
         return SalesOrder::where('po_no', $poNumber)
@@ -428,6 +359,95 @@ class ERPService
             return 1;
         } catch (\Throwable $th) {
             throw $th;
+        }
+    }
+
+    // Delivery Note
+
+    public function erpCreateDeliveryNote($salesOrderId, $system_generated = false)
+    {
+        info('creating delivery note');
+        try {
+            $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
+
+            $soData = SalesOrder::with('items')->find($salesOrderId);
+
+            $drItems = [];
+            foreach ($soData->items as $item) {
+                $item_code = $item->item_code;
+                $drItems[] = [
+                    'item_code' => $item_code,
+                    'description' => $item->description,
+                    'qty' => (float) $item->qty,
+                    'rate' => (float) $item->rate,
+                    'against_sales_order' => $soData->name,
+                    'so_detail' => $item->name,
+                    'warehouse' => 'R Warehouse P2 - FI',
+                ];
+            }
+
+            $drBody = [
+                'naming_series' => 'DRO-',
+                'customer' => $soData->customer,
+                'sales_order' => $soData->name,
+                'sales_type' => $soData->sales_type,
+                'sales_person' => $soData->sales_person,
+                'company' => $soData->company,
+                'po_no' => $soData->po_no,
+                'po_date' => $soData->po_date,
+                'items' => $drItems,
+                'docstatus' => 0,
+                'owner' => $current_user,
+            ];
+
+            info('POST Delivery Note');
+            $drData = $this->erpOperation('POST', 'Delivery Note', $drBody);
+
+            $psItems = [];
+
+            foreach ($drData['data']['items'] as $psItem) {
+                $psItems[] = [
+                    'item_code' => $psItem['item_code'],
+                    'description' => $psItem['description'],
+                    'qty' => $psItem['qty'],
+                    'dn_detail' => $psItem['name'],
+                    'docstatus' => 0,
+                ];
+            }
+
+            $psBody = [
+                'delivery_note' => $drData['data']['name'],
+                'sales_order' => $drData['data']['sales_order'],
+                'from_case_no' => 1,
+                'to_case_no' => 1,
+                'items' => $psItems,
+                'docstatus' => 0,
+                'owner' => $current_user,
+                'item_status' => 'For Checking',
+            ];
+
+            info('POST Packing Slip');
+
+            return $this->erpOperation('POST', 'Packing Slip', $psBody);
+        } catch (\Throwable $th) {
+            info('Error creating Delivery Receipt');
+            throw new \Exception('An error occured while creating Delivery Receipt. Please contact your system administrator.', 500);
+        }
+    }
+
+    public function erpSubmitDeliveryNote($drNoteId, $system_generated = false)
+    {
+        try {
+            $current_user = $system_generated ? 'lms@fumaco.com' : Session::get('logged_user')['username'];
+
+            $drBody = [
+                'docstatus' => 1,
+                'modified_by' => $current_user,
+            ];
+
+            return $this->erpOperation('PUT', 'Delivery Note', $drBody, $drNoteId);
+        } catch (\Throwable $th) {
+            throw new \Exception('An error occured while submitting Delivery Receipt. Please contact your system administrator.', 500);
         }
     }
 }

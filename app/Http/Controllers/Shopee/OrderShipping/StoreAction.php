@@ -19,6 +19,8 @@ class StoreAction
         $addressId = request('address_id');
         $pickupTimeId = request('pickup_time_id');
 
+        $salesOrder = $this->erp->getSalesOrderByPONumber($id);
+
         try {
             $accessToken = Tokens::accessToken();
             $timestamp = time();
@@ -57,6 +59,7 @@ class StoreAction
             $salesOrder = $this->erp->getSalesOrderByPONumber($id);
 
             if ($salesOrder) {
+                // $this->erp->erpSubmitDeliveryNote();
                 $this->erp->erpCreateSalesInvoice($salesOrder->name, 'shopee');
             }
 
