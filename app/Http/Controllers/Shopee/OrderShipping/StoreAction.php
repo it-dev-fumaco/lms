@@ -59,7 +59,12 @@ class StoreAction
             $salesOrder = $this->erp->getSalesOrderByPONumber($id);
 
             if ($salesOrder) {
-                // $this->erp->erpSubmitDeliveryNote();
+                $deliveryNote = $salesOrder->delivery_note;
+
+                if ($deliveryNote) {
+                    $this->erp->erpSubmitDeliveryNote($deliveryNote->name);
+                }
+
                 $this->erp->erpCreateSalesInvoice($salesOrder->name, 'shopee');
             }
 
