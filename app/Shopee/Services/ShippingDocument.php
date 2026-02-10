@@ -134,7 +134,8 @@ class ShippingDocument
         return [
             'success' => true,
             'content' => $response->body(),
-            'filename' => "waybill-{$order['order_sn']}.pdf",
+            'content_type' => $contentType,
+            'filename' => "waybill-{$order['order_sn']}",
         ];
     }
 

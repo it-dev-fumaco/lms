@@ -25,7 +25,7 @@ class ShowAction
         }
 
         return response($result['content'], 200, [
-            'Content-Type' => 'application/pdf',
+            'Content-Type' => $result['content_type'],
             'Content-Disposition' => "inline; filename=\"{$result['filename']}\"",
         ]);
     }
