@@ -97,6 +97,16 @@ const waybillUrl = `/shopee/orders/${props.order.order_sn}/waybill`;
                 <span>DEBUG: Download</span>
             </DropdownMenuItem>
 
+            <DropdownMenuItem
+                as="a"
+                :href="`/shopee/orders/${order.order_sn}/debug/parameter`"
+                target="_blank"
+                v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
+            >
+                <Bug class="mr-2 h-4 w-4" />
+                <span>DEBUG: Parameter</span>
+            </DropdownMenuItem>
+
             <DropdownMenuItem @click="emit('debug')">
                 <Bug class="mr-2 h-4 w-4" />
                 <span>Debug</span>

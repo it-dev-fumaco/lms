@@ -17,6 +17,7 @@ class DebugDownloadAction
         $orders = app(Orders::class);
         $shopee = new ShopeeConnector;
         $order = $orders->findById($id);
+        $type = request('type', 'NORMAL_AIR_WAYBILL');
 
         $packageNumbers = Arr::pluck($order['package_list'], 'package_number');
 
@@ -29,6 +30,7 @@ class DebugDownloadAction
             new DownloadShippingDocument(
                 Tokens::accessToken(),
                 $orderList,
+                $type,
             )
         );
 
@@ -37,6 +39,7 @@ class DebugDownloadAction
         dd([
             'action' => 'download_shipping_document',
             'order_sn' => $order['order_sn'],
+            'shipping_document_type' => $type,
             'sent_order_list' => $orderList,
             'response_status' => $response->status(),
             'response_content_type' => $contentType,
