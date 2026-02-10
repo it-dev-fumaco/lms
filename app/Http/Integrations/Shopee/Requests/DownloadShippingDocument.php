@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Integrations\Shopee\Requests;
 
+use App\Models\ShippingDocument\ShippingDocumentType;
 use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
@@ -20,7 +21,7 @@ class DownloadShippingDocument extends Request implements HasBody
     public function __construct(
         private string $accessToken,
         private array $orderList,
-        private string $shippingDocumentType = 'NORMAL_AIR_WAYBILL',
+        private ShippingDocumentType $shippingDocumentType = ShippingDocumentType::ThermalAirWaybill,
     ) {}
 
     public function resolveEndpoint(): string
@@ -61,7 +62,7 @@ class DownloadShippingDocument extends Request implements HasBody
     protected function defaultBody(): array
     {
         return [
-            'shipping_document_type' => $this->shippingDocumentType,
+            'shipping_document_type' => $this->shippingDocumentType->value,
             'order_list' => $this->orderList,
         ];
     }

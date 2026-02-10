@@ -119,7 +119,7 @@ class ShippingDocument
             new DownloadShippingDocument(
                 Tokens::accessToken(),
                 $orderList,
-                'THERMAL_AIR_WAYBILL',
+                ShippingDocumentModel\ShippingDocumentType::ThermalAirWaybill,
             )
         );
 
