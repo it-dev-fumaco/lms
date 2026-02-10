@@ -63,7 +63,6 @@ const handlePrintWaybillClick = () => {
                 v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
                 :disabled="shippingDocumentStatus !== 'READY'"
             >
-                {{ shippingDocumentStatus }}
                 <Printer class="mr-2 h-4 w-4" />
                 <span>Print Waybill</span>
             </DropdownMenuItem>
