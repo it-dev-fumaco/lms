@@ -125,6 +125,76 @@ class Orders
         )->json('response.order_list');
     }
 
+    public function count(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null): int
+    {
+        return match ($status) {
+            OrderStatus::ReadyToShip => $this->countReadyToShip($from, $to),
+            OrderStatus::Confirmed => $this->countConfirmed($from, $to),
+            default => $this->countByStatus($status, $from, $to),
+        };
+    }
+
+    private function countReadyToShip(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): int
+    {
+        $confirmedOrders = OrderStatusChange::query()
+            ->where('provider', 'shopee')
+            ->get();
+
+        return Collection::make(
+            $this->shopee->send(
+                new GetOrderList(
+                    Tokens::accessToken(),
+                    OrderStatus::ReadyToShip,
+                    $from,
+                    $to,
+                )
+            )->json('response.order_list')
+        )->pluck('order_sn')
+            ->reject(fn ($id) => $confirmedOrders->contains('order_number', $id))
+            ->count();
+    }
+
+    private function countConfirmed(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): int
+    {
+        $orderNumbers = Collection::make(
+            $this->shopee->send(
+                new GetOrderList(
+                    Tokens::accessToken(),
+                    OrderStatus::ReadyToShip,
+                    $from,
+                    $to,
+                )
+            )->json('response.order_list')
+        )->pluck('order_sn');
+
+        if ($orderNumbers->isEmpty()) {
+            return 0;
+        }
+
+        return OrderStatusChange::query()
+            ->where('provider', 'shopee')
+            ->whereIn('order_number', $orderNumbers)
+            ->latest()
+            ->get()
+            ->unique('order_number')
+            ->where('status', 'confirmed')
+            ->count();
+    }
+
+    private function countByStatus(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null): int
+    {
+        return Collection::make(
+            $this->shopee->send(
+                new GetOrderList(
+                    Tokens::accessToken(),
+                    $status,
+                    $from,
+                    $to,
+                )
+            )->json('response.order_list')
+        )->count();
+    }
+
     public function findById(string $id)
     {
         $response = $this->shopee->send(

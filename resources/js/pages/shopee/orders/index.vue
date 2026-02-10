@@ -1,13 +1,14 @@
 <script lang="ts" setup>
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AppLayout, useAppLayout } from "@/layouts/app";
-import { computed } from "vue";
+import { computed, onMounted, reactive } from "vue";
 import OrderRow from "@/components/shopee/OrderRow.vue";
 import OrderActionsProvider from "@/components/shopee/OrderActionsProvider.vue";
 import { Deferred } from "@inertiajs/vue3";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link, Head } from "@inertiajs/vue3";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 defineOptions({
     layout: AppLayout,
@@ -36,6 +37,20 @@ const statuses = computed(() => [
     { text: "Cancelled", value: "cancelled" },
     { text: "Invoice pending", value: "invoice-pending" },
 ]);
+
+const counts = reactive<Record<string, number | null>>({});
+
+onMounted(() => {
+    statuses.value.forEach(async ({ value }) => {
+        try {
+            const response = await fetch(`/api/shopee/orders-count?status=${value}`);
+            const data = await response.json();
+            counts[value] = data.count;
+        } catch {
+            counts[value] = null;
+        }
+    });
+});
 </script>
 
 <template>
@@ -62,6 +77,16 @@ const statuses = computed(() => [
                     :key="$status.value"
                 >
                     {{ $status.text }}
+                    <Badge
+                        v-if="counts[$status.value] != null"
+                        variant="secondary"
+                        :class="cn(
+                            'ml-1 rounded-full px-1.5 py-0 text-[10px] min-w-[1.25rem] justify-center',
+                            $status.value === status && 'bg-foreground text-background',
+                        )"
+                    >
+                        {{ counts[$status.value] }}
+                    </Badge>
                 </Link>
             </div>
 

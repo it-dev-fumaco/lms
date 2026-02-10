@@ -21,4 +21,5 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
+Route::get('/shopee/orders-count', Shopee\Api\OrdersCount\ShowAction::class);
 Route::get('/shopee/orders/{order}/shipping-document-status', Shopee\OrderShippingDocumentStatus\ShowAction::class);
