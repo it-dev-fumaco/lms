@@ -35,9 +35,10 @@ class ShowAction
         if ($local->status !== 'ready') {
             $status = $this->shippingDocument->getStatus($order);
 
-            dd('Waybill is being generated. Please wait and try again 2.');
 
             if ($status['status'] !== 'READY') {
+                dd('Waybill is being generated. Please wait and try again 2.');
+                 
                 return redirect()->back()->with('error', 'Waybill is still processing. Please wait and try again.');
             }
         }
