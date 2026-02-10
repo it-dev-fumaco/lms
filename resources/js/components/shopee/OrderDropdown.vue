@@ -64,7 +64,7 @@ const waybillUrl = `/shopee/orders/${props.order.order_sn}/waybill`;
                 :disabled="shippingDocumentStatus !== 'READY'"
             >
                 <Printer class="mr-2 h-4 w-4" />
-                <span>Print Waybill</span>
+                <span>Print Waybill ({{ shippingDocumentStatus }})</span>
             </DropdownMenuItem>
 
             <DropdownMenuItem @click="emit('debug')">

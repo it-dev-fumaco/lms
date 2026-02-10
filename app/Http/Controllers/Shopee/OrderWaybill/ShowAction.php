@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Shopee\OrderWaybill;
 
+use App\Models\ShippingDocument as ShippingDocumentModel;
 use App\Shopee\Orders;
 use App\Shopee\Services\ShippingDocument;
 
@@ -18,10 +19,28 @@ class ShowAction
     {
         $order = $this->orders->findById($id);
 
+        $local = ShippingDocumentModel::query()
+            ->where('provider', 'shopee')
+            ->where('order_sn', $id)
+            ->first();
+
+        if (! $local) {
+            $this->shippingDocument->create($order);
+
+            return redirect()->back()->with('error', 'Waybill is being generated. Please wait and try again.');
+        }
+
+        if ($local->status !== 'ready') {
+            $status = $this->shippingDocument->getStatus($order);
+
+            if ($status['status'] !== 'READY') {
+                return redirect()->back()->with('error', 'Waybill is still processing. Please wait and try again.');
+            }
+        }
+
         $result = $this->shippingDocument->download($order);
 
         if (! $result['success']) {
-            dd($result);
             return redirect()->back()->with('error', $result['message']);
         }
 
