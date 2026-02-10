@@ -87,30 +87,6 @@ const waybillUrl = `/shopee/orders/${props.order.order_sn}/waybill`;
                 <span>DEBUG: Status</span>
             </DropdownMenuItem>
 
-            <DropdownMenuItem
-                v-for="type in ['NORMAL_AIR_WAYBILL', 'THERMAL_AIR_WAYBILL', 'NORMAL_JOB_AIR_WAYBILL', 'THERMAL_JOB_AIR_WAYBILL', 'THERMAL_UNPACKAGED_LABEL']"
-                :key="`print-${type}`"
-                as="a"
-                :href="`/shopee/orders/${order.order_sn}/debug/print?type=${type}`"
-                target="_blank"
-                v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
-            >
-                <Bug class="mr-2 h-4 w-4" />
-                <span>DEBUG: Print ({{ type }})</span>
-            </DropdownMenuItem>
-
-            <DropdownMenuItem
-                v-for="type in ['NORMAL_AIR_WAYBILL', 'THERMAL_AIR_WAYBILL', 'NORMAL_JOB_AIR_WAYBILL', 'THERMAL_JOB_AIR_WAYBILL', 'THERMAL_UNPACKAGED_LABEL']"
-                :key="`download-${type}`"
-                as="a"
-                :href="`/shopee/orders/${order.order_sn}/debug/download?type=${type}`"
-                target="_blank"
-                v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
-            >
-                <Bug class="mr-2 h-4 w-4" />
-                <span>DEBUG: Download ({{ type }})</span>
-            </DropdownMenuItem>
-
             <DropdownMenuItem @click="emit('debug')">
                 <Bug class="mr-2 h-4 w-4" />
                 <span>Debug</span>

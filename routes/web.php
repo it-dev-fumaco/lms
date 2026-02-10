@@ -32,9 +32,7 @@ Route::middleware(['throttle:global', 'session_auth', HandleInertiaRequests::cla
     Route::get('/shopee/orders/{order}/shipping-parameters', Shopee\OrderShippingParameters\IndexAction::class);
     Route::get('/shopee/orders/{order}/waybill', Shopee\OrderWaybill\ShowAction::class);
 
-    Route::get('/shopee/orders/{order}/debug/print', Shopee\OrderWaybill\DebugPrintAction::class);
     Route::get('/shopee/orders/{order}/debug/status', Shopee\OrderWaybill\DebugStatusAction::class);
-    Route::get('/shopee/orders/{order}/debug/download', Shopee\OrderWaybill\DebugDownloadAction::class);
     Route::get('/shopee/orders/{order}/debug/parameter', Shopee\OrderWaybill\DebugParameterAction::class);
 });
 
