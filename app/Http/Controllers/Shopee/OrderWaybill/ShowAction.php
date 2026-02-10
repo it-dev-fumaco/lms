@@ -21,6 +21,7 @@ class ShowAction
         $result = $this->shippingDocument->download($order);
 
         if (! $result['success']) {
+            dd($result);
             return redirect()->back()->with('error', $result['message']);
         }
 
