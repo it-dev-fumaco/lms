@@ -67,6 +67,36 @@ const waybillUrl = `/shopee/orders/${props.order.order_sn}/waybill`;
                 <span>Print Waybill ({{ shippingDocumentStatus }})</span>
             </DropdownMenuItem>
 
+            <DropdownMenuItem
+                as="a"
+                :href="`/shopee/orders/${order.order_sn}/debug/print`"
+                target="_blank"
+                v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
+            >
+                <Bug class="mr-2 h-4 w-4" />
+                <span>DEBUG: Print</span>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+                as="a"
+                :href="`/shopee/orders/${order.order_sn}/debug/status`"
+                target="_blank"
+                v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
+            >
+                <Bug class="mr-2 h-4 w-4" />
+                <span>DEBUG: Status</span>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+                as="a"
+                :href="`/shopee/orders/${order.order_sn}/debug/download`"
+                target="_blank"
+                v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
+            >
+                <Bug class="mr-2 h-4 w-4" />
+                <span>DEBUG: Download</span>
+            </DropdownMenuItem>
+
             <DropdownMenuItem @click="emit('debug')">
                 <Bug class="mr-2 h-4 w-4" />
                 <span>Debug</span>
