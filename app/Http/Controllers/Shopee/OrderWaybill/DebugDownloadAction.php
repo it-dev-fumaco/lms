@@ -36,6 +36,13 @@ class DebugDownloadAction
 
         $contentType = $response->header('Content-Type');
 
+        if (! str_contains($contentType, 'application/json')) {
+            return response($response->body(), 200, [
+                'Content-Type' => $contentType,
+                'Content-Disposition' => "inline; filename=\"waybill-{$id}-{$type}\"",
+            ]);
+        }
+
         dd([
             'action' => 'download_shipping_document',
             'order_sn' => $order['order_sn'],
@@ -43,9 +50,7 @@ class DebugDownloadAction
             'sent_order_list' => $orderList,
             'response_status' => $response->status(),
             'response_content_type' => $contentType,
-            'response_body' => str_contains($contentType, 'application/json')
-                ? $response->json()
-                : '(binary file, ' . strlen($response->body()) . ' bytes)',
+            'response_body' => $response->json(),
         ]);
     }
 }
