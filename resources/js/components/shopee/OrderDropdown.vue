@@ -28,9 +28,7 @@ const { openConfirmOrderDialog, openShipOrderDialog } = useOrderActions();
 
 const handleConfirmOrderClick = () => openConfirmOrderDialog(props.order);
 const handleShipOrderClick = () => openShipOrderDialog(props.order);
-const handlePrintWaybillClick = () => {
-    window.open(`/shopee/orders/${props.order.order_sn}/waybill`, "_blank");
-};
+const waybillUrl = `/shopee/orders/${props.order.order_sn}/waybill`;
 </script>
 
 <template>
@@ -59,7 +57,9 @@ const handlePrintWaybillClick = () => {
             </DropdownMenuItem>
 
             <DropdownMenuItem
-                @click="handlePrintWaybillClick"
+                as="a"
+                :href="waybillUrl"
+                target="_blank"
                 v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
                 :disabled="shippingDocumentStatus !== 'READY'"
             >
