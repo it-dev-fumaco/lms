@@ -27,11 +27,15 @@ class ShowAction
         if (! $local) {
             $this->shippingDocument->create($order);
 
-            return redirect()->back()->with('error', 'Waybill is being generated. Please wait and try again.');
+            dd('Waybill is being generated. Please wait and try again.');
+
+            return redirect()->back()->with('error', 'Waybill is being generated. Please wait and try again 1.');
         }
 
         if ($local->status !== 'ready') {
             $status = $this->shippingDocument->getStatus($order);
+
+            dd('Waybill is being generated. Please wait and try again 2.');
 
             if ($status['status'] !== 'READY') {
                 return redirect()->back()->with('error', 'Waybill is still processing. Please wait and try again.');
@@ -41,6 +45,8 @@ class ShowAction
         $result = $this->shippingDocument->download($order);
 
         if (! $result['success']) {
+            dd($result);
+
             return redirect()->back()->with('error', $result['message']);
         }
 
