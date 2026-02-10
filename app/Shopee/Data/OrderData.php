@@ -34,8 +34,6 @@ class OrderData extends Data
 
     public static function fromArray(array $order, ?OrderStatus $status = null): self
     {
-        info(json_encode($order));
-
         return new self(
             orderSn: $order['order_sn'],
             buyerUserId: $order['buyer_user_id'],
