@@ -51,11 +51,11 @@ class ShippingDocument
         return $response->json();
     }
 
-    public function getStatus(string $orderSn): array
+    public function getStatus(array $order): array
     {
         $local = ShippingDocumentModel::query()
             ->where('provider', 'shopee')
-            ->where('order_sn', $orderSn)
+            ->where('order_sn', $order['order_sn'])
             ->first();
 
         if ($local?->status === 'ready') {
@@ -66,10 +66,12 @@ class ShippingDocument
             ];
         }
 
+        $orderList = $this->buildDownloadShippingDocumentPackageList($order);
+
         $response = $this->shopee->send(
             new GetShippingDocumentResult(
                 Tokens::accessToken(),
-                [['order_sn' => $orderSn]],
+                $orderList,
             )
         );
 
@@ -83,10 +85,19 @@ class ShippingDocument
             ];
         }
 
-        $result = $resultList[0];
-        $status = $result['status'] ?? null;
+        $failed = collect($resultList)->first(fn ($r) => ! empty($r['fail_error']));
 
-        if ($status === 'READY' && $local) {
+        if ($failed) {
+            return [
+                'status' => 'FAILED',
+                'error' => $failed['fail_error'],
+                'message' => $failed['fail_message'] ?? null,
+            ];
+        }
+
+        $allReady = collect($resultList)->every(fn ($r) => ($r['status'] ?? null) === 'READY');
+
+        if ($allReady && $local) {
             $local->update([
                 'status' => 'ready',
                 'ready_at' => now(),
@@ -94,9 +105,9 @@ class ShippingDocument
         }
 
         return [
-            'status' => $status,
-            'error' => $result['fail_error'] ?? null,
-            'message' => $result['fail_message'] ?? null,
+            'status' => $allReady ? 'READY' : 'PROCESSING',
+            'error' => null,
+            'message' => null,
         ];
     }
 
@@ -110,8 +121,6 @@ class ShippingDocument
                 $orderList,
             )
         );
-
-        dd('sup', $response->body());
 
         $contentType = $response->header('Content-Type');
 

@@ -17,13 +17,14 @@ class ShowAction
 
     public function __invoke(string $order)
     {
+        $orderData = $this->orders->findById($order);
+
         $local = ShippingDocument::query()
             ->where('provider', 'shopee')
             ->where('order_sn', $order)
             ->first();
 
         if (! $local) {
-            $orderData = $this->orders->findById($order);
             $this->shippingDocument->create($orderData);
 
             return response()->json([
@@ -33,7 +34,7 @@ class ShowAction
             ]);
         }
 
-        $result = $this->shippingDocument->getStatus($order);
+        $result = $this->shippingDocument->getStatus($orderData);
 
         return response()->json($result);
     }

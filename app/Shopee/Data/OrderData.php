@@ -18,7 +18,7 @@ class OrderData extends Data
         public string $orderSn,
         public int $buyerUserId,
         public string $buyerUsername,
-        public OrderStatus $orderStatus,
+        public ?OrderStatus $orderStatus,
         public string $paymentMethod,
         public string $note,
         public string $messageToSeller,

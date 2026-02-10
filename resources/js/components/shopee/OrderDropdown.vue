@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { MoreVertical, CheckCircle2, Truck, Printer, Bug } from "lucide-vue-next";
+import {
+    MoreVertical,
+    CheckCircle2,
+    Truck,
+    Printer,
+    Bug,
+} from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -57,6 +63,7 @@ const handlePrintWaybillClick = () => {
                 v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
                 :disabled="shippingDocumentStatus !== 'READY'"
             >
+                {{ shippingDocumentStatus }}
                 <Printer class="mr-2 h-4 w-4" />
                 <span>Print Waybill</span>
             </DropdownMenuItem>
