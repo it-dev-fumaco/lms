@@ -14,6 +14,8 @@ class IndexAction
 {
     public function __invoke(Request $request)
     {
+        info('GET /shopee/orders', ['status' => $request->query('status')]);
+
         $status = $request->query('status', OrderStatus::ReadyToShip->query());
 
         return inertia('shopee/orders/index', [

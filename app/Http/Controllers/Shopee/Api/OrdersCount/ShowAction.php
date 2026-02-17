@@ -13,6 +13,8 @@ class ShowAction
 {
     public function __invoke(Request $request)
     {
+        info('GET /api/shopee/orders-count', ['status' => $request->query('status')]);
+
         $status = $request->query('status', OrderStatus::ReadyToShip->query());
 
         return response()->json([

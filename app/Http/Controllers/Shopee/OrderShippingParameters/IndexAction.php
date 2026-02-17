@@ -10,6 +10,8 @@ class IndexAction
 {
     public function __invoke(string $id)
     {
+        info('GET /shopee/orders/{order}/shipping-parameters', ['order' => $id]);
+
         try {
             $accessToken = \App\Shopee\Facades\Tokens::accessToken();
             $timestamp = time();

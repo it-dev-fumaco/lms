@@ -13,6 +13,8 @@ class ShowAction
 {
     public function __invoke(string $order)
     {
+        info('GET /shopee/orders/{order}', ['order' => $order]);
+
         $orderData = Orders::findById($order);
 
         $statusChange = OrderStatusChange::query()

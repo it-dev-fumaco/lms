@@ -17,6 +17,8 @@ class ShowAction
 
     public function __invoke(string $id)
     {
+        info('GET /shopee/orders/{order}/waybill', ['order' => $id]);
+
         $order = $this->orders->findById($id);
 
         $local = ShippingDocumentModel::query()

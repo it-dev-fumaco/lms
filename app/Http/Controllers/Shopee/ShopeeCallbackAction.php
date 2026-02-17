@@ -13,6 +13,8 @@ class ShopeeCallbackAction
 {
     public function __invoke(Request $request)
     {
+        info('GET /callbacks/shopee');
+
         Settings::updateOrCreate([
             'key' => 'shopee:shop-authorization-code',
         ], [

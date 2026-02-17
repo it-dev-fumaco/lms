@@ -17,6 +17,8 @@ class ShowAction
 
     public function __invoke(string $order)
     {
+        info('GET /api/shopee/orders/{order}/shipping-document-status', ['order' => $order]);
+
         $orderData = $this->orders->findById($order);
 
         $local = ShippingDocument::query()

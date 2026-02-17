@@ -12,6 +12,8 @@ class ShowAction
 {
     public function __invoke(Request $request)
     {
+        info('GET /shopee/settings');
+
         return inertia('shopee/settings/show', [
             'authorizationLink' => AuthorizationLink::make(),
             'hasAutomaticConfirmationEnabled' => Settings::get('shopee:auto-confirm-orders', false),

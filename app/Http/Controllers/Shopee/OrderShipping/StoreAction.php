@@ -16,6 +16,8 @@ class StoreAction
 
     public function __invoke(string $id)
     {
+        info('POST /shopee/orders/{order}/ship', ['order' => $id]);
+
         $addressId = request('address_id');
         $pickupTimeId = request('pickup_time_id');
 
