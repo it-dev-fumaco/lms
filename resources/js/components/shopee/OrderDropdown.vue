@@ -17,7 +17,6 @@ import { useOrderActions } from "./OrderActionsProvider.vue";
 
 const props = defineProps<{
     order: App.Shopee.Data.OrderData;
-    shippingDocumentStatus?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -61,10 +60,9 @@ const waybillUrl = `/shopee/orders/${props.order.order_sn}/waybill`;
                 :href="waybillUrl"
                 target="_blank"
                 v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
-                :disabled="shippingDocumentStatus !== 'READY'"
             >
                 <Printer class="mr-2 h-4 w-4" />
-                <span>Print Waybill ({{ shippingDocumentStatus }})</span>
+                <span>Print Waybill</span>
             </DropdownMenuItem>
 
 

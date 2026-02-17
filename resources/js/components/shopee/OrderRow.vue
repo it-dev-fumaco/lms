@@ -10,8 +10,7 @@ import {
     SheetDescription,
 } from "@/components/ui/sheet";
 import { Link } from "@inertiajs/vue3";
-import { computed, ref, onMounted, onUnmounted, watch } from "vue";
-import { Loader2 } from "lucide-vue-next";
+import { computed, ref } from "vue";
 
 const $props = withDefaults(
     defineProps<{
@@ -28,63 +27,6 @@ const date = computed(() => {
 });
 
 const showDebug = ref(false);
-const shippingDocumentStatus = ref<string | null>(null);
-const isPolling = ref(false);
-let pollingInterval: ReturnType<typeof setInterval> | null = null;
-
-const shouldPoll = computed(() => {
-    return ["PROCESSED", "SHIPPED"].includes($props.order.order_status);
-});
-
-async function checkShippingDocumentStatus() {
-    try {
-        const response = await fetch(
-            `/api/shopee/orders/${$props.order.order_sn}/shipping-document-status`,
-        );
-        const data = await response.json();
-        shippingDocumentStatus.value = data.status;
-
-        if (data.status === "READY") {
-            stopPolling();
-        }
-    } catch (error) {
-        console.error("Failed to check shipping document status:", error);
-    }
-}
-
-function startPolling() {
-    if (pollingInterval || !shouldPoll.value) return;
-
-    isPolling.value = true;
-    checkShippingDocumentStatus();
-    pollingInterval = setInterval(checkShippingDocumentStatus, 5000);
-}
-
-function stopPolling() {
-    if (pollingInterval) {
-        clearInterval(pollingInterval);
-        pollingInterval = null;
-    }
-    isPolling.value = false;
-}
-
-onMounted(() => {
-    if (shouldPoll.value) {
-        startPolling();
-    }
-});
-
-onUnmounted(() => {
-    stopPolling();
-});
-
-watch(shouldPoll, (newValue) => {
-    if (newValue) {
-        startPolling();
-    } else {
-        stopPolling();
-    }
-});
 </script>
 
 <template>
@@ -119,26 +61,6 @@ watch(shouldPoll, (newValue) => {
                     </div>
                     <div>₱{{ order.total_amount }}</div>
                 </div>
-                <div v-if="shouldPoll">
-                    <div class="text-muted-foreground text-sm font-medium">
-                        Waybill
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                        <template v-if="shippingDocumentStatus === 'READY'">
-                            <a
-                                :href="`/shopee/orders/${order.order_sn}/waybill`"
-                                target="_blank"
-                                class="text-primary hover:underline"
-                            >
-                                Ready to download
-                            </a>
-                        </template>
-                        <template v-else>
-                            <Loader2 class="size-3 animate-spin" />
-                            <span>Processing</span>
-                        </template>
-                    </div>
-                </div>
             </div>
 
             <div
@@ -148,7 +70,7 @@ watch(shouldPoll, (newValue) => {
                 <Button as-child size="sm">
                     <Link :href="`/shopee/orders/${order.order_sn}`">View</Link>
                 </Button>
-                <OrderDropdown :order="order" :shipping-document-status="shippingDocumentStatus" @debug="showDebug = true" />
+                <OrderDropdown :order="order" @debug="showDebug = true" />
             </div>
         </header>
 
