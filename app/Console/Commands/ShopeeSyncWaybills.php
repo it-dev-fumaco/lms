@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
+use App\Http\Integrations\Shopee\ShopeeConnector;
 use App\Models\ShippingDocument as ShippingDocumentModel;
 use App\Shopee\Enums\OrderStatus;
+use App\Shopee\Facades\Tokens;
 use App\Shopee\Orders;
 use App\Shopee\Services\ShippingDocument;
 use Illuminate\Console\Command;
@@ -17,11 +20,12 @@ class ShopeeSyncWaybills extends Command
 
     protected $description = 'Sync waybills from Shopee: create, check status, and download ready PDFs';
 
-    public function handle(Orders $orders, ShippingDocument $shippingDocument): int
+    public function handle(Orders $orders, ShippingDocument $shippingDocument, ShopeeConnector $shopee): int
     {
         $from = now()->subDays(15);
         $to = now();
 
+        // Step 1: Gather all order SNs from Shopee API
         $allOrderSns = collect();
 
         foreach ([OrderStatus::Shipped, OrderStatus::Completed] as $status) {
@@ -31,11 +35,7 @@ class ShopeeSyncWaybills extends Command
             );
         }
 
-        $allOrderSns = $allOrderSns->unique()->values();
-
-        $this->info("Found {$allOrderSns->count()} orders from Shopee API.");
-
-        // Pick up any records that are ready but never had their file downloaded
+        // Include any ready records missing their file
         $readyWithoutFile = ShippingDocumentModel::query()
             ->where('provider', 'shopee')
             ->where('status', 'ready')
@@ -44,53 +44,104 @@ class ShopeeSyncWaybills extends Command
 
         if ($readyWithoutFile->isNotEmpty()) {
             $this->info("Found {$readyWithoutFile->count()} ready waybills missing files.");
-            $allOrderSns = $allOrderSns->merge($readyWithoutFile)->unique()->values();
+            $allOrderSns = $allOrderSns->merge($readyWithoutFile);
         }
 
-        $existingDocs = ShippingDocumentModel::query()
+        $allOrderSns = $allOrderSns->unique()->values();
+
+        $this->info("Found {$allOrderSns->count()} orders total.");
+
+        // Step 2: Filter out already-downloaded
+        $alreadyDownloaded = ShippingDocumentModel::query()
             ->where('provider', 'shopee')
             ->whereIn('order_sn', $allOrderSns->toArray())
+            ->whereNotNull('file_path')
+            ->pluck('order_sn')
+            ->flip();
+
+        $toProcess = $allOrderSns->reject(fn ($sn) => $alreadyDownloaded->has($sn));
+
+        $this->info("Skipping {$alreadyDownloaded->count()} already downloaded.");
+        $this->info("Processing {$toProcess->count()} orders.");
+
+        if ($toProcess->isEmpty()) {
+            $this->info('Nothing to process.');
+
+            return self::SUCCESS;
+        }
+
+        // Step 3: Batch fetch order details (GetOrderDetail supports up to 50 at once)
+        $ordersByOrderSn = collect();
+
+        foreach ($toProcess->chunk(50) as $chunk) {
+            $response = $shopee->send(
+                new GetOrderDetail(Tokens::accessToken(), $chunk->values()->toArray())
+            );
+
+            $orderList = $response->json('response.order_list', []);
+
+            foreach ($orderList as $order) {
+                $ordersByOrderSn[$order['order_sn']] = $order;
+            }
+        }
+
+        $this->info("Fetched details for {$ordersByOrderSn->count()} orders.");
+
+        // Step 4: Separate into orders that need creation vs status check
+        $existingDocs = ShippingDocumentModel::query()
+            ->where('provider', 'shopee')
+            ->whereIn('order_sn', $toProcess->toArray())
             ->get()
             ->keyBy('order_sn');
 
-        $alreadyDownloaded = $existingDocs->filter(fn ($doc) => $doc->file_path !== null);
-        $this->info("Skipping {$alreadyDownloaded->count()} already downloaded.");
+        $needsCreation = $ordersByOrderSn->filter(fn ($order, $sn) => ! $existingDocs->has($sn));
+        $needsStatusCheck = $ordersByOrderSn->filter(fn ($order, $sn) => $existingDocs->has($sn) && $existingDocs[$sn]->status !== 'ready');
+        $readyToDownload = $ordersByOrderSn->filter(fn ($order, $sn) => $existingDocs->has($sn) && $existingDocs[$sn]->status === 'ready');
 
-        $toProcess = $allOrderSns->reject(fn ($sn) => $alreadyDownloaded->has($sn));
-        $this->info("Processing {$toProcess->count()} orders.");
-
-        foreach ($toProcess as $orderSn) {
+        // Step 5: Create shipping documents for new orders (still per-order because of tracking number lookups)
+        foreach ($needsCreation as $orderSn => $order) {
             try {
-                $order = $orders->findById($orderSn);
-                $doc = $existingDocs->get($orderSn);
+                $this->line("  Creating shipping document for {$orderSn}...");
+                $shippingDocument->create($order);
+                $needsStatusCheck[$orderSn] = $order;
+            } catch (\Throwable $e) {
+                $this->error("  Failed to create for {$orderSn}: {$e->getMessage()}");
+            }
+        }
 
-                if (! $doc) {
-                    $this->line("  Creating shipping document for {$orderSn}...");
-                    $shippingDocument->create($order);
+        // Step 6: Bulk status check (single API call)
+        if ($needsStatusCheck->isNotEmpty()) {
+            $this->line("  Checking status for {$needsStatusCheck->count()} orders (1 API call)...");
 
-                    $doc = ShippingDocumentModel::query()
-                        ->where('provider', 'shopee')
-                        ->where('order_sn', $orderSn)
-                        ->first();
-                }
+            try {
+                $statuses = $shippingDocument->getBulkStatus($needsStatusCheck->values()->toArray());
 
-                if (! $doc || $doc->status !== 'ready') {
-                    $this->line("  Checking status for {$orderSn}...");
-                    $statusResult = $shippingDocument->getStatus($order);
-
-                    if ($statusResult['status'] !== 'READY') {
-                        $this->warn("  {$orderSn}: status is {$statusResult['status']}, skipping download.");
-
-                        continue;
+                foreach ($statuses as $orderSn => $status) {
+                    if ($status === 'READY') {
+                        $readyToDownload[$orderSn] = $ordersByOrderSn[$orderSn];
+                    } else {
+                        $this->warn("  {$orderSn}: status is {$status}, skipping download.");
                     }
-
-                    $doc = ShippingDocumentModel::query()
-                        ->where('provider', 'shopee')
-                        ->where('order_sn', $orderSn)
-                        ->first();
                 }
+            } catch (\Throwable $e) {
+                $this->error("  Bulk status check failed: {$e->getMessage()}");
+            }
+        }
 
-                $this->line("  Downloading waybill for {$orderSn}...");
+        // Step 7: Download ready waybills (per-order since each returns an individual PDF)
+        $this->info("Downloading {$readyToDownload->count()} waybills...");
+
+        $isFirstDownload = true;
+
+        foreach ($readyToDownload as $orderSn => $order) {
+            if (! $isFirstDownload) {
+                $this->line("  Waiting 10 seconds before next download...");
+                sleep(10);
+            }
+
+            $isFirstDownload = false;
+
+            try {
                 $result = $shippingDocument->download($order);
 
                 if (! $result['success']) {
@@ -102,14 +153,16 @@ class ShopeeSyncWaybills extends Command
                 $filename = "waybills/waybill-{$orderSn}.pdf";
                 Storage::disk('public')->put($filename, $result['content']);
 
-                $doc->update(['file_path' => $filename]);
+                ShippingDocumentModel::query()
+                    ->where('provider', 'shopee')
+                    ->where('order_sn', $orderSn)
+                    ->update(['file_path' => $filename]);
 
-                $this->info("  Saved {$orderSn} to {$filename}");
+                $this->info("  Saved {$orderSn}");
             } catch (\Throwable $e) {
-                $this->error("  Error processing {$orderSn}: {$e->getMessage()}");
-                info("shopee:sync-waybills error for {$orderSn}", [
+                $this->error("  Error downloading {$orderSn}: {$e->getMessage()}");
+                info("shopee:sync-waybills download error for {$orderSn}", [
                     'error' => $e->getMessage(),
-                    'trace' => $e->getTraceAsString(),
                 ]);
             }
         }

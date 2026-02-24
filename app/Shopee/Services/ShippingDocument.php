@@ -111,6 +111,65 @@ class ShippingDocument
         ];
     }
 
+    /**
+     * Check the status of multiple orders in a single API call.
+     *
+     * @param  array[]  $orders  Raw order arrays, each with 'order_sn' and 'package_list'
+     * @return array<string, string>  Map of order_sn => status (READY, PROCESSING, FAILED)
+     */
+    public function getBulkStatus(array $orders): array
+    {
+        $orderList = [];
+
+        foreach ($orders as $order) {
+            foreach ($order['package_list'] as $package) {
+                $orderList[] = [
+                    'order_sn' => $order['order_sn'],
+                    'package_number' => $package['package_number'],
+                ];
+            }
+        }
+
+        $response = $this->shopee->send(
+            new GetShippingDocumentResult(
+                Tokens::accessToken(),
+                $orderList,
+            )
+        );
+
+        $resultList = $response->json('response.result_list', []);
+        $statuses = [];
+
+        foreach ($resultList as $result) {
+            $orderSn = $result['order_sn'];
+
+            if (! empty($result['fail_error'])) {
+                $statuses[$orderSn] = 'FAILED';
+            } elseif (($result['status'] ?? null) === 'READY') {
+                // Only mark as READY if all packages for this order are ready
+                $statuses[$orderSn] = $statuses[$orderSn] ?? 'READY';
+            } else {
+                $statuses[$orderSn] = 'PROCESSING';
+            }
+        }
+
+        // Update local DB records for orders that are now ready
+        $readyOrderSns = array_keys(array_filter($statuses, fn ($s) => $s === 'READY'));
+
+        if (! empty($readyOrderSns)) {
+            ShippingDocumentModel::query()
+                ->where('provider', 'shopee')
+                ->whereIn('order_sn', $readyOrderSns)
+                ->where('status', '!=', 'ready')
+                ->update([
+                    'status' => 'ready',
+                    'ready_at' => now(),
+                ]);
+        }
+
+        return $statuses;
+    }
+
     public function download(array $order): array
     {
         $orderList = $this->buildDownloadShippingDocumentPackageList($order);
