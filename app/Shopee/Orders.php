@@ -79,20 +79,15 @@ class Orders
             ];
         }
 
-        $detailResponse = $this->shopee->send(
+        $orders = $ids->chunk(50)->flatMap(fn ($chunk) => $this->shopee->send(
             new GetOrderDetail(
                 Tokens::accessToken(),
-                $ids->toArray(),
+                $chunk->values()->toArray(),
             )
-        );
-
-        info('shopee:ready-to-ship:order-detail', [
-            'ids' => $ids->toArray(),
-            'response' => $detailResponse->json(),
-        ]);
+        )->json('response.order_list', []))->all();
 
         return [
-            'orders' => $detailResponse->json('response.order_list', []),
+            'orders' => $orders,
             'more' => $response->json('response.more', false),
             'next_cursor' => $response->json('response.next_cursor', ''),
         ];
@@ -135,13 +130,15 @@ class Orders
             return ['orders' => [], ...$pagination];
         }
 
+        $orders = $ids->chunk(50)->flatMap(fn ($chunk) => $this->shopee->send(
+            new GetOrderDetail(
+                Tokens::accessToken(),
+                $chunk->values()->toArray(),
+            )
+        )->json('response.order_list', []))->all();
+
         return [
-            'orders' => $this->shopee->send(
-                new GetOrderDetail(
-                    Tokens::accessToken(),
-                    $ids->toArray(),
-                )
-            )->json('response.order_list', []),
+            'orders' => $orders,
             ...$pagination,
         ];
     }
@@ -175,20 +172,15 @@ class Orders
             return ['orders' => [], ...$pagination];
         }
 
-        $detailResponse = $this->shopee->send(
+        $orders = $ids->chunk(50)->flatMap(fn ($chunk) => $this->shopee->send(
             new GetOrderDetail(
                 Tokens::accessToken(),
-                $ids->toArray(),
+                $chunk->values()->toArray(),
             )
-        );
-
-        info('shopee:order-detail', [
-            'ids' => $ids->toArray(),
-            'response' => $detailResponse->json(),
-        ]);
+        )->json('response.order_list', []))->all();
 
         return [
-            'orders' => $detailResponse->json('response.order_list', []),
+            'orders' => $orders,
             ...$pagination,
         ];
     }
