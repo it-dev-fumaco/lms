@@ -217,7 +217,7 @@ class Orders
         return $this->fetchAllOrderSns($status, $from, $to)->count();
     }
 
-    private function fetchAllOrderSns(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null): Collection
+    public function fetchAllOrderSns(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null): Collection
     {
         $allSns = Collection::make();
         $cursor = '';
