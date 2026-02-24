@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Shopee\Orders;
 
 use App\Models\OrderStatusChange;
 use App\Models\SalesOrder;
-use App\Models\ShippingDocument;
 use App\Shopee\Data\OrderData;
 use Facades\App\Shopee\Orders;
 
@@ -28,16 +27,8 @@ class ShowAction
             ->where('docstatus', 1)
             ->first();
 
-        $orderDto = OrderData::fromArray($orderData);
-
-        $orderDto->hasWaybill = ShippingDocument::query()
-            ->where('provider', 'shopee')
-            ->where('order_sn', $order)
-            ->whereNotNull('file_path')
-            ->exists();
-
         return inertia('shopee/orders/show', [
-            'order' => $orderDto,
+            'order' => OrderData::fromArray($orderData),
             'statusChange' => $statusChange,
             'erpDocuments' => $salesOrder ? [
                 'salesOrder' => $salesOrder->name,

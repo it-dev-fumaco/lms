@@ -8,6 +8,7 @@ use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
 use App\Http\Integrations\Shopee\Requests\GetOrderList;
 use App\Http\Integrations\Shopee\ShopeeConnector;
 use App\Models\OrderStatusChange;
+use App\Models\ShippingDocument;
 use App\Shopee\Data\OrderData;
 use App\Shopee\Enums\OrderStatus;
 use App\Shopee\Facades\Tokens;
@@ -22,7 +23,7 @@ class Orders
 
     public function all(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
     {
-        return array_map(fn ($order) => match ($status) {
+        $orders = array_map(fn ($order) => match ($status) {
             OrderStatus::Confirmed => OrderData::fromArray($order, OrderStatus::Confirmed),
             // OrderStatus::Processed => OrderData::fromArray($order, OrderStatus::Processed),
             default => OrderData::fromArray($order),
@@ -31,6 +32,12 @@ class Orders
             OrderStatus::Confirmed => $this->confirmed($from, $to),
             default => $this->allWithoutCustomLogic($status, $from, $to),
         });
+
+        if (in_array($status, [OrderStatus::Shipped, OrderStatus::Completed])) {
+            $this->appendWaybillStatus($orders);
+        }
+
+        return $orders;
     }
 
     private function readyToShip(?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
@@ -98,6 +105,22 @@ class Orders
                 $ids->toArray(),
             )
         )->json('response.order_list');
+    }
+
+    private function appendWaybillStatus(array &$orders): void
+    {
+        $orderSns = collect($orders)->map(fn ($o) => $o->orderSn);
+
+        $waybillOrderSns = ShippingDocument::query()
+            ->where('provider', 'shopee')
+            ->whereIn('order_sn', $orderSns->toArray())
+            ->whereNotNull('file_path')
+            ->pluck('order_sn')
+            ->flip();
+
+        foreach ($orders as $order) {
+            $order->hasWaybill = $waybillOrderSns->has($order->orderSn);
+        }
     }
 
     private function allWithoutCustomLogic(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null)
