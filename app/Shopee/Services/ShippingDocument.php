@@ -131,6 +131,12 @@ class ShippingDocument
             }
         }
 
+        info('getBulkStatus', ['order_list_count' => count($orderList)]);
+
+        if (empty($orderList)) {
+            return [];
+        }
+
         $response = $this->shopee->send(
             new GetShippingDocumentResult(
                 Tokens::accessToken(),
@@ -139,6 +145,12 @@ class ShippingDocument
         );
 
         $resultList = $response->json('response.result_list', []);
+
+        info('getBulkStatus response', [
+            'result_list_count' => count($resultList),
+            'error' => $response->json('error'),
+            'message' => $response->json('message'),
+        ]);
         $statuses = [];
 
         foreach ($resultList as $result) {
