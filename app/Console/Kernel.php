@@ -27,6 +27,7 @@ class Kernel extends ConsoleKernel
         // $schedule->command('tk:auto-return')->everyMinute();
         //
         $schedule->command('shopee:access-token:refresh')->everyTenMinutes();
+        $schedule->command('shopee:sync-waybills')->everyFiveMinutes();
     }
 
     /**

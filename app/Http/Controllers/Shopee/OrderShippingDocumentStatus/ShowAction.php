@@ -5,39 +5,36 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Shopee\OrderShippingDocumentStatus;
 
 use App\Models\ShippingDocument;
-use App\Shopee\Orders;
-use App\Shopee\Services\ShippingDocument as ShippingDocumentService;
 
 class ShowAction
 {
-    public function __construct(
-        private Orders $orders,
-        private ShippingDocumentService $shippingDocument,
-    ) {}
-
     public function __invoke(string $order)
     {
-        info('GET /api/shopee/orders/{order}/shipping-document-status', ['order' => $order]);
-
-        $orderData = $this->orders->findById($order);
-
-        $local = ShippingDocument::query()
+        $doc = ShippingDocument::query()
             ->where('provider', 'shopee')
             ->where('order_sn', $order)
             ->first();
 
-        if (! $local) {
-            $this->shippingDocument->create($orderData);
-
+        if (! $doc) {
             return response()->json([
-                'status' => 'PROCESSING',
+                'status' => 'PENDING',
+                'error' => null,
+                'message' => 'No shipping document record. Will be created on next sync.',
+            ]);
+        }
+
+        if ($doc->file_path) {
+            return response()->json([
+                'status' => 'READY',
                 'error' => null,
                 'message' => null,
             ]);
         }
 
-        $result = $this->shippingDocument->getStatus($orderData);
-
-        return response()->json($result);
+        return response()->json([
+            'status' => strtoupper($doc->status),
+            'error' => null,
+            'message' => null,
+        ]);
     }
 }
