@@ -85,6 +85,7 @@ const firstPageUrl = computed(() => {
             <div class="flex flex-wrap gap-1 mb-4">
                 <Link
                     :href="`?status=${$status.value}`"
+                    preserve-state
                     :class="
                         cn(
                             buttonVariants({
