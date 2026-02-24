@@ -14,6 +14,7 @@ use App\Shopee\Enums\OrderStatus;
 use App\Shopee\Facades\Tokens;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class Orders
 {
@@ -187,11 +188,15 @@ class Orders
 
     public function count(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null): int
     {
-        return match ($status) {
-            OrderStatus::ReadyToShip => $this->countReadyToShip($from, $to),
-            OrderStatus::Confirmed => $this->countConfirmed($from, $to),
-            default => $this->countByStatus($status, $from, $to),
-        };
+        return Cache::remember(
+            "shopee:order-count:{$status->value}",
+            now()->addHour(),
+            fn () => match ($status) {
+                OrderStatus::ReadyToShip => $this->countReadyToShip($from, $to),
+                OrderStatus::Confirmed => $this->countConfirmed($from, $to),
+                default => $this->countByStatus($status, $from, $to),
+            },
+        );
     }
 
     private function countReadyToShip(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): int
@@ -200,32 +205,14 @@ class Orders
             ->where('provider', 'shopee')
             ->get();
 
-        return Collection::make(
-            $this->shopee->send(
-                new GetOrderList(
-                    Tokens::accessToken(),
-                    OrderStatus::ReadyToShip,
-                    $from,
-                    $to,
-                )
-            )->json('response.order_list')
-        )->pluck('order_sn')
+        return $this->fetchAllOrderSns(OrderStatus::ReadyToShip, $from, $to)
             ->reject(fn ($id) => $confirmedOrders->contains('order_number', $id))
             ->count();
     }
 
     private function countConfirmed(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): int
     {
-        $orderNumbers = Collection::make(
-            $this->shopee->send(
-                new GetOrderList(
-                    Tokens::accessToken(),
-                    OrderStatus::ReadyToShip,
-                    $from,
-                    $to,
-                )
-            )->json('response.order_list')
-        )->pluck('order_sn');
+        $orderNumbers = $this->fetchAllOrderSns(OrderStatus::ReadyToShip, $from, $to);
 
         if ($orderNumbers->isEmpty()) {
             return 0;
@@ -243,16 +230,35 @@ class Orders
 
     private function countByStatus(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null): int
     {
-        return Collection::make(
-            $this->shopee->send(
+        return $this->fetchAllOrderSns($status, $from, $to)->count();
+    }
+
+    private function fetchAllOrderSns(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null): Collection
+    {
+        $allSns = Collection::make();
+        $cursor = '';
+
+        do {
+            $response = $this->shopee->send(
                 new GetOrderList(
                     Tokens::accessToken(),
                     $status,
                     $from,
                     $to,
+                    $cursor,
                 )
-            )->json('response.order_list')
-        )->count();
+            );
+
+            $orderSns = Collection::make($response->json('response.order_list'))
+                ->pluck('order_sn');
+
+            $allSns = $allSns->merge($orderSns);
+
+            $more = $response->json('response.more', false);
+            $cursor = $response->json('response.next_cursor', '');
+        } while ($more);
+
+        return $allSns;
     }
 
     public function findById(string $id)
