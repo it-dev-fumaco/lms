@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { Link } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
+import { Loader2, FileCheck } from "lucide-vue-next";
 
 const $props = withDefaults(
     defineProps<{
@@ -27,6 +28,10 @@ const date = computed(() => {
 });
 
 const showDebug = ref(false);
+
+const showWaybillStatus = computed(() =>
+    ["PROCESSED", "SHIPPED", "COMPLETED"].includes($props.order.order_status),
+);
 </script>
 
 <template>
@@ -60,6 +65,19 @@ const showDebug = ref(false);
                         Total
                     </div>
                     <div>₱{{ order.total_amount }}</div>
+                </div>
+                <div v-if="showWaybillStatus">
+                    <div class="text-muted-foreground text-sm font-medium">
+                        Waybill
+                    </div>
+                    <div v-if="order.has_waybill" class="flex items-center gap-1 text-green-600">
+                        <FileCheck class="h-3.5 w-3.5" />
+                        <span>Downloaded</span>
+                    </div>
+                    <div v-else class="flex items-center gap-1 text-muted-foreground">
+                        <Loader2 class="h-3.5 w-3.5 animate-spin" />
+                        <span>Processing</span>
+                    </div>
                 </div>
             </div>
 
