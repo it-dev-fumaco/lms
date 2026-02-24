@@ -271,48 +271,36 @@ class ShippingDocument
     {
         $orderList = $this->buildDownloadShippingDocumentPackageList($order);
 
-        $types = [
-            ShippingDocumentModel\ShippingDocumentType::ThermalAirWaybill,
-            ShippingDocumentModel\ShippingDocumentType::NormalAirWaybill,
-            ShippingDocumentModel\ShippingDocumentType::ThermalJobAirWaybill,
-            ShippingDocumentModel\ShippingDocumentType::NormalJobAirWaybill,
-            ShippingDocumentModel\ShippingDocumentType::ThermalUnpackagedLabel,
-        ];
+        $type = ShippingDocumentModel\ShippingDocumentType::ThermalAirWaybill;
 
-        $lastError = null;
+        $response = $this->shopee->send(
+            new DownloadShippingDocument(
+                Tokens::accessToken(),
+                $orderList,
+                $type,
+            )
+        );
 
-        foreach ($types as $type) {
-            $response = $this->shopee->send(
-                new DownloadShippingDocument(
-                    Tokens::accessToken(),
-                    $orderList,
-                    $type,
-                )
-            );
+        $contentType = $response->header('Content-Type');
 
-            $contentType = $response->header('Content-Type');
+        if (! str_contains($contentType, 'application/json')) {
+            ShippingDocumentModel::query()
+                ->where('provider', 'shopee')
+                ->where('order_sn', $order['order_sn'])
+                ->update(['type' => $type->value]);
 
-            if (! str_contains($contentType, 'application/json')) {
-                ShippingDocumentModel::query()
-                    ->where('provider', 'shopee')
-                    ->where('order_sn', $order['order_sn'])
-                    ->update(['type' => $type->value]);
-
-                return [
-                    'success' => true,
-                    'content' => $response->body(),
-                    'content_type' => $contentType,
-                    'filename' => "waybill-{$order['order_sn']}",
-                    'type' => $type->value,
-                ];
-            }
-
-            $lastError = $response->json('message') ?? 'Failed to download waybill';
+            return [
+                'success' => true,
+                'content' => $response->body(),
+                'content_type' => $contentType,
+                'filename' => "waybill-{$order['order_sn']}",
+                'type' => $type->value,
+            ];
         }
 
         return [
             'success' => false,
-            'message' => $lastError,
+            'message' => $response->json('message') ?? 'Failed to download waybill',
         ];
     }
 

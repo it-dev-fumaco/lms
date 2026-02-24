@@ -20,19 +20,10 @@ class ShopeeSyncWaybills extends Command
 
     public function handle(ShippingDocument $shippingDocument, ShopeeConnector $shopee): int
     {
-        // Step 1: Find shipping documents that need status check or download
+        // Step 1: Find shipping documents that are still processing
         $pendingDocs = ShippingDocumentModel::query()
             ->where('provider', 'shopee')
-            ->where(function ($query) {
-                $query->where(function ($q) {
-                    // Not yet ready
-                    $q->where('status', '!=', 'ready');
-                })->orWhere(function ($q) {
-                    // Ready but missing file
-                    $q->where('status', 'ready')
-                        ->whereNull('file_path');
-                });
-            })
+            ->where('status', 'processing')
             ->get();
 
         if ($pendingDocs->isEmpty()) {
@@ -41,10 +32,10 @@ class ShopeeSyncWaybills extends Command
             return self::SUCCESS;
         }
 
-        $needsStatusCheck = $pendingDocs->where('status', '!=', 'ready');
-        $readyToDownload = $pendingDocs->where('status', 'ready')->whereNull('file_path');
+        $needsStatusCheck = $pendingDocs;
+        $readyToDownload = collect();
 
-        $this->info("Found {$needsStatusCheck->count()} needing status check, {$readyToDownload->count()} ready to download.");
+        $this->info("Found {$needsStatusCheck->count()} needing status check.");
 
         // Step 2: Batch fetch order details for all pending orders
         $allOrderSns = $pendingDocs->pluck('order_sn')->unique()->values();
