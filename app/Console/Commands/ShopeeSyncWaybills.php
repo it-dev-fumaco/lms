@@ -35,6 +35,18 @@ class ShopeeSyncWaybills extends Command
 
         $this->info("Found {$allOrderSns->count()} orders from Shopee API.");
 
+        // Pick up any records that are ready but never had their file downloaded
+        $readyWithoutFile = ShippingDocumentModel::query()
+            ->where('provider', 'shopee')
+            ->where('status', 'ready')
+            ->whereNull('file_path')
+            ->pluck('order_sn');
+
+        if ($readyWithoutFile->isNotEmpty()) {
+            $this->info("Found {$readyWithoutFile->count()} ready waybills missing files.");
+            $allOrderSns = $allOrderSns->merge($readyWithoutFile)->unique()->values();
+        }
+
         $existingDocs = ShippingDocumentModel::query()
             ->where('provider', 'shopee')
             ->whereIn('order_sn', $allOrderSns->toArray())
