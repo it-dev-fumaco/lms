@@ -30,6 +30,7 @@ class OrderData extends Data
         public array $items,
         public DateTimeInterface $createTime,
         public DateTimeInterface $updateTime,
+        public bool $hasWaybill = false,
     ) {}
 
     public static function fromArray(array $order, ?OrderStatus $status = null): self

@@ -4,6 +4,7 @@ import {
     CheckCircle2,
     Truck,
     Printer,
+    Loader2,
     Bug,
 } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOrderActions } from "./OrderActionsProvider.vue";
+import { ref, onMounted, onUnmounted, computed } from "vue";
 
 const props = defineProps<{
     order: App.Shopee.Data.OrderData;
@@ -28,6 +30,42 @@ const { openConfirmOrderDialog, openShipOrderDialog } = useOrderActions();
 const handleConfirmOrderClick = () => openConfirmOrderDialog(props.order);
 const handleShipOrderClick = () => openShipOrderDialog(props.order);
 const waybillUrl = `/shopee/orders/${props.order.order_sn}/waybill`;
+
+const hasWaybill = ref(props.order.has_waybill);
+const isShippedOrProcessed = computed(() =>
+    ["PROCESSED", "SHIPPED"].includes(props.order.order_status),
+);
+
+let pollInterval: ReturnType<typeof setInterval> | null = null;
+
+onMounted(() => {
+    if (isShippedOrProcessed.value && !hasWaybill.value) {
+        pollInterval = setInterval(async () => {
+            try {
+                const response = await fetch(
+                    `/api/shopee/orders/${props.order.order_sn}/shipping-document-status`,
+                );
+                const data = await response.json();
+
+                if (data.status === "READY") {
+                    hasWaybill.value = true;
+                    if (pollInterval) {
+                        clearInterval(pollInterval);
+                        pollInterval = null;
+                    }
+                }
+            } catch {
+                // Silently retry on next interval
+            }
+        }, 5000);
+    }
+});
+
+onUnmounted(() => {
+    if (pollInterval) {
+        clearInterval(pollInterval);
+    }
+});
 </script>
 
 <template>
@@ -59,13 +97,19 @@ const waybillUrl = `/shopee/orders/${props.order.order_sn}/waybill`;
                 as="a"
                 :href="waybillUrl"
                 target="_blank"
-                v-if="['PROCESSED', 'SHIPPED'].includes(order.order_status)"
+                v-if="isShippedOrProcessed && hasWaybill"
             >
                 <Printer class="mr-2 h-4 w-4" />
                 <span>Print Waybill</span>
             </DropdownMenuItem>
 
-
+            <DropdownMenuItem
+                disabled
+                v-if="isShippedOrProcessed && !hasWaybill"
+            >
+                <Loader2 class="mr-2 h-4 w-4 animate-spin" />
+                <span>Waybill Processing...</span>
+            </DropdownMenuItem>
 
             <DropdownMenuItem @click="emit('debug')">
                 <Bug class="mr-2 h-4 w-4" />
