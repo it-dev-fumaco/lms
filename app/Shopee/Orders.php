@@ -63,6 +63,10 @@ class Orders
             )
         );
 
+        info('shopee:ready-to-ship:order-list', [
+            'response' => $response->json(),
+        ]);
+
         $ids = Collection::make($response->json('response.order_list'))
             ->pluck('order_sn')
             ->reject(fn ($id) => $confirmedOrders->contains('order_number', $id));
@@ -75,13 +79,20 @@ class Orders
             ];
         }
 
+        $detailResponse = $this->shopee->send(
+            new GetOrderDetail(
+                Tokens::accessToken(),
+                $ids->toArray(),
+            )
+        );
+
+        info('shopee:ready-to-ship:order-detail', [
+            'ids' => $ids->toArray(),
+            'response' => $detailResponse->json(),
+        ]);
+
         return [
-            'orders' => $this->shopee->send(
-                new GetOrderDetail(
-                    Tokens::accessToken(),
-                    $ids->toArray(),
-                )
-            )->json('response.order_list', []),
+            'orders' => $detailResponse->json('response.order_list', []),
             'more' => $response->json('response.more', false),
             'next_cursor' => $response->json('response.next_cursor', ''),
         ];
@@ -147,6 +158,11 @@ class Orders
             )
         );
 
+        info('shopee:order-list', [
+            'status' => $status->value,
+            'response' => $response->json(),
+        ]);
+
         $ids = Collection::make($response->json('response.order_list'))
             ->pluck('order_sn');
 
@@ -159,13 +175,20 @@ class Orders
             return ['orders' => [], ...$pagination];
         }
 
+        $detailResponse = $this->shopee->send(
+            new GetOrderDetail(
+                Tokens::accessToken(),
+                $ids->toArray(),
+            )
+        );
+
+        info('shopee:order-detail', [
+            'ids' => $ids->toArray(),
+            'response' => $detailResponse->json(),
+        ]);
+
         return [
-            'orders' => $this->shopee->send(
-                new GetOrderDetail(
-                    Tokens::accessToken(),
-                    $ids->toArray(),
-                )
-            )->json('response.order_list', []),
+            'orders' => $detailResponse->json('response.order_list', []),
             ...$pagination,
         ];
     }
