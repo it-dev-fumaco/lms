@@ -120,9 +120,19 @@ class ShippingDocument
      */
     public function getBulkStatus(array $orders): array
     {
+        $printedOrderSns = ShippingDocumentModel::query()
+            ->where('provider', 'shopee')
+            ->whereIn('order_sn', array_column($orders, 'order_sn'))
+            ->pluck('order_sn')
+            ->all();
+
         $orderList = [];
 
         foreach ($orders as $order) {
+            if (! in_array($order['order_sn'], $printedOrderSns)) {
+                continue;
+            }
+
             foreach ($order['package_list'] as $package) {
                 $orderList[] = [
                     'order_sn' => $order['order_sn'],
@@ -130,8 +140,6 @@ class ShippingDocument
                 ];
             }
         }
-
-        info('getBulkStatus', ['order_list_count' => count($orderList)]);
 
         if (empty($orderList)) {
             return [];
@@ -145,12 +153,6 @@ class ShippingDocument
         );
 
         $resultList = $response->json('response.result_list', []);
-
-        info('getBulkStatus response', [
-            'result_list_count' => count($resultList),
-            'error' => $response->json('error'),
-            'message' => $response->json('message'),
-        ]);
         $statuses = [];
 
         foreach ($resultList as $result) {
