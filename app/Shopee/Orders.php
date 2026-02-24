@@ -8,11 +8,11 @@ use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
 use App\Http\Integrations\Shopee\Requests\GetOrderList;
 use App\Http\Integrations\Shopee\ShopeeConnector;
 use App\Models\OrderStatusChange;
-use App\Models\ShippingDocument;
 use App\Shopee\Data\OrderData;
 use App\Shopee\Enums\OrderStatus;
 use App\Shopee\Facades\Tokens;
 use DateTimeInterface;
+use App\Shopee\Services\ShippingDocument;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -20,6 +20,7 @@ class Orders
 {
     public function __construct(
         private ShopeeConnector $shopee = new ShopeeConnector,
+        private ShippingDocument $shippingDocument = new ShippingDocument,
     ) {}
 
     public function all(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null, string $cursor = '')
@@ -30,15 +31,14 @@ class Orders
             default => $this->allWithoutCustomLogic($status, $from, $to, $cursor),
         };
 
+        $waybillStatuses = in_array($status, [OrderStatus::Shipped, OrderStatus::Completed]) && ! empty($result['orders'])
+            ? $this->shippingDocument->getBulkStatus($result['orders'])
+            : [];
+
         $orders = array_map(fn ($order) => match ($status) {
             OrderStatus::Confirmed => OrderData::fromArray($order, OrderStatus::Confirmed),
-            // OrderStatus::Processed => OrderData::fromArray($order, OrderStatus::Processed),
-            default => OrderData::fromArray($order),
+            default => OrderData::fromArray($order, waybillStatus: $waybillStatuses[$order['order_sn']] ?? null),
         }, $result['orders']);
-
-        if (in_array($status, [OrderStatus::Shipped, OrderStatus::Completed])) {
-            $this->appendWaybillStatus($orders);
-        }
 
         return [
             'orders' => $orders,
@@ -133,22 +133,6 @@ class Orders
             )->json('response.order_list'),
             ...$pagination,
         ];
-    }
-
-    private function appendWaybillStatus(array &$orders): void
-    {
-        $orderSns = collect($orders)->map(fn ($o) => $o->orderSn);
-
-        $waybillOrderSns = ShippingDocument::query()
-            ->where('provider', 'shopee')
-            ->whereIn('order_sn', $orderSns->toArray())
-            ->whereNotNull('file_path')
-            ->pluck('order_sn')
-            ->flip();
-
-        foreach ($orders as $order) {
-            $order->hasWaybill = $waybillOrderSns->has($order->orderSn);
-        }
     }
 
     private function allWithoutCustomLogic(OrderStatus $status, ?DateTimeInterface $from = null, ?DateTimeInterface $to = null, string $cursor = '')

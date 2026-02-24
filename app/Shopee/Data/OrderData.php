@@ -30,10 +30,10 @@ class OrderData extends Data
         public array $items,
         public DateTimeInterface $createTime,
         public DateTimeInterface $updateTime,
-        public bool $hasWaybill = false,
+        public ?string $waybillStatus = null,
     ) {}
 
-    public static function fromArray(array $order, ?OrderStatus $status = null): self
+    public static function fromArray(array $order, ?OrderStatus $status = null, ?string $waybillStatus = null): self
     {
         return new self(
             orderSn: $order['order_sn'],
@@ -50,6 +50,7 @@ class OrderData extends Data
             items: array_map(fn ($attrs) => OrderItemData::fromArray($attrs), $order['item_list']),
             createTime: Date::createFromTimestamp($order['create_time'] ?? null),
             updateTime: Date::createFromTimestamp($order['update_time'] ?? null),
+            waybillStatus: $waybillStatus,
         );
     }
 }
