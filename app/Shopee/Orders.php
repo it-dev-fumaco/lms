@@ -189,7 +189,7 @@ class Orders
     {
         return Cache::remember(
             "shopee:order-count:{$status->value}",
-            now()->addHour(),
+            now()->addMinutes(5),
             fn () => match ($status) {
                 OrderStatus::ReadyToShip => $this->countReadyToShip($from, $to),
                 OrderStatus::Confirmed => $this->countConfirmed($from, $to),
