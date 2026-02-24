@@ -147,7 +147,7 @@ const firstPageUrl = computed(() => {
                             size="sm"
                             v-if="!isFirstPage"
                         >
-                            <Link :href="firstPageUrl">First page</Link>
+                            <Link :href="firstPageUrl" preserve-state>First page</Link>
                         </Button>
                         <span v-else />
 
@@ -157,7 +157,7 @@ const firstPageUrl = computed(() => {
                             size="sm"
                             v-if="nextPageUrl"
                         >
-                            <Link :href="nextPageUrl">Next page</Link>
+                            <Link :href="nextPageUrl" preserve-state>Next page</Link>
                         </Button>
                     </div>
                 </div>

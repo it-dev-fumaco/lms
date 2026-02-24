@@ -24,14 +24,21 @@ class ShopeeCreateWaybills extends Command
         $from = now()->subDays(15);
         $to = now();
 
-        // Step 1: Gather all order SNs from Shopee API
+        // Step 1: Gather all order SNs from Shopee API (paginate through all results)
         $allOrderSns = collect();
 
         foreach ([OrderStatus::Shipped, OrderStatus::Completed] as $status) {
-            $orderData = $orders->all($status, $from, $to);
-            $allOrderSns = $allOrderSns->merge(
-                collect($orderData)->map(fn ($o) => $o->orderSn)
-            );
+            $cursor = '';
+
+            do {
+                $result = $orders->all($status, $from, $to, $cursor);
+
+                $allOrderSns = $allOrderSns->merge(
+                    collect($result['orders'])->map(fn ($o) => $o->orderSn)
+                );
+
+                $cursor = $result['next_cursor'] ?? '';
+            } while (! empty($result['more']));
         }
 
         $allOrderSns = $allOrderSns->unique()->values();
