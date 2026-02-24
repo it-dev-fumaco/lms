@@ -62,15 +62,20 @@ class ShopeeSyncWaybills extends Command
                         ->first();
                 }
 
-                if ($doc->status !== 'ready') {
+                if (! $doc || $doc->status !== 'ready') {
                     $this->line("  Checking status for {$orderSn}...");
-                    $status = $shippingDocument->getStatus($order);
+                    $statusResult = $shippingDocument->getStatus($order);
 
-                    if ($status['status'] !== 'READY') {
-                        $this->warn("  {$orderSn}: status is {$status['status']}, skipping download.");
+                    if ($statusResult['status'] !== 'READY') {
+                        $this->warn("  {$orderSn}: status is {$statusResult['status']}, skipping download.");
 
                         continue;
                     }
+
+                    $doc = ShippingDocumentModel::query()
+                        ->where('provider', 'shopee')
+                        ->where('order_sn', $orderSn)
+                        ->first();
                 }
 
                 $this->line("  Downloading waybill for {$orderSn}...");
