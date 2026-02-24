@@ -6,6 +6,7 @@ namespace App\Shopee\Services;
 
 use App\Http\Integrations\Shopee\Requests\CreateShippingDocument;
 use App\Http\Integrations\Shopee\Requests\DownloadShippingDocument;
+use App\Http\Integrations\Shopee\Requests\GetMassTrackingNumber;
 use App\Http\Integrations\Shopee\Requests\GetShippingDocumentResult;
 use App\Http\Integrations\Shopee\Requests\GetTrackingNumber;
 use App\Http\Integrations\Shopee\ShopeeConnector;
@@ -168,6 +169,88 @@ class ShippingDocument
         }
 
         return $statuses;
+    }
+
+    /**
+     * Get tracking numbers for multiple packages in a single API call.
+     *
+     * @param  array[]  $orders  Raw order arrays, each with 'order_sn' and 'package_list'
+     * @return array<string, string>  Map of "order_sn:package_number" => tracking_number
+     */
+    public function getMassTrackingNumbers(array $orders): array
+    {
+        $packageList = [];
+
+        foreach ($orders as $order) {
+            foreach ($order['package_list'] as $package) {
+                $packageList[] = [
+                    'order_sn' => $order['order_sn'],
+                    'package_number' => $package['package_number'],
+                ];
+            }
+        }
+
+        $trackingNumbers = [];
+
+        foreach (array_chunk($packageList, 50) as $chunk) {
+            $response = $this->shopee->send(
+                new GetMassTrackingNumber(
+                    Tokens::accessToken(),
+                    $chunk,
+                )
+            );
+
+            $list = $response->json('response.mass_tracking_number_list', []);
+
+            foreach ($list as $item) {
+                $key = $item['order_sn'].':'.$item['package_number'];
+                $trackingNumbers[$key] = $item['tracking_number'] ?? null;
+            }
+        }
+
+        return $trackingNumbers;
+    }
+
+    /**
+     * Bulk create shipping documents for multiple orders.
+     * Uses mass tracking number lookup + single create call.
+     *
+     * @param  array[]  $orders  Raw order arrays, each with 'order_sn' and 'package_list'
+     * @return array  API response
+     */
+    public function bulkCreate(array $orders): array
+    {
+        $trackingNumbers = $this->getMassTrackingNumbers($orders);
+
+        $orderList = [];
+
+        foreach ($orders as $order) {
+            foreach ($order['package_list'] as $package) {
+                $key = $order['order_sn'].':'.$package['package_number'];
+
+                $orderList[] = [
+                    'order_sn' => $order['order_sn'],
+                    'package_number' => $package['package_number'],
+                    'tracking_number' => $trackingNumbers[$key] ?? '',
+                ];
+            }
+        }
+
+        $response = $this->shopee->send(
+            new CreateShippingDocument(
+                Tokens::accessToken(),
+                $orderList,
+            )
+        );
+
+        foreach ($orders as $order) {
+            ShippingDocumentModel::updateOrCreate(
+                ['provider' => 'shopee', 'order_sn' => $order['order_sn']],
+                ['status' => 'processing'],
+            );
+        }
+
+        return $response->json();
     }
 
     public function download(array $order): array
