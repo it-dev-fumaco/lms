@@ -17,14 +17,17 @@ class IndexAction
         info('GET /shopee/orders', ['status' => $request->query('status')]);
 
         $status = $request->query('status', OrderStatus::ReadyToShip->query());
+        $cursor = $request->query('cursor', '');
 
         return inertia('shopee/orders/index', [
             'status' => $status,
+            'cursor' => $cursor,
 
-            'orders' => Inertia::defer(fn () => Orders::all(
+            'paginated_orders' => Inertia::defer(fn () => Orders::all(
                 OrderStatus::tryFromQuery($status),
                 Date::now()->subDays(14),
                 Date::now(),
+                $cursor,
             )),
         ]);
     }

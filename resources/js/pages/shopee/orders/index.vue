@@ -14,9 +14,14 @@ defineOptions({
     layout: AppLayout,
 });
 
-defineProps<{
+const $props = defineProps<{
     status?: string;
-    orders?: App.Shopee.Data.OrderData[];
+    cursor?: string;
+    paginated_orders?: {
+        orders: App.Shopee.Data.OrderData[];
+        more: boolean;
+        next_cursor: string;
+    };
 }>();
 
 const { setPageBreadcrumbs } = useAppLayout();
@@ -50,6 +55,25 @@ onMounted(() => {
             counts[value] = null;
         }
     });
+});
+
+const isFirstPage = computed(() => !$props.cursor);
+
+const nextPageUrl = computed(() => {
+    if (!$props.paginated_orders?.more) return null;
+
+    const params = new URLSearchParams();
+    if ($props.status) params.set("status", $props.status);
+    params.set("cursor", $props.paginated_orders.next_cursor);
+
+    return `?${params.toString()}`;
+});
+
+const firstPageUrl = computed(() => {
+    const params = new URLSearchParams();
+    if ($props.status) params.set("status", $props.status);
+
+    return `?${params.toString()}`;
 });
 </script>
 
@@ -90,7 +114,7 @@ onMounted(() => {
                 </Link>
             </div>
 
-            <Deferred data="orders">
+            <Deferred data="paginated_orders">
                 <template #fallback>
                     <div class="space-y-4">
                         <Skeleton class="h-32 bg-gray-200 rounded" />
@@ -101,10 +125,41 @@ onMounted(() => {
 
                 <div class="space-y-4">
                     <OrderRow
-                        v-for="order in orders"
+                        v-for="order in paginated_orders?.orders"
                         :key="order.order_sn"
                         :order="order"
                     />
+
+                    <div
+                        v-if="!paginated_orders?.orders?.length"
+                        class="text-center text-muted-foreground py-8"
+                    >
+                        No orders found.
+                    </div>
+
+                    <div
+                        v-if="paginated_orders?.orders?.length"
+                        class="flex items-center justify-between pt-4"
+                    >
+                        <Button
+                            as-child
+                            variant="outline"
+                            size="sm"
+                            v-if="!isFirstPage"
+                        >
+                            <Link :href="firstPageUrl">First page</Link>
+                        </Button>
+                        <span v-else />
+
+                        <Button
+                            as-child
+                            variant="outline"
+                            size="sm"
+                            v-if="nextPageUrl"
+                        >
+                            <Link :href="nextPageUrl">Next page</Link>
+                        </Button>
+                    </div>
                 </div>
             </Deferred>
         </div>

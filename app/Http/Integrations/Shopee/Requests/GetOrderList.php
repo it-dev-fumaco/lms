@@ -20,6 +20,7 @@ class GetOrderList extends Request
         private OrderStatus $status,
         private DateTimeInterface $from,
         private DateTimeInterface $to,
+        private string $cursor = '',
     ) {}
 
     public function resolveEndpoint(): string
@@ -62,6 +63,7 @@ class GetOrderList extends Request
             // 'time_from' => 1757498669,
             // 'time_to' => 1758017071,
             'page_size' => 20,
+            'cursor' => $this->cursor,
             'order_status' => $this->status->value,
         ];
     }
