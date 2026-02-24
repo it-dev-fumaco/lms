@@ -72,10 +72,6 @@ const showWaybillStatus = computed(() => $props.order.waybill_status != null);
                         <FileCheck class="h-3.5 w-3.5" />
                         <span>Ready</span>
                     </div>
-                    <div v-else-if="order.waybill_status === 'FAILED'" class="flex items-center gap-1 text-destructive">
-                        <CircleX class="h-3.5 w-3.5" />
-                        <span>Failed</span>
-                    </div>
                     <div v-else class="flex items-center gap-1 text-muted-foreground">
                         <Loader2 class="h-3.5 w-3.5 animate-spin" />
                         <span>Processing</span>
