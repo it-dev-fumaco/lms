@@ -198,6 +198,13 @@ class Orders
         );
     }
 
+    public static function clearCountCache(): void
+    {
+        foreach (OrderStatus::cases() as $status) {
+            Cache::forget("shopee:order-count:{$status->value}");
+        }
+    }
+
     private function countReadyToShip(?DateTimeInterface $from = null, ?DateTimeInterface $to = null): int
     {
         $confirmedOrders = OrderStatusChange::query()

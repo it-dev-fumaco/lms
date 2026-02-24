@@ -8,6 +8,7 @@ use App\Events\Shopee\OrderShipped;
 use App\Models\OrderStatusChange;
 use App\Services\ERPService;
 use App\Shopee\Facades\Tokens;
+use App\Shopee\Orders;
 use Illuminate\Support\Facades\Http;
 
 class StoreAction
@@ -77,6 +78,8 @@ class StoreAction
             ]);
 
             OrderShipped::dispatch($id);
+
+            Orders::clearCountCache();
 
             return redirect()->back()->with('success', 'Order shipped successfully');
         } catch (\Throwable $th) {

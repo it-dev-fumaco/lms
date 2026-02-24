@@ -22,7 +22,7 @@ class ShowAction
 
     public function __invoke(Request $request)
     {
-        $period = $request->query('period', '24h');
+        $period = $request->query('period', '6h');
         $page = max(0, (int) $request->query('page', 0));
 
         if (! isset(self::PERIODS[$period])) {

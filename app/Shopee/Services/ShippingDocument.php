@@ -152,6 +152,11 @@ class ShippingDocument
             )
         );
 
+        info('shopee:bulk-status', [
+            'order_list' => $orderList,
+            'response' => $response->json(),
+        ]);
+
         $resultList = $response->json('response.result_list', []);
         $statuses = [];
 

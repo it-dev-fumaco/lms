@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Shopee\OrderConfirmation;
 
+use App\Shopee\Orders;
 use App\Shopee\Services\OrderConfirmation;
 
 class StoreAction
@@ -16,6 +17,8 @@ class StoreAction
 
         try {
             $confirmOrder($id);
+
+            Orders::clearCountCache();
 
             return redirect()->back()->with('success', 'Order confirmed');
         } catch (\Throwable $th) {

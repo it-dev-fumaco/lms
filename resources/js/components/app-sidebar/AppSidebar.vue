@@ -63,6 +63,10 @@ const data = {
                     title: "Settings",
                     url: "/shopee/settings",
                 },
+                {
+                    title: "Debug",
+                    url: "/shopee/debug",
+                },
             ],
         },
     ],
