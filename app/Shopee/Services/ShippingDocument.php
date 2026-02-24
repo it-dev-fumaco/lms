@@ -120,16 +120,26 @@ class ShippingDocument
      */
     public function getBulkStatus(array $orders): array
     {
-        $printedOrderSns = ShippingDocumentModel::query()
+        $localDocs = ShippingDocumentModel::query()
             ->where('provider', 'shopee')
             ->whereIn('order_sn', array_column($orders, 'order_sn'))
-            ->pluck('order_sn')
-            ->all();
+            ->get()
+            ->keyBy('order_sn');
 
+        $statuses = [];
         $orderList = [];
 
         foreach ($orders as $order) {
-            if (! in_array($order['order_sn'], $printedOrderSns)) {
+            $doc = $localDocs[$order['order_sn']] ?? null;
+
+            if (! $doc) {
+                continue;
+            }
+
+            // Already ready locally — no need to ask the API
+            if ($doc->status === 'ready') {
+                $statuses[$order['order_sn']] = 'READY';
+
                 continue;
             }
 
@@ -142,7 +152,7 @@ class ShippingDocument
         }
 
         if (empty($orderList)) {
-            return [];
+            return $statuses;
         }
 
         $response = $this->shopee->send(
@@ -152,13 +162,24 @@ class ShippingDocument
             )
         );
 
-        info('shopee:bulk-status', [
-            'order_list' => $orderList,
-            'response' => $response->json(),
-        ]);
+        // If the API errors (e.g. some orders haven't been printed yet),
+        // return what we know locally instead of failing entirely
+        if ($response->json('error')) {
+            info('shopee:bulk-status:error', [
+                'error' => $response->json('error'),
+                'message' => $response->json('message'),
+            ]);
+
+            foreach ($localDocs as $orderSn => $doc) {
+                if (! isset($statuses[$orderSn])) {
+                    $statuses[$orderSn] = 'PROCESSING';
+                }
+            }
+
+            return $statuses;
+        }
 
         $resultList = $response->json('response.result_list', []);
-        $statuses = [];
 
         foreach ($resultList as $result) {
             $orderSn = $result['order_sn'];
