@@ -81,7 +81,7 @@ class Orders
                     Tokens::accessToken(),
                     $ids->toArray(),
                 )
-            )->json('response.order_list'),
+            )->json('response.order_list', []),
             'more' => $response->json('response.more', false),
             'next_cursor' => $response->json('response.next_cursor', ''),
         ];
@@ -130,7 +130,7 @@ class Orders
                     Tokens::accessToken(),
                     $ids->toArray(),
                 )
-            )->json('response.order_list'),
+            )->json('response.order_list', []),
             ...$pagination,
         ];
     }
@@ -165,7 +165,7 @@ class Orders
                     Tokens::accessToken(),
                     $ids->toArray(),
                 )
-            )->json('response.order_list'),
+            )->json('response.order_list', []),
             ...$pagination,
         ];
     }
