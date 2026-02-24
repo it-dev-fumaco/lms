@@ -22,6 +22,7 @@ const props = defineProps<{
         endpoint: string;
         status_code: number | null;
         duration_ms: number;
+        source: string;
         created_at: string;
     }[];
 }>();
@@ -120,6 +121,7 @@ setPageBreadcrumbs([
                             <tr class="border-b text-left">
                                 <th class="pb-2 font-medium">Endpoint</th>
                                 <th class="pb-2 font-medium">Method</th>
+                                <th class="pb-2 font-medium">Source</th>
                                 <th class="pb-2 font-medium text-right">Status</th>
                                 <th class="pb-2 font-medium text-right">Duration</th>
                                 <th class="pb-2 font-medium text-right">Time</th>
@@ -133,6 +135,7 @@ setPageBreadcrumbs([
                             >
                                 <td class="py-2 font-mono text-xs">{{ req.endpoint }}</td>
                                 <td class="py-2">{{ req.method }}</td>
+                                <td class="py-2 uppercase text-xs">{{ req.source }}</td>
                                 <td class="py-2 text-right">
                                     <span
                                         :class="{
@@ -149,7 +152,7 @@ setPageBreadcrumbs([
                                 </td>
                             </tr>
                             <tr v-if="!recent_requests.length">
-                                <td colspan="5" class="py-4 text-center text-muted-foreground">
+                                <td colspan="6" class="py-4 text-center text-muted-foreground">
                                     No requests logged yet.
                                 </td>
                             </tr>

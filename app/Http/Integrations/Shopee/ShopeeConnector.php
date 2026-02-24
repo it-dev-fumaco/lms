@@ -49,6 +49,7 @@ class ShopeeConnector extends Connector
                 'endpoint' => $uri->getPath(),
                 'status_code' => $response->status(),
                 'duration_ms' => $durationMs,
+                'source' => app()->runningInConsole() ? 'cli' : 'http',
             ]);
         });
     }
