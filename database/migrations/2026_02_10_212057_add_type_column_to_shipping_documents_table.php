@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::connection('local')->table('shipping_documents', function (Blueprint $table) {
+        Schema::connection('local')->table('tabLMS Shipping Documents', function (Blueprint $table) {
             $table->string('type')->nullable()->after('status');
         });
 
