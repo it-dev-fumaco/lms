@@ -36,7 +36,9 @@ class ShowAction
 
         $labels = $this->generateLabels($start, $end, $config['bucket']);
 
-        $bucketExpr = "date_format(from_unixtime(floor(unix_timestamp(created_at) / {$config['bucket']}) * {$config['bucket']}), '%Y-%m-%d %H:%i')";
+        $startStr = $start->format('Y-m-d H:i:s');
+        $bucket = $config['bucket'];
+        $bucketExpr = "date_format(date_add('{$startStr}', interval floor(timestampdiff(second, '{$startStr}', created_at) / {$bucket}) * {$bucket} second), '%Y-%m-%d %H:%i')";
 
         $rows = ApiRequestLog::query()
             ->select('source', 'endpoint', DB::raw("$bucketExpr as bucket"), DB::raw('count(*) as count'))
