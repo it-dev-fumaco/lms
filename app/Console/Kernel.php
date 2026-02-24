@@ -28,7 +28,7 @@ class Kernel extends ConsoleKernel
         //
         $schedule->command('shopee:access-token:refresh')->everyTenMinutes();
         $schedule->command('shopee:create-waybills')->everyFifteenMinutes()->withoutOverlapping();
-        $schedule->command('shopee:sync-waybills')->everyFifteenMinutes()->withoutOverlapping();
+        // $schedule->command('shopee:sync-waybills')->everyFifteenMinutes()->withoutOverlapping();
     }
 
     /**
