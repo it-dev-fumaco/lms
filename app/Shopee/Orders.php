@@ -31,9 +31,19 @@ class Orders
             default => $this->allWithoutCustomLogic($status, $from, $to, $cursor),
         };
 
-        $waybillStatuses = in_array($status, [OrderStatus::Shipped, OrderStatus::Completed]) && ! empty($result['orders'])
+        $shouldFetchWaybill = in_array($status, [OrderStatus::Shipped, OrderStatus::Completed]) && ! empty($result['orders']);
+
+        info('waybill check', [
+            'status' => $status->value,
+            'should_fetch' => $shouldFetchWaybill,
+            'order_count' => count($result['orders']),
+        ]);
+
+        $waybillStatuses = $shouldFetchWaybill
             ? $this->shippingDocument->getBulkStatus($result['orders'])
             : [];
+
+        info('waybill statuses', ['statuses' => $waybillStatuses]);
 
         $orders = array_map(fn ($order) => match ($status) {
             OrderStatus::Confirmed => OrderData::fromArray($order, OrderStatus::Confirmed),
