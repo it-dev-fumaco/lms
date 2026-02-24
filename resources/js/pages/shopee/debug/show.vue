@@ -118,11 +118,12 @@ function buildCrosshairTemplate(
     datasets: { endpoint: string; data: number[] }[],
 ) {
     return (d: ChartRecord) => {
-        const label = formatLabel(props.chart.labels[d.x]);
+        const idx = Math.round(d.x);
+        const label = formatLabel(props.chart.labels[idx]);
         const lines = datasets
             .map(
                 (ds, j) =>
-                    `<span style="color:${COLORS[j % COLORS.length]}">\u25CF</span> ${ds.endpoint}: <b>${d[`y${j}`]}</b>`,
+                    `<span style="color:${COLORS[j % COLORS.length]}">\u25CF</span> ${ds.endpoint}: <b>${ds.data[idx] ?? 0}</b>`,
             )
             .join("<br>");
         return `<div style="font-size:12px"><b>${label}</b><br>${lines}</div>`;
