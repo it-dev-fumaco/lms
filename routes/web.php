@@ -32,6 +32,7 @@ Route::middleware(['throttle:global', 'session_auth', HandleInertiaRequests::cla
     Route::get('/shopee/orders/{order}/shipping-parameters', Shopee\OrderShippingParameters\IndexAction::class);
     Route::get('/shopee/orders/{order}/waybill', Shopee\OrderWaybill\ShowAction::class);
 
+    Route::get('/shopee/debug', Shopee\Debug\ShowAction::class);
 });
 
 Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], function () {
