@@ -252,6 +252,7 @@ class Orders
                     $from,
                     $to,
                     $cursor,
+                    pageSize: 100,
                 )
             );
 
