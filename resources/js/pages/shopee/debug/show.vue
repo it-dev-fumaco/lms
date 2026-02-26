@@ -148,6 +148,24 @@ const xAccessor = (d: ChartRecord) => d.x;
 const tickFormat = (tick: number) =>
     props.chart.labels[tick] ? formatLabel(props.chart.labels[tick]) : "";
 
+const totalRequests = computed(() =>
+    props.requests_by_endpoint.reduce((sum, row) => sum + row.count, 0),
+);
+
+const httpTotal = computed(() =>
+    props.chart.http.reduce(
+        (sum, ds) => sum + ds.data.reduce((s, v) => s + v, 0),
+        0,
+    ),
+);
+
+const cliTotal = computed(() =>
+    props.chart.cli.reduce(
+        (sum, ds) => sum + ds.data.reduce((s, v) => s + v, 0),
+        0,
+    ),
+);
+
 const rangeDisplay = computed(() => {
     const start = new Date(props.range_start);
     const end = new Date(props.range_end);
@@ -242,6 +260,34 @@ onUnmounted(() => {
             </CardContent>
         </Card>
 
+        <!-- Metrics -->
+        <div class="grid grid-cols-3 gap-4">
+            <Card>
+                <CardHeader class="pb-2">
+                    <CardTitle class="text-sm font-medium text-muted-foreground">Total Requests</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div class="text-2xl font-bold">{{ totalRequests.toLocaleString() }}</div>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader class="pb-2">
+                    <CardTitle class="text-sm font-medium text-muted-foreground">HTTP Requests</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div class="text-2xl font-bold">{{ httpTotal.toLocaleString() }}</div>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader class="pb-2">
+                    <CardTitle class="text-sm font-medium text-muted-foreground">CLI Requests</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div class="text-2xl font-bold">{{ cliTotal.toLocaleString() }}</div>
+                </CardContent>
+            </Card>
+        </div>
+
         <!-- HTTP chart -->
         <Card>
             <CardHeader>
@@ -265,7 +311,7 @@ onUnmounted(() => {
                             <span class="font-mono">{{ ds.endpoint }}</span>
                         </span>
                     </div>
-                    <div class="h-72">
+                    <div class="h-72" :key="`http-${period}-${page}`">
                         <VisXYContainer :data="httpData" :padding="{ top: 5, bottom: 5 }">
                             <VisLine
                                 :x="xAccessor"
@@ -312,7 +358,7 @@ onUnmounted(() => {
                             <span class="font-mono">{{ ds.endpoint }}</span>
                         </span>
                     </div>
-                    <div class="h-72">
+                    <div class="h-72" :key="`cli-${period}-${page}`">
                         <VisXYContainer :data="cliData" :padding="{ top: 5, bottom: 5 }">
                             <VisLine
                                 :x="xAccessor"
