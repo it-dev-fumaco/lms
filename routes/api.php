@@ -25,7 +25,7 @@ Route::get('/shopee/orders-count', Shopee\Api\OrdersCount\ShowAction::class);
 Route::get('/shopee/orders/{order}/shipping-document-status', Shopee\OrderShippingDocumentStatus\ShowAction::class);
 
 Route::middleware('session_auth')->group(function () {
-    Route::post('/shopee/debug/orders/{order}/create-waybill', Shopee\Debug\CreateWaybillAction::class);
-    Route::post('/shopee/debug/orders/{order}/get-status', Shopee\Debug\GetWaybillStatusAction::class);
-    Route::post('/shopee/debug/orders/{order}/download-waybill', Shopee\Debug\DownloadWaybillAction::class);
+    Route::get('/shopee/debug/orders/{order}/create-waybill', Shopee\Debug\CreateWaybillAction::class);
+    Route::get('/shopee/debug/orders/{order}/get-status', Shopee\Debug\GetWaybillStatusAction::class);
+    Route::get('/shopee/debug/orders/{order}/download-waybill', Shopee\Debug\DownloadWaybillAction::class);
 });

@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useOrderActions } from "./OrderActionsProvider.vue";
 import { usePage } from "@inertiajs/vue3";
-import { ref, computed } from "vue";
+import { computed } from "vue";
 
 const props = defineProps<{
     order: App.Shopee.Data.OrderData;
@@ -32,7 +32,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     debug: [];
-    "debug-api": [data: unknown];
 }>();
 
 const { openConfirmOrderDialog, openShipOrderDialog } = useOrderActions();
@@ -57,34 +56,7 @@ const shippingDocumentTypes = [
     { label: "Thermal Unpackaged Label", value: "THERMAL_UNPACKAGED_LABEL" },
 ];
 
-const debugLoading = ref(false);
-
-async function debugApiCall(url: string, body?: Record<string, unknown>) {
-    debugLoading.value = true;
-    try {
-        const response = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: body ? JSON.stringify(body) : undefined,
-        });
-        const data = await response.json();
-        emit("debug-api", data);
-    } catch (error) {
-        emit("debug-api", { error: String(error) });
-    } finally {
-        debugLoading.value = false;
-    }
-}
-
-const debugCreateWaybill = (type: string) =>
-    debugApiCall(`/api/shopee/debug/orders/${props.order.order_sn}/create-waybill`, { type });
-
-const debugGetStatus = () =>
-    debugApiCall(`/api/shopee/debug/orders/${props.order.order_sn}/get-status`);
-
-const debugDownloadWaybill = (type: string) =>
-    debugApiCall(`/api/shopee/debug/orders/${props.order.order_sn}/download-waybill`, { type });
-
+const debugBase = `/api/shopee/debug/orders/${props.order.order_sn}`;
 </script>
 
 <template>
@@ -148,14 +120,20 @@ const debugDownloadWaybill = (type: string) =>
                         <DropdownMenuItem
                             v-for="type in shippingDocumentTypes"
                             :key="type.value"
-                            @click="debugCreateWaybill(type.value)"
+                            as="a"
+                            :href="`${debugBase}/create-waybill?type=${type.value}`"
+                            target="_blank"
                         >
                             {{ type.label }}
                         </DropdownMenuItem>
                     </DropdownMenuSubContent>
                 </DropdownMenuSub>
 
-                <DropdownMenuItem @click="debugGetStatus">
+                <DropdownMenuItem
+                    as="a"
+                    :href="`${debugBase}/get-status`"
+                    target="_blank"
+                >
                     <Search class="mr-2 h-4 w-4" />
                     <span>Get Status</span>
                 </DropdownMenuItem>
@@ -169,7 +147,9 @@ const debugDownloadWaybill = (type: string) =>
                         <DropdownMenuItem
                             v-for="type in shippingDocumentTypes"
                             :key="type.value"
-                            @click="debugDownloadWaybill(type.value)"
+                            as="a"
+                            :href="`${debugBase}/download-waybill?type=${type.value}`"
+                            target="_blank"
                         >
                             {{ type.label }}
                         </DropdownMenuItem>
