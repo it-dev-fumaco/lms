@@ -20,7 +20,22 @@ class DownloadAction
             'order_sns.*' => ['required', 'string'],
         ]);
 
-        $rawOrders = $orders->findByIds($request->input('order_sns'));
+        $orderSns = $request->input('order_sns');
+
+        info('shopee:mass-waybill:download-request', [
+            'order_sns' => $orderSns,
+        ]);
+
+        try {
+            $rawOrders = $orders->findByIds($orderSns);
+        } catch (\Throwable $e) {
+            info('shopee:mass-waybill:download-find-failed', [
+                'error' => $e->getMessage(),
+                'order_sns' => $orderSns,
+            ]);
+
+            return response()->json(['message' => 'Failed to fetch order details.'], 500);
+        }
 
         $orderList = [];
 
@@ -37,21 +52,43 @@ class DownloadAction
             return response()->json(['message' => 'No packages found for the given orders.'], 422);
         }
 
-        $response = $shopee->send(
-            new DownloadShippingDocument(
-                Tokens::accessToken(),
-                $orderList,
-                ShippingDocumentType::ThermalAirWaybill,
-            )
-        );
+        try {
+            $response = $shopee->send(
+                new DownloadShippingDocument(
+                    Tokens::accessToken(),
+                    $orderList,
+                    ShippingDocumentType::ThermalAirWaybill,
+                )
+            );
+        } catch (\Throwable $e) {
+            info('shopee:mass-waybill:download-api-failed', [
+                'error' => $e->getMessage(),
+                'order_sns' => $orderSns,
+            ]);
+
+            return response()->json(['message' => 'Shopee API error: '.$e->getMessage()], 500);
+        }
 
         $contentType = $response->header('Content-Type') ?? '';
 
         if (str_contains($contentType, 'application/json')) {
-            return response()->json([
-                'message' => $response->json('message') ?? 'Failed to download waybills',
-            ], 422);
+            $error = $response->json('error');
+            $message = $response->json('message') ?? 'Failed to download waybills';
+
+            info('shopee:mass-waybill:download-api-error', [
+                'error' => $error,
+                'message' => $message,
+                'order_sns' => $orderSns,
+            ]);
+
+            return response()->json(['message' => $message], 422);
         }
+
+        info('shopee:mass-waybill:download-success', [
+            'order_count' => count($orderSns),
+            'package_count' => count($orderList),
+            'content_length' => strlen($response->body()),
+        ]);
 
         return response($response->body(), 200, [
             'Content-Type' => 'application/pdf',

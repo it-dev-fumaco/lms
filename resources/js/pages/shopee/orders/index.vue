@@ -125,7 +125,7 @@ const toggleAll = () => {
 
 const showWaybillDialog = ref(false);
 const waybillLoading = ref(false);
-const waybillDownloading = ref(false);
+const waybillDownloading = ref<string | null>(null); // tracks which carrier is downloading
 const waybillResult = ref<{
     ready: string[];
     processing: string[];
@@ -133,6 +133,24 @@ const waybillResult = ref<{
 } | null>(null);
 const waybillError = ref<string | null>(null);
 const downloadSummary = ref<string | null>(null);
+
+// Group ready order_sns by shipping_carrier using page data
+const readyByCarrier = computed(() => {
+    if (!waybillResult.value?.ready.length) return {};
+
+    const allOrders = $props.paginated_orders?.orders ?? [];
+    const groups: Record<string, string[]> = {};
+
+    for (const sn of waybillResult.value.ready) {
+        const order = allOrders.find((o) => o.order_sn === sn);
+        const carrier = order?.shipping_carrier || "Unknown";
+
+        if (!groups[carrier]) groups[carrier] = [];
+        groups[carrier].push(sn);
+    }
+
+    return groups;
+});
 
 function getCsrfToken(): string {
     const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
@@ -171,10 +189,10 @@ const openWaybillDialog = async () => {
     }
 };
 
-const downloadWaybills = async () => {
-    if (!waybillResult.value?.ready.length) return;
+const downloadWaybills = async (carrier: string, orderSns: string[]) => {
+    if (!orderSns.length) return;
 
-    waybillDownloading.value = true;
+    waybillDownloading.value = carrier;
 
     try {
         const response = await fetch("/shopee/mass-waybill/download", {
@@ -184,9 +202,7 @@ const downloadWaybills = async () => {
                 Accept: "application/pdf",
                 "X-XSRF-TOKEN": getCsrfToken(),
             },
-            body: JSON.stringify({
-                order_sns: waybillResult.value.ready,
-            }),
+            body: JSON.stringify({ order_sns: orderSns }),
         });
 
         if (!response.ok) {
@@ -205,11 +221,10 @@ const downloadWaybills = async () => {
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 10000);
 
-        const ready = waybillResult.value.ready.length;
-        const processing = waybillResult.value.processing.length;
-        const triggered = waybillResult.value.triggered.length;
+        const processing = waybillResult.value?.processing.length ?? 0;
+        const triggered = waybillResult.value?.triggered.length ?? 0;
 
-        const parts: string[] = [`Downloaded ${ready}`];
+        const parts: string[] = [`Downloaded ${orderSns.length} (${carrier})`];
         if (processing > 0) parts.push(`${processing} still processing`);
         if (triggered > 0) parts.push(`${triggered} creation triggered`);
 
@@ -217,7 +232,7 @@ const downloadWaybills = async () => {
     } catch (e: any) {
         waybillError.value = e.message ?? "Download failed";
     } finally {
-        waybillDownloading.value = false;
+        waybillDownloading.value = null;
     }
 };
 </script>
@@ -384,7 +399,7 @@ const downloadWaybills = async () => {
                             {{ downloadSummary }}
                         </div>
 
-                        <div class="flex justify-end gap-3 pt-2">
+                        <div class="flex flex-wrap justify-end gap-3 pt-2">
                             <Button
                                 variant="secondary"
                                 @click="showWaybillDialog = false"
@@ -392,11 +407,13 @@ const downloadWaybills = async () => {
                                 Close
                             </Button>
                             <Button
-                                :disabled="!waybillResult.ready.length || waybillDownloading"
-                                @click="downloadWaybills"
+                                v-for="(sns, carrier) in readyByCarrier"
+                                :key="carrier"
+                                :disabled="waybillDownloading !== null"
+                                @click="downloadWaybills(carrier as string, sns)"
                             >
-                                <Loader2 v-if="waybillDownloading" class="h-4 w-4 mr-1.5 animate-spin" />
-                                Download ({{ waybillResult.ready.length }})
+                                <Loader2 v-if="waybillDownloading === carrier" class="h-4 w-4 mr-1.5 animate-spin" />
+                                Download {{ carrier }} ({{ sns.length }})
                             </Button>
                         </div>
                     </template>

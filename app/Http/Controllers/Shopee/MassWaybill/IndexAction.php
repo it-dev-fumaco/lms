@@ -42,9 +42,32 @@ class IndexAction
             }
         }
 
+        info('shopee:mass-waybill:categorized', [
+            'ready' => count($ready),
+            'processing' => count($processing),
+            'no_record' => count($noRecord),
+        ]);
+
         // Single GetOrderDetail call for everything that needs Shopee data
         $needsDetails = array_merge($processing, $noRecord);
-        $rawOrders = ! empty($needsDetails) ? $orders->findByIds($needsDetails) : [];
+        $rawOrders = [];
+
+        if (! empty($needsDetails)) {
+            try {
+                $rawOrders = $orders->findByIds($needsDetails);
+            } catch (\Throwable $e) {
+                info('shopee:mass-waybill:find-by-ids-failed', [
+                    'error' => $e->getMessage(),
+                    'order_sns' => $needsDetails,
+                ]);
+
+                return response()->json([
+                    'ready' => $ready,
+                    'processing' => $processing,
+                    'triggered' => [],
+                ]);
+            }
+        }
 
         // Re-check "processing" orders with Shopee to get live status.
         // Without this, orders stay stuck as "processing" until a page
@@ -57,6 +80,10 @@ class IndexAction
             if (! empty($ordersForCheck)) {
                 try {
                     $freshStatuses = $shippingDocument->getBulkStatus($ordersForCheck);
+
+                    info('shopee:mass-waybill:status-check', [
+                        'statuses' => $freshStatuses,
+                    ]);
 
                     $stillProcessing = [];
 
@@ -89,7 +116,13 @@ class IndexAction
 
             if (! empty($ordersToCreate)) {
                 try {
-                    $shippingDocument->bulkCreate($ordersToCreate);
+                    $result = $shippingDocument->bulkCreate($ordersToCreate);
+
+                    info('shopee:mass-waybill:bulk-create', [
+                        'order_sns' => array_map(fn ($o) => $o['order_sn'], $ordersToCreate),
+                        'response' => $result,
+                    ]);
+
                     $triggered = array_map(fn ($o) => $o['order_sn'], $ordersToCreate);
                 } catch (\Throwable $e) {
                     info('shopee:mass-waybill:bulk-create-failed', [
