@@ -42,11 +42,45 @@ class IndexAction
             }
         }
 
+        // Single GetOrderDetail call for everything that needs Shopee data
+        $needsDetails = array_merge($processing, $noRecord);
+        $rawOrders = ! empty($needsDetails) ? $orders->findByIds($needsDetails) : [];
+
+        // Re-check "processing" orders with Shopee to get live status.
+        // Without this, orders stay stuck as "processing" until a page
+        // refresh or the 15-minute cron runs.
+        if (! empty($processing)) {
+            $ordersForCheck = array_values(array_filter(
+                array_map(fn ($sn) => $rawOrders[$sn] ?? null, $processing)
+            ));
+
+            if (! empty($ordersForCheck)) {
+                try {
+                    $freshStatuses = $shippingDocument->getBulkStatus($ordersForCheck);
+
+                    $stillProcessing = [];
+
+                    foreach ($processing as $sn) {
+                        if (($freshStatuses[$sn] ?? null) === 'READY') {
+                            $ready[] = $sn;
+                        } else {
+                            $stillProcessing[] = $sn;
+                        }
+                    }
+
+                    $processing = $stillProcessing;
+                } catch (\Throwable $e) {
+                    info('shopee:mass-waybill:status-check-failed', [
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
+
+        // Trigger waybill creation for orders with no local record
         $triggered = [];
 
         if (! empty($noRecord)) {
-            $rawOrders = $orders->findByIds($noRecord);
-
             $ordersToCreate = array_values(
                 array_filter(
                     array_map(fn ($sn) => $rawOrders[$sn] ?? null, $noRecord)
