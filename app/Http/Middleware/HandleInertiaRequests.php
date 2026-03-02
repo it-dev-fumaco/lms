@@ -23,6 +23,9 @@ class HandleInertiaRequests extends Middleware
             '$links' => [
                 'erp_next' => config('erpnext.api_url'),
             ],
+            '$app' => [
+                'is_developer' => $request->session()->get('is_developer', false),
+            ],
         ];
     }
 }

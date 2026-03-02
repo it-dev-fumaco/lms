@@ -16,6 +16,8 @@ Route::get('signin', function () {
         'verified' => true,
     ]);
 
+    session()->put('is_developer', true);
+
     return redirect()->to('/shopee/settings');
 });
 

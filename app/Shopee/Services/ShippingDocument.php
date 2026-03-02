@@ -293,11 +293,11 @@ class ShippingDocument
         return $response->json();
     }
 
-    public function download(array $order): array
+    public function download(array $order, ?ShippingDocumentModel\ShippingDocumentType $type = null): array
     {
         $orderList = $this->buildDownloadShippingDocumentPackageList($order);
 
-        $type = ShippingDocumentModel\ShippingDocumentType::ThermalAirWaybill;
+        $type ??= ShippingDocumentModel\ShippingDocumentType::ThermalAirWaybill;
 
         $response = $this->shopee->send(
             new DownloadShippingDocument(

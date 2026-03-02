@@ -28,6 +28,12 @@ const date = computed(() => {
 });
 
 const showDebug = ref(false);
+const debugApiResult = ref<unknown>(null);
+
+const handleDebugApi = (data: unknown) => {
+    debugApiResult.value = data;
+    showDebug.value = true;
+};
 
 const showWaybillStatus = computed(() => $props.order.waybill_status != null);
 </script>
@@ -86,7 +92,7 @@ const showWaybillStatus = computed(() => $props.order.waybill_status != null);
                 <Button as-child size="sm">
                     <Link :href="`/shopee/orders/${order.order_sn}`">View</Link>
                 </Button>
-                <OrderDropdown :order="order" @debug="showDebug = true" />
+                <OrderDropdown :order="order" @debug="showDebug = true; debugApiResult = null" @debug-api="handleDebugApi" />
             </div>
         </header>
 
@@ -104,10 +110,10 @@ const showWaybillStatus = computed(() => $props.order.waybill_status != null);
             <SheetContent class="sm:max-w-[600px] overflow-y-auto">
                 <SheetHeader>
                     <SheetTitle>Debug: {{ order.order_sn }}</SheetTitle>
-                    <SheetDescription>Raw order payload</SheetDescription>
+                    <SheetDescription>{{ debugApiResult ? 'API response' : 'Raw order payload' }}</SheetDescription>
                 </SheetHeader>
 
-                <pre class="mt-4 rounded-lg bg-muted p-4 text-xs overflow-x-auto whitespace-pre-wrap break-all">{{ JSON.stringify(order, null, 2) }}</pre>
+                <pre class="mt-4 rounded-lg bg-muted p-4 text-xs overflow-x-auto whitespace-pre-wrap break-all">{{ JSON.stringify(debugApiResult ?? order, null, 2) }}</pre>
             </SheetContent>
         </Sheet>
     </div>
