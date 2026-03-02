@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useOrderActions } from "./OrderActionsProvider.vue";
 import { usePage } from "@inertiajs/vue3";
-import { ref, onMounted, onUnmounted, computed } from "vue";
+import { ref, computed } from "vue";
 
 const props = defineProps<{
     order: App.Shopee.Data.OrderData;
@@ -44,7 +44,7 @@ const handleConfirmOrderClick = () => openConfirmOrderDialog(props.order);
 const handleShipOrderClick = () => openShipOrderDialog(props.order);
 const waybillUrl = `/shopee/orders/${props.order.order_sn}/waybill`;
 
-const hasWaybill = ref(props.order.has_waybill);
+const hasWaybill = computed(() => props.order.waybill_status === "READY");
 const isShippedOrProcessed = computed(() =>
     ["PROCESSED", "SHIPPED"].includes(props.order.order_status),
 );
@@ -85,36 +85,6 @@ const debugGetStatus = () =>
 const debugDownloadWaybill = (type: string) =>
     debugApiCall(`/api/shopee/debug/orders/${props.order.order_sn}/download-waybill`, { type });
 
-let pollInterval: ReturnType<typeof setInterval> | null = null;
-
-onMounted(() => {
-    if (isShippedOrProcessed.value && !hasWaybill.value) {
-        pollInterval = setInterval(async () => {
-            try {
-                const response = await fetch(
-                    `/api/shopee/orders/${props.order.order_sn}/shipping-document-status`,
-                );
-                const data = await response.json();
-
-                if (data.status === "READY") {
-                    hasWaybill.value = true;
-                    if (pollInterval) {
-                        clearInterval(pollInterval);
-                        pollInterval = null;
-                    }
-                }
-            } catch {
-                // Silently retry on next interval
-            }
-        }, 5000);
-    }
-});
-
-onUnmounted(() => {
-    if (pollInterval) {
-        clearInterval(pollInterval);
-    }
-});
 </script>
 
 <template>
