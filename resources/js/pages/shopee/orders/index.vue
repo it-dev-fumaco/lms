@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AppLayout, useAppLayout } from "@/layouts/app";
-import { computed, onMounted, reactive } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import OrderRow from "@/components/shopee/OrderRow.vue";
 import OrderActionsProvider from "@/components/shopee/OrderActionsProvider.vue";
 import { Deferred } from "@inertiajs/vue3";
@@ -9,6 +9,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Link, Head } from "@inertiajs/vue3";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import {
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+    SheetDescription,
+} from "@/components/ui/sheet";
+import { Printer, Loader2, FileCheck, CircleAlert } from "lucide-vue-next";
 
 defineOptions({
     layout: AppLayout,
@@ -75,6 +83,143 @@ const firstPageUrl = computed(() => {
 
     return `?${params.toString()}`;
 });
+
+// --- Bulk selection ---
+
+const showBulkSelect = computed(() =>
+    ["shipped", "completed"].includes($props.status ?? ""),
+);
+
+const selectedOrders = ref(new Set<string>());
+
+watch(
+    () => $props.status,
+    () => selectedOrders.value.clear(),
+);
+
+const toggleOrder = (orderSn: string) => {
+    const next = new Set(selectedOrders.value);
+    if (next.has(orderSn)) {
+        next.delete(orderSn);
+    } else {
+        next.add(orderSn);
+    }
+    selectedOrders.value = next;
+};
+
+const allSelected = computed(() => {
+    const orders = $props.paginated_orders?.orders ?? [];
+    return orders.length > 0 && orders.every((o) => selectedOrders.value.has(o.order_sn));
+});
+
+const toggleAll = () => {
+    const orders = $props.paginated_orders?.orders ?? [];
+    if (allSelected.value) {
+        selectedOrders.value = new Set();
+    } else {
+        selectedOrders.value = new Set(orders.map((o) => o.order_sn));
+    }
+};
+
+// --- Mass waybill dialog ---
+
+const showWaybillDialog = ref(false);
+const waybillLoading = ref(false);
+const waybillDownloading = ref(false);
+const waybillResult = ref<{
+    ready: string[];
+    processing: string[];
+    triggered: string[];
+} | null>(null);
+const waybillError = ref<string | null>(null);
+const downloadSummary = ref<string | null>(null);
+
+function getCsrfToken(): string {
+    const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : "";
+}
+
+const openWaybillDialog = async () => {
+    showWaybillDialog.value = true;
+    waybillLoading.value = true;
+    waybillResult.value = null;
+    waybillError.value = null;
+    downloadSummary.value = null;
+
+    try {
+        const response = await fetch("/shopee/mass-waybill", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                "X-XSRF-TOKEN": getCsrfToken(),
+            },
+            body: JSON.stringify({
+                order_sns: Array.from(selectedOrders.value),
+            }),
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to check waybill status");
+        }
+
+        waybillResult.value = await response.json();
+    } catch (e: any) {
+        waybillError.value = e.message ?? "Something went wrong";
+    } finally {
+        waybillLoading.value = false;
+    }
+};
+
+const downloadWaybills = async () => {
+    if (!waybillResult.value?.ready.length) return;
+
+    waybillDownloading.value = true;
+
+    try {
+        const response = await fetch("/shopee/mass-waybill/download", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Accept: "application/pdf",
+                "X-XSRF-TOKEN": getCsrfToken(),
+            },
+            body: JSON.stringify({
+                order_sns: waybillResult.value.ready,
+            }),
+        });
+
+        if (!response.ok) {
+            const data = await response.json().catch(() => null);
+            throw new Error(data?.message ?? "Failed to download waybills");
+        }
+
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noopener";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        const ready = waybillResult.value.ready.length;
+        const processing = waybillResult.value.processing.length;
+        const triggered = waybillResult.value.triggered.length;
+
+        const parts: string[] = [`Downloaded ${ready}`];
+        if (processing > 0) parts.push(`${processing} still processing`);
+        if (triggered > 0) parts.push(`${triggered} creation triggered`);
+
+        downloadSummary.value = parts.join(". ") + ".";
+    } catch (e: any) {
+        waybillError.value = e.message ?? "Download failed";
+    } finally {
+        waybillDownloading.value = false;
+    }
+};
 </script>
 
 <template>
@@ -124,12 +269,45 @@ const firstPageUrl = computed(() => {
                     </div>
                 </template>
 
+                <div v-if="showBulkSelect && paginated_orders?.orders?.length" class="flex items-center gap-3 mb-4">
+                    <label class="flex items-center gap-2 text-sm cursor-pointer">
+                        <input
+                            type="checkbox"
+                            class="h-4 w-4 rounded border-gray-300"
+                            :checked="allSelected"
+                            @change="toggleAll"
+                        />
+                        Select all
+                    </label>
+
+                    <Button
+                        v-if="selectedOrders.size > 0"
+                        size="sm"
+                        @click="openWaybillDialog"
+                    >
+                        <Printer class="h-4 w-4 mr-1.5" />
+                        Print Waybills ({{ selectedOrders.size }})
+                    </Button>
+                </div>
+
                 <div class="space-y-4">
-                    <OrderRow
+                    <div
                         v-for="order in paginated_orders?.orders"
                         :key="order.order_sn"
-                        :order="order"
-                    />
+                        class="flex gap-3 items-start"
+                    >
+                        <input
+                            v-if="showBulkSelect"
+                            type="checkbox"
+                            class="h-4 w-4 mt-4 rounded border-gray-300 shrink-0"
+                            :checked="selectedOrders.has(order.order_sn)"
+                            @change="toggleOrder(order.order_sn)"
+                        />
+                        <OrderRow
+                            :order="order"
+                            class="flex-1 min-w-0"
+                        />
+                    </div>
 
                     <div
                         v-if="!paginated_orders?.orders?.length"
@@ -164,5 +342,66 @@ const firstPageUrl = computed(() => {
                 </div>
             </Deferred>
         </div>
+
+        <!-- Mass Waybill Dialog -->
+        <Sheet v-model:open="showWaybillDialog">
+            <SheetContent class="sm:max-w-[480px]">
+                <SheetHeader>
+                    <SheetTitle>Print Waybills</SheetTitle>
+                    <SheetDescription>
+                        Download merged waybills for selected orders.
+                    </SheetDescription>
+                </SheetHeader>
+
+                <div class="mt-4 space-y-4">
+                    <div v-if="waybillLoading" class="space-y-3">
+                        <Skeleton class="h-6 w-48 rounded" />
+                        <Skeleton class="h-6 w-36 rounded" />
+                        <Skeleton class="h-6 w-40 rounded" />
+                    </div>
+
+                    <div v-else-if="waybillError" class="text-sm text-destructive">
+                        {{ waybillError }}
+                    </div>
+
+                    <template v-else-if="waybillResult">
+                        <div class="space-y-2 text-sm">
+                            <div v-if="waybillResult.ready.length" class="flex items-center gap-2 text-green-600">
+                                <FileCheck class="h-4 w-4" />
+                                <span>{{ waybillResult.ready.length }} ready to download</span>
+                            </div>
+                            <div v-if="waybillResult.processing.length" class="flex items-center gap-2 text-muted-foreground">
+                                <Loader2 class="h-4 w-4 animate-spin" />
+                                <span>{{ waybillResult.processing.length }} still processing</span>
+                            </div>
+                            <div v-if="waybillResult.triggered.length" class="flex items-center gap-2 text-amber-600">
+                                <CircleAlert class="h-4 w-4" />
+                                <span>{{ waybillResult.triggered.length }} creation triggered</span>
+                            </div>
+                        </div>
+
+                        <div v-if="downloadSummary" class="rounded-md bg-muted p-3 text-sm">
+                            {{ downloadSummary }}
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-2">
+                            <Button
+                                variant="secondary"
+                                @click="showWaybillDialog = false"
+                            >
+                                Close
+                            </Button>
+                            <Button
+                                :disabled="!waybillResult.ready.length || waybillDownloading"
+                                @click="downloadWaybills"
+                            >
+                                <Loader2 v-if="waybillDownloading" class="h-4 w-4 mr-1.5 animate-spin" />
+                                Download ({{ waybillResult.ready.length }})
+                            </Button>
+                        </div>
+                    </template>
+                </div>
+            </SheetContent>
+        </Sheet>
     </OrderActionsProvider>
 </template>

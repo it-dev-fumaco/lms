@@ -24,7 +24,7 @@ class ShopeeSyncWaybills extends Command
         $pendingDocs = ShippingDocumentModel::query()
             ->where('provider', 'shopee')
             ->where('status', 'processing')
-            ->where('created_at', '>=', now()->subHours(3))
+            ->where('created_at', '>=', now()->subDays(3))
             ->get();
 
         if ($pendingDocs->isEmpty()) {

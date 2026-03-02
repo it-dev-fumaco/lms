@@ -280,4 +280,24 @@ class Orders
 
         return $response[0];
     }
+
+    /**
+     * Fetch full order details for multiple order SNs.
+     *
+     * @param  string[]  $ids
+     * @return array[]  Raw order arrays keyed by order_sn
+     */
+    public function findByIds(array $ids): array
+    {
+        return Collection::make($ids)
+            ->chunk(50)
+            ->flatMap(fn ($chunk) => $this->shopee->send(
+                new GetOrderDetail(
+                    Tokens::accessToken(),
+                    $chunk->values()->toArray(),
+                )
+            )->json('response.order_list', []))
+            ->keyBy('order_sn')
+            ->all();
+    }
 }

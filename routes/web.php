@@ -32,6 +32,9 @@ Route::middleware(['throttle:global', 'session_auth', HandleInertiaRequests::cla
     Route::get('/shopee/orders/{order}/shipping-parameters', Shopee\OrderShippingParameters\IndexAction::class);
     Route::get('/shopee/orders/{order}/waybill', Shopee\OrderWaybill\ShowAction::class);
 
+    Route::post('/shopee/mass-waybill', Shopee\MassWaybill\IndexAction::class);
+    Route::post('/shopee/mass-waybill/download', Shopee\MassWaybill\DownloadAction::class);
+
     Route::get('/shopee/debug', Shopee\Debug\ShowAction::class);
 });
 
