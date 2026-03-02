@@ -27,7 +27,7 @@ class ShopeeCreateWaybills extends Command
         // Step 1: Gather all order SNs from Shopee API (paginate through all results)
         $allOrderSns = collect();
 
-        foreach ([OrderStatus::Shipped, OrderStatus::Completed] as $status) {
+        foreach ([OrderStatus::Processed, OrderStatus::Shipped] as $status) {
             $allOrderSns = $allOrderSns->merge(
                 $orders->fetchAllOrderSns($status, $from, $to)
             );
