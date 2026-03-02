@@ -56,7 +56,7 @@ const shippingDocumentTypes = [
     { label: "Thermal Unpackaged Label", value: "THERMAL_UNPACKAGED_LABEL" },
 ];
 
-const debugBase = `/api/shopee/debug/orders/${props.order.order_sn}`;
+const debugBase = `/shopee/debug/orders/${props.order.order_sn}`;
 </script>
 
 <template>

@@ -36,6 +36,10 @@ Route::middleware(['throttle:global', 'session_auth', HandleInertiaRequests::cla
     Route::post('/shopee/mass-waybill/download', Shopee\MassWaybill\DownloadAction::class);
 
     Route::get('/shopee/debug', Shopee\Debug\ShowAction::class);
+
+    Route::get('/shopee/debug/orders/{order}/create-waybill', Shopee\Debug\CreateWaybillAction::class);
+    Route::get('/shopee/debug/orders/{order}/get-status', Shopee\Debug\GetWaybillStatusAction::class);
+    Route::get('/shopee/debug/orders/{order}/download-waybill', Shopee\Debug\DownloadWaybillAction::class);
 });
 
 Route::group(['middleware' => ['throttle:global', 'check_erp_connection']], function () {
