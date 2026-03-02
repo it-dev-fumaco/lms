@@ -16,7 +16,7 @@ class DownloadAction
     public function __invoke(Request $request, Orders $orders, ShopeeConnector $shopee)
     {
         $request->validate([
-            'order_sns' => ['required', 'array', 'min:1'],
+            'order_sns' => ['required', 'array', 'min:1', 'max:50'],
             'order_sns.*' => ['required', 'string'],
         ]);
 
@@ -45,7 +45,7 @@ class DownloadAction
             )
         );
 
-        $contentType = $response->header('Content-Type');
+        $contentType = $response->header('Content-Type') ?? '';
 
         if (str_contains($contentType, 'application/json')) {
             return response()->json([

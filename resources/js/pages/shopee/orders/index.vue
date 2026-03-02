@@ -93,8 +93,8 @@ const showBulkSelect = computed(() =>
 const selectedOrders = ref(new Set<string>());
 
 watch(
-    () => $props.status,
-    () => selectedOrders.value.clear(),
+    [() => $props.status, () => $props.cursor],
+    () => { selectedOrders.value = new Set(); },
 );
 
 const toggleOrder = (orderSn: string) => {
@@ -203,7 +203,7 @@ const downloadWaybills = async () => {
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
 
         const ready = waybillResult.value.ready.length;
         const processing = waybillResult.value.processing.length;

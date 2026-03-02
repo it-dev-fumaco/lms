@@ -54,9 +54,15 @@ class IndexAction
             );
 
             if (! empty($ordersToCreate)) {
-                $shippingDocument->bulkCreate($ordersToCreate);
-
-                $triggered = array_map(fn ($o) => $o['order_sn'], $ordersToCreate);
+                try {
+                    $shippingDocument->bulkCreate($ordersToCreate);
+                    $triggered = array_map(fn ($o) => $o['order_sn'], $ordersToCreate);
+                } catch (\Throwable $e) {
+                    info('shopee:mass-waybill:bulk-create-failed', [
+                        'error' => $e->getMessage(),
+                        'order_sns' => array_map(fn ($o) => $o['order_sn'], $ordersToCreate),
+                    ]);
+                }
             }
         }
 
