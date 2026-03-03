@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
-use App\Http\Integrations\Shopee\ShopeeConnector;
 use App\Models\ShippingDocument as ShippingDocumentModel;
 use App\Shopee\Enums\OrderStatus;
-use App\Shopee\Facades\Tokens;
 use App\Shopee\Orders;
 use App\Shopee\Services\ShippingDocument;
 use Illuminate\Console\Command;
@@ -19,7 +16,7 @@ class ShopeeCreateWaybills extends Command
 
     protected $description = 'Create shipping documents for processed Shopee orders that don\'t have one yet';
 
-    public function handle(Orders $orders, ShippingDocument $shippingDocument, ShopeeConnector $shopee): int
+    public function handle(Orders $orders, ShippingDocument $shippingDocument): int
     {
         $from = now()->subDays(3);
         $to = now();
@@ -53,45 +50,33 @@ class ShopeeCreateWaybills extends Command
             return self::SUCCESS;
         }
 
-        // Step 3: Batch fetch order details
-        $ordersToCreate = [];
+        // Step 3: Create one at a time
+        $created = 0;
+        $failed = 0;
 
-        foreach ($needsCreation->chunk(50) as $chunk) {
-            $response = $shopee->send(
-                new GetOrderDetail(Tokens::accessToken(), $chunk->values()->toArray())
-            );
-
-            foreach ($response->json('response.order_list', []) as $order) {
-                $ordersToCreate[] = $order;
-            }
-        }
-
-        $this->info("Fetched details for ".count($ordersToCreate)." orders.");
-
-        // Step 4: Bulk create shipping documents
-        foreach (array_chunk($ordersToCreate, 50) as $chunk) {
+        foreach ($needsCreation as $orderSn) {
             try {
-                $this->line('  Creating shipping documents for '.count($chunk).' orders...');
-                $result = $shippingDocument->bulkCreate($chunk);
+                $order = $orders->findById($orderSn);
+                $result = $shippingDocument->create($order);
 
                 $resultList = $result['response']['result_list'] ?? [];
+                $error = collect($resultList)->first(fn ($r) => ! empty($r['fail_error']));
 
-                foreach ($resultList as $r) {
-                    if (! empty($r['fail_error'])) {
-                        $this->error("  Failed {$r['order_sn']}: {$r['fail_error']} - ".($r['fail_message'] ?? ''));
-                    } else {
-                        $this->info("  Created {$r['order_sn']}");
-                    }
+                if ($error) {
+                    $this->error("  {$orderSn}: {$error['fail_error']} - ".($error['fail_message'] ?? ''));
+                    $failed++;
+                } else {
+                    $this->info("  {$orderSn}: created");
+                    $created++;
                 }
             } catch (\Throwable $e) {
-                $this->error("  Bulk create failed: {$e->getMessage()}");
-                info('shopee:create-waybills bulk create error', [
-                    'error' => $e->getMessage(),
-                ]);
+                $this->error("  {$orderSn}: {$e->getMessage()}");
+                $failed++;
             }
         }
 
-        $this->info('Waybill creation complete.');
+        $this->newLine();
+        $this->info("Done. Created: {$created}, Failed: {$failed}");
 
         return self::SUCCESS;
     }
