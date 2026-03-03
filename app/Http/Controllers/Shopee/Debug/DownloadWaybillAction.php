@@ -20,7 +20,14 @@ class DownloadWaybillAction
             : null;
 
         $raw = $orders->findById($order);
+        $result = $shippingDocument->download($raw, $type);
 
-        return response()->json($shippingDocument->download($raw, $type));
+        if ($result['success']) {
+            return response($result['content'])
+                ->header('Content-Type', $result['content_type'])
+                ->header('Content-Disposition', "inline; filename=\"{$result['filename']}.pdf\"");
+        }
+
+        return response()->json($result);
     }
 }
