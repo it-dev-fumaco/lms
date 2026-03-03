@@ -17,27 +17,25 @@ class ShopeeCreateWaybills extends Command
 {
     protected $signature = 'shopee:create-waybills';
 
-    protected $description = 'Create shipping documents for Shopee orders that don\'t have one yet';
+    protected $description = 'Create shipping documents for processed Shopee orders that don\'t have one yet';
 
     public function handle(Orders $orders, ShippingDocument $shippingDocument, ShopeeConnector $shopee): int
     {
         $from = now()->subDays(3);
         $to = now();
 
-        // Step 1: Gather all order SNs from Shopee API (paginate through all results)
-        $allOrderSns = collect();
+        // Step 1: Get all processed order SNs from Shopee
+        $allOrderSns = collect($orders->fetchAllOrderSns(OrderStatus::Processed, $from, $to))
+            ->unique()
+            ->values();
 
-        foreach ([OrderStatus::Processed, OrderStatus::Shipped] as $status) {
-            $allOrderSns = $allOrderSns->merge(
-                $orders->fetchAllOrderSns($status, $from, $to)
-            );
+        $this->info("Found {$allOrderSns->count()} processed orders.");
+
+        if ($allOrderSns->isEmpty()) {
+            return self::SUCCESS;
         }
 
-        $allOrderSns = $allOrderSns->unique()->values();
-
-        $this->info("Found {$allOrderSns->count()} orders total.");
-
-        // Step 2: Filter to orders without a shipping document record
+        // Step 2: Skip orders that already have a local record
         $existingDocs = ShippingDocumentModel::query()
             ->where('provider', 'shopee')
             ->whereIn('order_sn', $allOrderSns->toArray())
@@ -46,8 +44,8 @@ class ShopeeCreateWaybills extends Command
 
         $needsCreation = $allOrderSns->reject(fn ($sn) => $existingDocs->has($sn));
 
-        $this->info("Skipping {$existingDocs->count()} with existing documents.");
-        $this->info("{$needsCreation->count()} orders need shipping documents.");
+        $this->info("Skipping {$existingDocs->count()} with existing records.");
+        $this->info("{$needsCreation->count()} need waybill creation.");
 
         if ($needsCreation->isEmpty()) {
             $this->info('Nothing to create.');
@@ -55,7 +53,7 @@ class ShopeeCreateWaybills extends Command
             return self::SUCCESS;
         }
 
-        // Step 3: Batch fetch order details (up to 50 at once)
+        // Step 3: Batch fetch order details
         $ordersToCreate = [];
 
         foreach ($needsCreation->chunk(50) as $chunk) {
@@ -63,16 +61,14 @@ class ShopeeCreateWaybills extends Command
                 new GetOrderDetail(Tokens::accessToken(), $chunk->values()->toArray())
             );
 
-            $orderList = $response->json('response.order_list', []);
-
-            foreach ($orderList as $order) {
+            foreach ($response->json('response.order_list', []) as $order) {
                 $ordersToCreate[] = $order;
             }
         }
 
         $this->info("Fetched details for ".count($ordersToCreate)." orders.");
 
-        // Step 4: Bulk create shipping documents (chunks of 50)
+        // Step 4: Bulk create shipping documents
         foreach (array_chunk($ordersToCreate, 50) as $chunk) {
             try {
                 $this->line('  Creating shipping documents for '.count($chunk).' orders...');

@@ -7,7 +7,9 @@ namespace App\Console\Commands;
 use App\Http\Integrations\Shopee\Requests\GetOrderDetail;
 use App\Http\Integrations\Shopee\ShopeeConnector;
 use App\Models\ShippingDocument as ShippingDocumentModel;
+use App\Shopee\Enums\OrderStatus;
 use App\Shopee\Facades\Tokens;
+use App\Shopee\Orders;
 use App\Shopee\Services\ShippingDocument;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
@@ -16,96 +18,97 @@ class ShopeeSyncWaybills extends Command
 {
     protected $signature = 'shopee:sync-waybills';
 
-    protected $description = 'Check waybill statuses and download ready PDFs from Shopee';
+    protected $description = 'Check waybill statuses and download ready PDFs for processed Shopee orders';
 
-    public function handle(ShippingDocument $shippingDocument, ShopeeConnector $shopee): int
+    public function handle(Orders $orders, ShippingDocument $shippingDocument, ShopeeConnector $shopee): int
     {
-        // Step 1: Find shipping documents that are still processing
-        $pendingDocs = ShippingDocumentModel::query()
-            ->where('provider', 'shopee')
-            ->where('status', 'processing')
-            ->where('created_at', '>=', now()->subDays(3))
-            ->get();
+        $from = now()->subDays(3);
+        $to = now();
 
-        if ($pendingDocs->isEmpty()) {
-            $this->info('Nothing to process.');
+        // Step 1: Get all processed order SNs from Shopee
+        $allOrderSns = collect($orders->fetchAllOrderSns(OrderStatus::Processed, $from, $to))
+            ->unique()
+            ->values();
+
+        $this->info("Found {$allOrderSns->count()} processed orders.");
+
+        if ($allOrderSns->isEmpty()) {
+            return self::SUCCESS;
+        }
+
+        // Step 2: Find orders that have a local record but no file yet
+        $docs = ShippingDocumentModel::query()
+            ->where('provider', 'shopee')
+            ->whereIn('order_sn', $allOrderSns->toArray())
+            ->get()
+            ->keyBy('order_sn');
+
+        $needsSync = $docs->filter(fn ($doc) => ! $doc->file_path);
+
+        $this->info("Skipping {$docs->count() - $needsSync->count()} already downloaded.");
+        $this->info("{$needsSync->count()} need status check / download.");
+
+        if ($needsSync->isEmpty()) {
+            $this->info('Nothing to sync.');
 
             return self::SUCCESS;
         }
 
-        $needsStatusCheck = $pendingDocs;
-        $readyToDownload = collect();
-
-        $this->info("Found {$needsStatusCheck->count()} needing status check.");
-
-        // Step 2: Batch fetch order details for all pending orders
-        $allOrderSns = $pendingDocs->pluck('order_sn')->unique()->values();
+        // Step 3: Batch fetch order details
         $ordersByOrderSn = collect();
 
-        foreach ($allOrderSns->chunk(50) as $chunk) {
+        foreach ($needsSync->keys()->chunk(50) as $chunk) {
             $response = $shopee->send(
                 new GetOrderDetail(Tokens::accessToken(), $chunk->values()->toArray())
             );
 
-            $orderList = $response->json('response.order_list', []);
-
-            foreach ($orderList as $order) {
+            foreach ($response->json('response.order_list', []) as $order) {
                 $ordersByOrderSn[$order['order_sn']] = $order;
             }
         }
 
         $this->info("Fetched details for {$ordersByOrderSn->count()} orders.");
 
-        // Step 3: Bulk status check (single API call)
-        if ($needsStatusCheck->isNotEmpty()) {
-            $ordersForStatusCheck = $needsStatusCheck
-                ->map(fn ($doc) => $ordersByOrderSn[$doc->order_sn] ?? null)
-                ->filter()
-                ->values()
-                ->toArray();
+        // Step 4: Check status and download (sequentially to avoid bulk API errors)
+        $ready = 0;
+        $processing = 0;
+        $failed = 0;
+        $errors = 0;
 
-            if (! empty($ordersForStatusCheck)) {
-                $this->line("  Checking status for ".count($ordersForStatusCheck)." orders...");
+        foreach ($needsSync as $orderSn => $doc) {
+            $order = $ordersByOrderSn[$orderSn] ?? null;
 
-                try {
-                    $statuses = $shippingDocument->getBulkStatus($ordersForStatusCheck);
+            if (! $order) {
+                $this->warn("  {$orderSn}: order details not found, skipping");
+                $errors++;
 
-                    foreach ($statuses as $orderSn => $status) {
-                        if ($status === 'READY' && isset($ordersByOrderSn[$orderSn])) {
-                            $readyToDownload[$orderSn] = $pendingDocs->firstWhere('order_sn', $orderSn);
-                        } else {
-                            $this->warn("  {$orderSn}: {$status}");
-                        }
-                    }
-                } catch (\Throwable $e) {
-                    $this->error("  Bulk status check failed: {$e->getMessage()}");
-                }
-            }
-        }
-
-        // Step 4: Download ready waybills (per-order with 10s delay)
-        $downloadable = $readyToDownload->filter(fn ($doc) => isset($ordersByOrderSn[$doc->order_sn]));
-
-        $this->info("Downloading {$downloadable->count()} waybills...");
-
-        $isFirstDownload = true;
-
-        foreach ($downloadable as $doc) {
-            $orderSn = $doc->order_sn;
-            $order = $ordersByOrderSn[$orderSn];
-
-            if (! $isFirstDownload) {
-                $this->line('  Waiting 10 seconds before next download...');
-                sleep(10);
+                continue;
             }
 
-            $isFirstDownload = false;
+            try {
+                $status = $shippingDocument->getStatus($order);
+            } catch (\Throwable $e) {
+                $this->error("  {$orderSn}: {$e->getMessage()}");
+                $errors++;
+
+                continue;
+            }
+
+            if ($status['status'] !== 'READY') {
+                $label = $status['status'] ?? 'UNKNOWN';
+                $detail = $status['error'] ? " ({$status['error']})" : '';
+                $this->line("  {$orderSn}: {$label}{$detail}");
+                $status['status'] === 'FAILED' ? $failed++ : $processing++;
+
+                continue;
+            }
 
             try {
                 $result = $shippingDocument->download($order);
 
                 if (! $result['success']) {
-                    $this->error("  Failed to download {$orderSn}: {$result['message']}");
+                    $this->error("  {$orderSn}: download failed — {$result['message']}");
+                    $errors++;
 
                     continue;
                 }
@@ -113,21 +116,18 @@ class ShopeeSyncWaybills extends Command
                 $filename = "waybills/waybill-{$orderSn}.pdf";
                 Storage::disk('public')->put($filename, $result['content']);
 
-                ShippingDocumentModel::query()
-                    ->where('provider', 'shopee')
-                    ->where('order_sn', $orderSn)
-                    ->update(['file_path' => $filename]);
+                $doc->update(['file_path' => $filename]);
 
-                $this->info("  Saved {$orderSn}");
+                $this->info("  {$orderSn}: downloaded");
+                $ready++;
             } catch (\Throwable $e) {
-                $this->error("  Error downloading {$orderSn}: {$e->getMessage()}");
-                info("shopee:sync-waybills download error for {$orderSn}", [
-                    'error' => $e->getMessage(),
-                ]);
+                $this->error("  {$orderSn}: download error — {$e->getMessage()}");
+                $errors++;
             }
         }
 
-        $this->info('Waybill sync complete.');
+        $this->newLine();
+        $this->info("Done. Downloaded: {$ready}, Processing: {$processing}, Failed: {$failed}, Errors: {$errors}");
 
         return self::SUCCESS;
     }
