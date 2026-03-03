@@ -87,7 +87,7 @@ const firstPageUrl = computed(() => {
 // --- Bulk selection ---
 
 const showBulkSelect = computed(() =>
-    ["shipped", "completed"].includes($props.status ?? ""),
+    ["processed", "shipped", "completed"].includes($props.status ?? ""),
 );
 
 const selectedOrders = ref(new Set<string>());
