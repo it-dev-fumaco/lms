@@ -31,7 +31,7 @@ class Orders
             default => $this->allWithoutCustomLogic($status, $from, $to, $cursor),
         };
 
-        $waybillStatuses = in_array($status, [OrderStatus::Processed]) && ! empty($result['orders'])
+        $waybillStatuses = in_array($status, [OrderStatus::Processed, OrderStatus::Shipped]) && ! empty($result['orders'])
             ? $this->shippingDocument->getBulkStatus($result['orders'])
             : [];
 
