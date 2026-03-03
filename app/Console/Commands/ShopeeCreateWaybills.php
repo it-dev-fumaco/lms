@@ -32,10 +32,11 @@ class ShopeeCreateWaybills extends Command
             return self::SUCCESS;
         }
 
-        // Step 2: Skip orders that already have a local record
+        // Step 2: Skip orders that already have a downloaded file
         $existingDocs = ShippingDocumentModel::query()
             ->where('provider', 'shopee')
             ->whereIn('order_sn', $allOrderSns->toArray())
+            ->whereNotNull('file_path')
             ->pluck('order_sn')
             ->flip();
 
