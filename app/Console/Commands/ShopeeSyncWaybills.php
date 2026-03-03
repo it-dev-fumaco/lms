@@ -45,7 +45,8 @@ class ShopeeSyncWaybills extends Command
 
         $needsSync = $docs->filter(fn ($doc) => ! $doc->file_path);
 
-        $this->info("Skipping {$docs->count() - $needsSync->count()} already downloaded.");
+        $skipped = $docs->count() - $needsSync->count();
+        $this->info("Skipping {$skipped} already downloaded.");
         $this->info("{$needsSync->count()} need status check / download.");
 
         if ($needsSync->isEmpty()) {
