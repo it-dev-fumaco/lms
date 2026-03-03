@@ -155,42 +155,42 @@ class ShippingDocument
             return $statuses;
         }
 
-        $response = $this->shopee->send(
-            new GetShippingDocumentResult(
-                Tokens::accessToken(),
-                $orderList,
-            )
-        );
+        foreach (array_chunk($orderList, 50) as $chunk) {
+            $response = $this->shopee->send(
+                new GetShippingDocumentResult(
+                    Tokens::accessToken(),
+                    $chunk,
+                )
+            );
 
-        // If the API errors (e.g. some orders haven't been printed yet),
-        // return what we know locally instead of failing entirely
-        if ($response->json('error')) {
-            info('shopee:bulk-status:error', [
-                'error' => $response->json('error'),
-                'message' => $response->json('message'),
-            ]);
+            if ($response->json('error')) {
+                info('shopee:bulk-status:error', [
+                    'error' => $response->json('error'),
+                    'message' => $response->json('message'),
+                    'order_sns' => array_column($chunk, 'order_sn'),
+                ]);
 
-            foreach ($localDocs as $orderSn => $doc) {
-                if (! isset($statuses[$orderSn])) {
-                    $statuses[$orderSn] = 'PROCESSING';
+                foreach ($chunk as $item) {
+                    if (! isset($statuses[$item['order_sn']])) {
+                        $statuses[$item['order_sn']] = 'PROCESSING';
+                    }
                 }
+
+                continue;
             }
 
-            return $statuses;
-        }
+            $resultList = $response->json('response.result_list', []);
 
-        $resultList = $response->json('response.result_list', []);
+            foreach ($resultList as $result) {
+                $orderSn = $result['order_sn'];
 
-        foreach ($resultList as $result) {
-            $orderSn = $result['order_sn'];
-
-            if (! empty($result['fail_error'])) {
-                $statuses[$orderSn] = 'FAILED';
-            } elseif (($result['status'] ?? null) === 'READY') {
-                // Only mark as READY if all packages for this order are ready
-                $statuses[$orderSn] = $statuses[$orderSn] ?? 'READY';
-            } else {
-                $statuses[$orderSn] = 'PROCESSING';
+                if (! empty($result['fail_error'])) {
+                    $statuses[$orderSn] = 'FAILED';
+                } elseif (($result['status'] ?? null) === 'READY') {
+                    $statuses[$orderSn] = $statuses[$orderSn] ?? 'READY';
+                } else {
+                    $statuses[$orderSn] = 'PROCESSING';
+                }
             }
         }
 
