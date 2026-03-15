@@ -16,7 +16,8 @@ import {
     SheetTitle,
     SheetDescription,
 } from "@/components/ui/sheet";
-import { Printer, Loader2, FileCheck, CircleAlert } from "lucide-vue-next";
+import { Printer, Loader2, FileCheck, CircleAlert, Search } from "lucide-vue-next";
+import { router } from "@inertiajs/vue3";
 
 defineOptions({
     layout: AppLayout,
@@ -64,6 +65,15 @@ onMounted(() => {
         }
     });
 });
+
+// --- Search ---
+const searchQuery = ref("");
+
+const handleSearch = () => {
+    const q = searchQuery.value.trim();
+    if (!q) return;
+    router.visit(`/shopee/orders/${q}`);
+};
 
 const isFirstPage = computed(() => !$props.cursor);
 
@@ -242,6 +252,21 @@ const downloadWaybills = async (carrier: string, orderSns: string[]) => {
 
     <OrderActionsProvider>
         <div class="p-4">
+            <form @submit.prevent="handleSearch" class="flex gap-2 mb-4">
+                <div class="relative flex-1 max-w-sm">
+                    <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <input
+                        v-model="searchQuery"
+                        type="text"
+                        placeholder="Search by order number..."
+                        class="w-full rounded-md border border-input bg-background px-3 py-2 pl-9 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                </div>
+                <Button size="sm" type="submit" :disabled="!searchQuery.trim()">
+                    Search
+                </Button>
+            </form>
+
             <div class="flex flex-wrap gap-1 mb-4">
                 <Link
                     :href="`?status=${$status.value}`"
