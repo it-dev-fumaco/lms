@@ -210,54 +210,67 @@ const openWaybillDialog = async () => {
 
 const showConfirmDialog = ref(false);
 const confirmSubmitting = ref(false);
-const confirmError = ref<string | null>(null);
-const confirmResult = ref<{
-    success: string[];
-    failed: { order_sn: string; reason: string }[];
-} | null>(null);
+const confirmProgress = ref(0);
+const confirmTotal = ref(0);
+const confirmSuccess = ref<string[]>([]);
+const confirmFailed = ref<{ order_sn: string; reason: string }[]>([]);
+
+const confirmDone = computed(() =>
+    confirmSubmitting.value === false && (confirmSuccess.value.length > 0 || confirmFailed.value.length > 0),
+);
 
 const openConfirmDialog = () => {
     showConfirmDialog.value = true;
     confirmSubmitting.value = false;
-    confirmError.value = null;
-    confirmResult.value = null;
+    confirmProgress.value = 0;
+    confirmTotal.value = 0;
+    confirmSuccess.value = [];
+    confirmFailed.value = [];
 };
 
 const submitMassConfirm = async () => {
+    const orderSns = Array.from(selectedOrders.value);
     confirmSubmitting.value = true;
-    confirmError.value = null;
-    confirmResult.value = null;
+    confirmProgress.value = 0;
+    confirmTotal.value = orderSns.length;
+    confirmSuccess.value = [];
+    confirmFailed.value = [];
 
-    try {
-        const response = await fetch("/shopee/mass-confirm", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Accept: "application/json",
-                "X-XSRF-TOKEN": getCsrfToken(),
-            },
-            body: JSON.stringify({
-                order_sns: Array.from(selectedOrders.value),
-            }),
-        });
+    for (const orderSn of orderSns) {
+        try {
+            const response = await fetch("/shopee/mass-confirm", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                    "X-XSRF-TOKEN": getCsrfToken(),
+                },
+                body: JSON.stringify({ order_sn: orderSn }),
+            });
 
-        const data = await response.json();
+            const data = await response.json();
 
-        if (!response.ok && !data.success) {
-            throw new Error(data.error ?? "Failed to confirm orders");
+            if (!response.ok) {
+                throw new Error(data.error ?? "Failed to confirm order");
+            }
+
+            confirmSuccess.value.push(orderSn);
+        } catch (e: any) {
+            confirmFailed.value.push({
+                order_sn: orderSn,
+                reason: e.message ?? "Unknown error",
+            });
         }
 
-        confirmResult.value = data;
+        confirmProgress.value++;
+    }
 
-        if (data.success?.length > 0) {
-            setTimeout(() => {
-                router.reload();
-            }, 2000);
-        }
-    } catch (e: any) {
-        confirmError.value = e.message ?? "Something went wrong";
-    } finally {
-        confirmSubmitting.value = false;
+    confirmSubmitting.value = false;
+
+    if (confirmSuccess.value.length > 0) {
+        setTimeout(() => {
+            router.reload();
+        }, 2000);
     }
 };
 
@@ -687,37 +700,52 @@ const downloadWaybills = async (carrier: string, orderSns: string[]) => {
                 </SheetHeader>
 
                 <div class="mt-4 space-y-4">
-                    <template v-if="confirmResult">
-                        <div class="space-y-2 text-sm">
-                            <div v-if="confirmResult.success.length" class="flex items-center gap-2 text-green-600">
-                                <FileCheck class="h-4 w-4" />
-                                <span>{{ confirmResult.success.length }} orders confirmed</span>
-                            </div>
-                            <div v-if="confirmResult.failed.length" class="space-y-1">
-                                <div class="flex items-center gap-2 text-destructive">
-                                    <CircleAlert class="h-4 w-4" />
-                                    <span>{{ confirmResult.failed.length }} orders failed</span>
+                    <!-- Progress / Results -->
+                    <template v-if="confirmSubmitting || confirmDone">
+                        <div class="space-y-3">
+                            <!-- Progress bar -->
+                            <div class="space-y-1.5">
+                                <div class="flex justify-between text-xs text-muted-foreground">
+                                    <span>{{ confirmProgress }} / {{ confirmTotal }}</span>
+                                    <span v-if="confirmSubmitting">Processing...</span>
+                                    <span v-else>Done</span>
                                 </div>
-                                <ul class="ml-6 text-xs text-muted-foreground space-y-0.5">
-                                    <li v-for="fail in confirmResult.failed" :key="fail.order_sn">
-                                        {{ fail.order_sn }}: {{ fail.reason }}
-                                    </li>
-                                </ul>
+                                <div class="h-2 rounded-full bg-muted overflow-hidden">
+                                    <div
+                                        class="h-full rounded-full bg-primary transition-all duration-300"
+                                        :style="{ width: confirmTotal ? `${(confirmProgress / confirmTotal) * 100}%` : '0%' }"
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 text-sm">
+                                <div v-if="confirmSuccess.length" class="flex items-center gap-2 text-green-600">
+                                    <FileCheck class="h-4 w-4" />
+                                    <span>{{ confirmSuccess.length }} confirmed</span>
+                                </div>
+                                <div v-if="confirmFailed.length" class="space-y-1">
+                                    <div class="flex items-center gap-2 text-destructive">
+                                        <CircleAlert class="h-4 w-4" />
+                                        <span>{{ confirmFailed.length }} failed</span>
+                                    </div>
+                                    <ul class="ml-6 text-xs text-muted-foreground space-y-0.5">
+                                        <li v-for="fail in confirmFailed" :key="fail.order_sn">
+                                            {{ fail.order_sn }}: {{ fail.reason }}
+                                        </li>
+                                    </ul>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="flex justify-end gap-3 pt-2">
+                        <div v-if="confirmDone" class="flex justify-end gap-3 pt-2">
                             <Button variant="secondary" @click="showConfirmDialog = false">
                                 Close
                             </Button>
                         </div>
                     </template>
 
+                    <!-- Initial state -->
                     <template v-else>
-                        <div v-if="confirmError" class="text-sm text-destructive">
-                            {{ confirmError }}
-                        </div>
-
                         <div class="text-sm text-muted-foreground">
                             {{ selectedOrders.size }} orders will be confirmed.
                         </div>
@@ -725,16 +753,11 @@ const downloadWaybills = async (carrier: string, orderSns: string[]) => {
                         <div class="flex justify-end gap-3 pt-2">
                             <Button
                                 variant="secondary"
-                                :disabled="confirmSubmitting"
                                 @click="showConfirmDialog = false"
                             >
                                 Cancel
                             </Button>
-                            <Button
-                                :disabled="confirmSubmitting"
-                                @click="submitMassConfirm"
-                            >
-                                <Loader2 v-if="confirmSubmitting" class="h-4 w-4 mr-1.5 animate-spin" />
+                            <Button @click="submitMassConfirm">
                                 Confirm {{ selectedOrders.size }} orders
                             </Button>
                         </div>

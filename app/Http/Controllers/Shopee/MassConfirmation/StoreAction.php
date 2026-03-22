@@ -12,39 +12,20 @@ class StoreAction
 {
     public function __invoke(Request $request, OrderConfirmation $confirmOrder)
     {
-        $orderSns = $request->input('order_sns', []);
+        $orderSn = $request->input('order_sn');
 
-        if (empty($orderSns)) {
-            return response()->json(['error' => 'No orders provided'], 422);
+        if (empty($orderSn)) {
+            return response()->json(['error' => 'No order provided'], 422);
         }
 
-        info('POST /shopee/mass-confirm', [
-            'order_sns' => $orderSns,
-        ]);
+        info('POST /shopee/mass-confirm', ['order_sn' => $orderSn]);
 
-        set_time_limit(300);
+        set_time_limit(120);
 
-        $success = [];
-        $failed = [];
-
-        foreach ($orderSns as $orderSn) {
-            try {
-                $confirmOrder($orderSn);
-                $success[] = $orderSn;
-            } catch (\Throwable $e) {
-                info("Mass confirm: failed for {$orderSn}", ['error' => $e->getMessage()]);
-                $failed[] = [
-                    'order_sn' => $orderSn,
-                    'reason' => $e->getMessage(),
-                ];
-            }
-        }
+        $confirmOrder($orderSn);
 
         Orders::clearCountCache();
 
-        return response()->json([
-            'success' => $success,
-            'failed' => $failed,
-        ]);
+        return response()->json(['success' => true]);
     }
 }
