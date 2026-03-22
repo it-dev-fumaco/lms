@@ -16,7 +16,14 @@ import {
     SheetTitle,
     SheetDescription,
 } from "@/components/ui/sheet";
-import { Printer, Loader2, FileCheck, CircleAlert, Search } from "lucide-vue-next";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { Printer, Loader2, FileCheck, CircleAlert, Search, Truck } from "lucide-vue-next";
 import { router } from "@inertiajs/vue3";
 
 defineOptions({
@@ -97,7 +104,7 @@ const firstPageUrl = computed(() => {
 // --- Bulk selection ---
 
 const showBulkSelect = computed(() =>
-    ["processed", "shipped", "completed"].includes($props.status ?? ""),
+    ["confirmed", "processed", "shipped", "completed"].includes($props.status ?? ""),
 );
 
 const selectedOrders = ref(new Set<string>());
@@ -196,6 +203,141 @@ const openWaybillDialog = async () => {
         waybillError.value = e.message ?? "Something went wrong";
     } finally {
         waybillLoading.value = false;
+    }
+};
+
+// --- Mass shipping dialog ---
+
+const showShipDialog = ref(false);
+const shipLoading = ref(false);
+const shipSubmitting = ref(false);
+const shipParameters = ref<any>(null);
+const shipPackageList = ref<any[]>([]);
+const shipError = ref<string | null>(null);
+const shipResult = ref<{
+    success_list: any[];
+    fail_list: any[];
+    shipped_orders: string[];
+} | null>(null);
+const selectedShipAddressId = ref<number | null>(null);
+const selectedShipPickupTimeId = ref<string | null>(null);
+
+const shipAddressList = computed(() => {
+    return shipParameters.value?.pickup?.address_list ?? [];
+});
+
+const selectedShipAddress = computed(() => {
+    return shipAddressList.value.find(
+        (addr: any) => addr.address_id === selectedShipAddressId.value,
+    );
+});
+
+const shipTimeSlots = computed(() => {
+    return selectedShipAddress.value?.time_slot_list ?? [];
+});
+
+const openShipDialog = async () => {
+    showShipDialog.value = true;
+    shipLoading.value = true;
+    shipParameters.value = null;
+    shipPackageList.value = [];
+    shipError.value = null;
+    shipResult.value = null;
+    selectedShipAddressId.value = null;
+    selectedShipPickupTimeId.value = null;
+
+    try {
+        const response = await fetch("/shopee/mass-ship/parameters", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                "X-XSRF-TOKEN": getCsrfToken(),
+            },
+            body: JSON.stringify({
+                order_sns: Array.from(selectedOrders.value),
+            }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error ?? "Failed to fetch shipping parameters");
+        }
+
+        shipParameters.value = data.parameters;
+        shipPackageList.value = data.package_list;
+
+        // Auto-select first address
+        if (data.parameters?.pickup?.address_list?.[0]) {
+            selectedShipAddressId.value = data.parameters.pickup.address_list[0].address_id;
+        }
+    } catch (e: any) {
+        shipError.value = e.message ?? "Something went wrong";
+    } finally {
+        shipLoading.value = false;
+    }
+};
+
+// Auto-select first time slot when address changes
+watch(selectedShipAddress, (addr) => {
+    if (addr?.time_slot_list?.[0]) {
+        selectedShipPickupTimeId.value = addr.time_slot_list[0].pickup_time_id;
+    } else {
+        selectedShipPickupTimeId.value = null;
+    }
+});
+
+const submitMassShip = async () => {
+    shipSubmitting.value = true;
+    shipError.value = null;
+    shipResult.value = null;
+
+    try {
+        const body: any = {
+            package_list: shipPackageList.value,
+            order_sns: Array.from(selectedOrders.value),
+        };
+
+        if (shipParameters.value?.info_needed?.pickup) {
+            body.pickup = {
+                address_id: selectedShipAddressId.value,
+                pickup_time_id: selectedShipPickupTimeId.value ?? "",
+            };
+        }
+
+        if (shipParameters.value?.info_needed?.dropoff) {
+            body.dropoff = {};
+        }
+
+        const response = await fetch("/shopee/mass-ship", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                "X-XSRF-TOKEN": getCsrfToken(),
+            },
+            body: JSON.stringify(body),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok && !data.success_list) {
+            throw new Error(data.error ?? "Failed to ship orders");
+        }
+
+        shipResult.value = data;
+
+        // Refresh the page to update order statuses
+        if (data.shipped_orders?.length > 0) {
+            setTimeout(() => {
+                router.reload();
+            }, 2000);
+        }
+    } catch (e: any) {
+        shipError.value = e.message ?? "Something went wrong";
+    } finally {
+        shipSubmitting.value = false;
     }
 };
 
@@ -321,7 +463,16 @@ const downloadWaybills = async (carrier: string, orderSns: string[]) => {
                     </label>
 
                     <Button
-                        v-if="selectedOrders.size > 0"
+                        v-if="selectedOrders.size > 0 && status === 'confirmed'"
+                        size="sm"
+                        @click="openShipDialog"
+                    >
+                        <Truck class="h-4 w-4 mr-1.5" />
+                        Ship Orders ({{ selectedOrders.size }})
+                    </Button>
+
+                    <Button
+                        v-if="selectedOrders.size > 0 && status !== 'confirmed'"
                         size="sm"
                         @click="openWaybillDialog"
                     >
@@ -439,6 +590,125 @@ const downloadWaybills = async (carrier: string, orderSns: string[]) => {
                             >
                                 <Loader2 v-if="waybillDownloading === carrier" class="h-4 w-4 mr-1.5 animate-spin" />
                                 Download {{ carrier }} ({{ sns.length }})
+                            </Button>
+                        </div>
+                    </template>
+                </div>
+            </SheetContent>
+        </Sheet>
+        <!-- Mass Shipping Dialog -->
+        <Sheet v-model:open="showShipDialog">
+            <SheetContent class="sm:max-w-[480px]">
+                <SheetHeader>
+                    <SheetTitle>Ship Orders</SheetTitle>
+                    <SheetDescription>
+                        Mass ship {{ selectedOrders.size }} confirmed orders.
+                    </SheetDescription>
+                </SheetHeader>
+
+                <div class="mt-4 space-y-4">
+                    <div v-if="shipLoading" class="space-y-3">
+                        <Skeleton class="h-6 w-48 rounded" />
+                        <Skeleton class="h-6 w-36 rounded" />
+                    </div>
+
+                    <div v-else-if="shipError && !shipResult" class="text-sm text-destructive">
+                        {{ shipError }}
+                    </div>
+
+                    <template v-else-if="shipResult">
+                        <div class="space-y-2 text-sm">
+                            <div v-if="shipResult.success_list.length" class="flex items-center gap-2 text-green-600">
+                                <FileCheck class="h-4 w-4" />
+                                <span>{{ shipResult.shipped_orders.length }} orders shipped successfully</span>
+                            </div>
+                            <div v-if="shipResult.fail_list.length" class="space-y-1">
+                                <div class="flex items-center gap-2 text-destructive">
+                                    <CircleAlert class="h-4 w-4" />
+                                    <span>{{ shipResult.fail_list.length }} packages failed</span>
+                                </div>
+                                <ul class="ml-6 text-xs text-muted-foreground space-y-0.5">
+                                    <li v-for="fail in shipResult.fail_list" :key="fail.package_number">
+                                        {{ fail.package_number }}: {{ fail.fail_reason }}
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-2">
+                            <Button variant="secondary" @click="showShipDialog = false">
+                                Close
+                            </Button>
+                        </div>
+                    </template>
+
+                    <template v-else-if="shipParameters">
+                        <div class="text-sm text-muted-foreground">
+                            {{ shipPackageList.length }} packages to ship
+                        </div>
+
+                        <div v-if="shipAddressList.length" class="space-y-4">
+                            <div>
+                                <label class="text-sm font-medium">Pickup Address</label>
+                                <Select v-model="selectedShipAddressId">
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select address" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            v-for="address in shipAddressList"
+                                            :key="address.address_id"
+                                            :value="address.address_id"
+                                        >
+                                            {{ address.address_id }} -
+                                            {{ address.address }} {{ address.town }}
+                                            {{ address.city }}
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div v-if="shipTimeSlots.length > 0">
+                                <label class="text-sm font-medium">Pickup Time</label>
+                                <Select v-model="selectedShipPickupTimeId">
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select pickup time" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            v-for="timeslot in shipTimeSlots"
+                                            :key="timeslot.pickup_time_id"
+                                            :value="timeslot.pickup_time_id"
+                                        >
+                                            {{
+                                                new Date(
+                                                    timeslot.date * 1000,
+                                                ).toLocaleDateString()
+                                            }}
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+                        <div v-if="shipError" class="text-sm text-destructive">
+                            {{ shipError }}
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-2">
+                            <Button
+                                variant="secondary"
+                                :disabled="shipSubmitting"
+                                @click="showShipDialog = false"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                :disabled="shipSubmitting"
+                                @click="submitMassShip"
+                            >
+                                <Loader2 v-if="shipSubmitting" class="h-4 w-4 mr-1.5 animate-spin" />
+                                Ship {{ shipPackageList.length }} packages
                             </Button>
                         </div>
                     </template>
