@@ -35,6 +35,7 @@ Route::middleware(['throttle:global', 'session_auth', HandleInertiaRequests::cla
     Route::post('/shopee/mass-waybill', Shopee\MassWaybill\IndexAction::class);
     Route::post('/shopee/mass-waybill/download', Shopee\MassWaybill\DownloadAction::class);
 
+    Route::post('/shopee/mass-confirm', Shopee\MassConfirmation\StoreAction::class);
     Route::post('/shopee/mass-ship/parameters', Shopee\MassShipping\ParametersAction::class);
     Route::post('/shopee/mass-ship', Shopee\MassShipping\StoreAction::class);
 

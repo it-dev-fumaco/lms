@@ -23,7 +23,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Printer, Loader2, FileCheck, CircleAlert, Search, Truck } from "lucide-vue-next";
+import { Printer, Loader2, FileCheck, CircleAlert, Search, Truck, ClipboardCheck } from "lucide-vue-next";
 import { router } from "@inertiajs/vue3";
 
 defineOptions({
@@ -104,7 +104,7 @@ const firstPageUrl = computed(() => {
 // --- Bulk selection ---
 
 const showBulkSelect = computed(() =>
-    ["confirmed", "processed", "shipped", "completed"].includes($props.status ?? ""),
+    ["ready-to-ship", "confirmed", "processed", "shipped", "completed"].includes($props.status ?? ""),
 );
 
 const selectedOrders = ref(new Set<string>());
@@ -203,6 +203,61 @@ const openWaybillDialog = async () => {
         waybillError.value = e.message ?? "Something went wrong";
     } finally {
         waybillLoading.value = false;
+    }
+};
+
+// --- Mass confirmation dialog ---
+
+const showConfirmDialog = ref(false);
+const confirmSubmitting = ref(false);
+const confirmError = ref<string | null>(null);
+const confirmResult = ref<{
+    success: string[];
+    failed: { order_sn: string; reason: string }[];
+} | null>(null);
+
+const openConfirmDialog = () => {
+    showConfirmDialog.value = true;
+    confirmSubmitting.value = false;
+    confirmError.value = null;
+    confirmResult.value = null;
+};
+
+const submitMassConfirm = async () => {
+    confirmSubmitting.value = true;
+    confirmError.value = null;
+    confirmResult.value = null;
+
+    try {
+        const response = await fetch("/shopee/mass-confirm", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                "X-XSRF-TOKEN": getCsrfToken(),
+            },
+            body: JSON.stringify({
+                order_sns: Array.from(selectedOrders.value),
+            }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok && !data.success) {
+            throw new Error(data.error ?? "Failed to confirm orders");
+        }
+
+        confirmResult.value = data;
+
+        if (data.success?.length > 0) {
+            setTimeout(() => {
+                router.reload();
+            }, 2000);
+        }
+    } catch (e: any) {
+        confirmError.value = e.message ?? "Something went wrong";
+    } finally {
+        confirmSubmitting.value = false;
     }
 };
 
@@ -314,15 +369,12 @@ const submitMassShip = async () => {
                 shipping_carrier: group.shipping_carrier,
             };
 
-            if (group.parameters?.info_needed?.pickup) {
+            // Always include pickup if we have an address selected
+            if (group.selectedAddressId) {
                 result.pickup = {
                     address_id: group.selectedAddressId,
                     pickup_time_id: group.selectedPickupTimeId ?? "",
                 };
-            }
-
-            if (group.parameters?.info_needed?.dropoff) {
-                result.dropoff = {};
             }
 
             return result;
@@ -480,6 +532,15 @@ const downloadWaybills = async (carrier: string, orderSns: string[]) => {
                     </label>
 
                     <Button
+                        v-if="selectedOrders.size > 0 && status === 'ready-to-ship'"
+                        size="sm"
+                        @click="openConfirmDialog"
+                    >
+                        <ClipboardCheck class="h-4 w-4 mr-1.5" />
+                        Confirm Orders ({{ selectedOrders.size }})
+                    </Button>
+
+                    <Button
                         v-if="selectedOrders.size > 0 && status === 'confirmed'"
                         size="sm"
                         @click="openShipDialog"
@@ -489,7 +550,7 @@ const downloadWaybills = async (carrier: string, orderSns: string[]) => {
                     </Button>
 
                     <Button
-                        v-if="selectedOrders.size > 0 && status !== 'confirmed'"
+                        v-if="selectedOrders.size > 0 && ['processed', 'shipped', 'completed'].includes(status ?? '')"
                         size="sm"
                         @click="openWaybillDialog"
                     >
@@ -613,6 +674,75 @@ const downloadWaybills = async (carrier: string, orderSns: string[]) => {
                 </div>
             </SheetContent>
         </Sheet>
+        <!-- Mass Confirmation Dialog -->
+        <Sheet v-model:open="showConfirmDialog">
+            <SheetContent class="sm:max-w-[480px]">
+                <SheetHeader>
+                    <SheetTitle>Confirm Orders</SheetTitle>
+                    <SheetDescription>
+                        This will generate a <strong>Sales Order</strong> and a
+                        <strong>Draft Delivery Receipt</strong> in ERPNext for
+                        each selected order.
+                    </SheetDescription>
+                </SheetHeader>
+
+                <div class="mt-4 space-y-4">
+                    <template v-if="confirmResult">
+                        <div class="space-y-2 text-sm">
+                            <div v-if="confirmResult.success.length" class="flex items-center gap-2 text-green-600">
+                                <FileCheck class="h-4 w-4" />
+                                <span>{{ confirmResult.success.length }} orders confirmed</span>
+                            </div>
+                            <div v-if="confirmResult.failed.length" class="space-y-1">
+                                <div class="flex items-center gap-2 text-destructive">
+                                    <CircleAlert class="h-4 w-4" />
+                                    <span>{{ confirmResult.failed.length }} orders failed</span>
+                                </div>
+                                <ul class="ml-6 text-xs text-muted-foreground space-y-0.5">
+                                    <li v-for="fail in confirmResult.failed" :key="fail.order_sn">
+                                        {{ fail.order_sn }}: {{ fail.reason }}
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-2">
+                            <Button variant="secondary" @click="showConfirmDialog = false">
+                                Close
+                            </Button>
+                        </div>
+                    </template>
+
+                    <template v-else>
+                        <div v-if="confirmError" class="text-sm text-destructive">
+                            {{ confirmError }}
+                        </div>
+
+                        <div class="text-sm text-muted-foreground">
+                            {{ selectedOrders.size }} orders will be confirmed.
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-2">
+                            <Button
+                                variant="secondary"
+                                :disabled="confirmSubmitting"
+                                @click="showConfirmDialog = false"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                :disabled="confirmSubmitting"
+                                @click="submitMassConfirm"
+                            >
+                                <Loader2 v-if="confirmSubmitting" class="h-4 w-4 mr-1.5 animate-spin" />
+                                Confirm {{ selectedOrders.size }} orders
+                            </Button>
+                        </div>
+                    </template>
+                </div>
+            </SheetContent>
+        </Sheet>
+
         <!-- Mass Shipping Dialog -->
         <Sheet v-model:open="showShipDialog">
             <SheetContent class="sm:max-w-[520px] overflow-y-auto">
