@@ -19,56 +19,68 @@ class StoreAction
 
     public function __invoke(Request $request)
     {
-        $packageList = $request->input('package_list', []);
-        $pickup = $request->input('pickup');
-        $dropoff = $request->input('dropoff');
-        $orderSns = $request->input('order_sns', []);
+        $groups = $request->input('groups', []);
 
-        if (empty($packageList)) {
-            return response()->json(['error' => 'No packages provided'], 422);
+        if (empty($groups)) {
+            return response()->json(['error' => 'No groups provided'], 422);
         }
 
         info('POST /shopee/mass-ship', [
-            'order_sns' => $orderSns,
-            'package_count' => count($packageList),
+            'group_count' => count($groups),
         ]);
 
         $shopee = new ShopeeConnector;
-
-        // Ship orders in chunks of 50 (API limit)
         $allSuccess = [];
         $allFail = [];
+        $allOrderSns = [];
 
-        foreach (array_chunk($packageList, 50) as $chunk) {
-            $response = $shopee->send(
-                new MassShipOrder(
-                    Tokens::accessToken(),
-                    $chunk,
-                    $pickup,
-                    $dropoff,
-                )
-            );
+        foreach ($groups as $group) {
+            $packageList = $group['package_list'] ?? [];
+            $pickup = $group['pickup'] ?? null;
+            $dropoff = $group['dropoff'] ?? null;
+            $orderSns = $group['order_sns'] ?? [];
 
-            $data = $response->json();
-
-            if (! empty($data['error'])) {
-                return response()->json([
-                    'error' => $data['message'] ?? $data['error'],
-                    'success_list' => $allSuccess,
-                    'fail_list' => $allFail,
-                ], 422);
+            if (empty($packageList)) {
+                continue;
             }
 
-            $successList = $data['response']['success_list'] ?? [];
-            $failList = $data['response']['fail_list'] ?? [];
+            $allOrderSns = array_merge($allOrderSns, $orderSns);
 
-            $allSuccess = array_merge($allSuccess, $successList);
-            $allFail = array_merge($allFail, $failList);
+            // Ship in chunks of 50 (API limit)
+            foreach (array_chunk($packageList, 50) as $chunk) {
+                $response = $shopee->send(
+                    new MassShipOrder(
+                        Tokens::accessToken(),
+                        $chunk,
+                        $pickup,
+                        $dropoff,
+                    )
+                );
+
+                $data = $response->json();
+
+                if (! empty($data['error']) && empty($data['response'])) {
+                    $allFail[] = [
+                        'package_number' => 'group:'.($group['shipping_carrier'] ?? 'unknown'),
+                        'fail_reason' => $data['message'] ?? $data['error'],
+                    ];
+
+                    continue;
+                }
+
+                $successList = $data['response']['success_list'] ?? [];
+                $failList = $data['response']['fail_list'] ?? [];
+
+                $allSuccess = array_merge($allSuccess, $successList);
+                $allFail = array_merge($allFail, $failList);
+            }
         }
 
-        // Build a map of package_number -> order_sn from the provided order data
-        $orders = (new ShopeeOrders)->findByIds($orderSns);
+        // Build a map of package_number -> order_sn
+        $allOrderSns = array_unique($allOrderSns);
+        $orders = (new ShopeeOrders)->findByIds($allOrderSns);
         $packageToOrder = [];
+
         foreach ($orders as $order) {
             foreach ($order['package_list'] ?? [] as $package) {
                 $packageToOrder[$package['package_number']] = $order['order_sn'];

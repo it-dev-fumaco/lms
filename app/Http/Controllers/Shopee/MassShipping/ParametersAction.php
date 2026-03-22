@@ -22,43 +22,75 @@ class ParametersAction
 
         $orders = Orders::findByIds($orderSns);
 
-        // Extract package numbers from order details
-        $packageList = [];
+        // Group packages by logistics_channel_id + product_location_id
+        $groups = [];
+
         foreach ($orders as $order) {
             foreach ($order['package_list'] ?? [] as $package) {
-                if (! empty($package['package_number'])) {
-                    $packageList[] = ['package_number' => $package['package_number']];
+                if (empty($package['package_number'])) {
+                    continue;
+                }
+
+                $channelId = $package['logistics_channel_id'] ?? 0;
+                $locationId = $package['product_location_id'] ?? '';
+                $carrier = $package['shipping_carrier'] ?? $order['shipping_carrier'] ?? 'Unknown';
+                $groupKey = "{$channelId}:{$locationId}";
+
+                if (! isset($groups[$groupKey])) {
+                    $groups[$groupKey] = [
+                        'logistics_channel_id' => $channelId,
+                        'product_location_id' => $locationId,
+                        'shipping_carrier' => $carrier,
+                        'package_list' => [],
+                        'order_sns' => [],
+                    ];
+                }
+
+                $groups[$groupKey]['package_list'][] = [
+                    'package_number' => $package['package_number'],
+                ];
+
+                if (! in_array($order['order_sn'], $groups[$groupKey]['order_sns'])) {
+                    $groups[$groupKey]['order_sns'][] = $order['order_sn'];
                 }
             }
         }
 
-        // If no packages found, the orders may not have package numbers yet
-        // In that case, we use empty package_number like the single ship flow
-        if (empty($packageList)) {
+        if (empty($groups)) {
             return response()->json([
                 'error' => 'No packages found for these orders. They may not be ready to ship yet.',
             ], 422);
         }
 
+        // Fetch shipping parameters per group
         $shopee = new ShopeeConnector;
-        $response = $shopee->send(
-            new GetMassShippingParameter(
-                Tokens::accessToken(),
-                $packageList,
-            )
-        );
+        $result = [];
 
-        $data = $response->json();
+        foreach ($groups as $groupKey => $group) {
+            $response = $shopee->send(
+                new GetMassShippingParameter(
+                    Tokens::accessToken(),
+                    $group['package_list'],
+                )
+            );
 
-        if (! empty($data['error'])) {
-            return response()->json([
-                'error' => $data['message'] ?? $data['error'],
-            ], 422);
+            $data = $response->json();
+
+            $result[] = [
+                'key' => $groupKey,
+                'logistics_channel_id' => $group['logistics_channel_id'],
+                'product_location_id' => $group['product_location_id'],
+                'shipping_carrier' => $group['shipping_carrier'],
+                'package_list' => $group['package_list'],
+                'order_sns' => $group['order_sns'],
+                'order_count' => count($group['order_sns']),
+                'parameters' => $data['response'] ?? null,
+                'error' => ! empty($data['error']) ? ($data['message'] ?? $data['error']) : null,
+            ];
         }
 
         return response()->json([
-            'parameters' => $data['response'] ?? null,
-            'package_list' => $packageList,
+            'groups' => $result,
         ]);
     }
 }
